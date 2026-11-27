@@ -1,0 +1,52 @@
+import { createClient } from "@supabase/supabase-js";
+export type Hotel = {
+  slug: string; name_ko: string; name_en: string; area: string; stars: number;
+  hero_image: string | null; images?: string[]; platforms?: any[]; affiliate_url: string;
+  korean_service: "yes" | "partial" | "unknown"; summary_ko: string;
+  rating_all: number; count_all: number; rating_kr: number; count_kr: number;
+  nations: { country: string; count: number; avg: number }[];
+  prices: { d: string; krw: number }[];
+};
+const mk = (base: number, amp: number) =>
+  Array.from({ length: 30 }, (_, i) => ({ d: `D-${29 - i}`, krw: Math.round(base + Math.sin(i / 3) * amp + (i % 7 === 5 ? amp : 0)) }));
+// 샘플 데이터(가상). Supabase 연결 전 화면 확인용
+export const SAMPLE: Hotel[] = [
+  { slug: "sample-namba-river", name_ko: "난바 리버 호텔 (샘플)", name_en: "Namba River Hotel", area: "난바", stars: 4, hero_image: null,
+    affiliate_url: "https://www.expedia.com/", korean_service: "yes", summary_ko: "역에서 도보 3분, 방음 후기가 좋아요. 욕실이 좁다는 의견이 있어요.",
+    rating_all: 8.3, count_all: 2140, rating_kr: 8.9, count_kr: 512,
+    nations: [{ country: "대한민국", count: 512, avg: 8.9 }, { country: "중국", count: 640, avg: 8.1 }, { country: "미국", count: 310, avg: 8.4 }, { country: "대만", count: 280, avg: 8.2 }, { country: "호주", count: 150, avg: 8.5 }],
+    prices: mk(142000, 14000) },
+  { slug: "sample-umeda-hill", name_ko: "우메다 힐 호텔 (샘플)", name_en: "Umeda Hill Hotel", area: "우메다", stars: 3, hero_image: null,
+    affiliate_url: "https://www.expedia.com/", korean_service: "partial", summary_ko: "조식 평가가 높고 객실이 넓은 편이에요. 한국어 안내는 일부만 가능해요.",
+    rating_all: 8.6, count_all: 980, rating_kr: 8.2, count_kr: 140,
+    nations: [{ country: "미국", count: 300, avg: 8.8 }, { country: "대한민국", count: 140, avg: 8.2 }, { country: "중국", count: 260, avg: 8.5 }, { country: "영국", count: 120, avg: 8.9 }],
+    prices: mk(118000, 9000) },
+  { slug: "sample-shinsaibashi-inn", name_ko: "신사이바시 인 (샘플)", name_en: "Shinsaibashi Inn", area: "신사이바시", stars: 3, hero_image: null,
+    affiliate_url: "https://www.expedia.com/", korean_service: "unknown", summary_ko: "쇼핑가 한복판이라 늦게까지 소음이 있다는 후기가 있어요.",
+    rating_all: 8.0, count_all: 1500, rating_kr: 8.1, count_kr: 330,
+    nations: [{ country: "중국", count: 520, avg: 7.9 }, { country: "대한민국", count: 330, avg: 8.1 }, { country: "대만", count: 300, avg: 8.0 }],
+    prices: mk(96000, 8000) },
+];
+const wavg = (rows: any[], r: string, c: string) => {
+  const n = rows.reduce((s, x) => s + (x[c] ?? 0), 0);
+  return n ? rows.reduce((s, x) => s + (x[r] ?? 0) * (x[c] ?? 0), 0) / n : 0;
+};
+// 헤드라인 비교는 같은 플랫폼(Booking) 안에서만: 플랫폼 간 점수 체계 차이를 국적 차이로 오해하지 않도록
+const head = (h: any) => { const b = h.platform_ratings.find((x: any) => x.platform === "booking" && x.count_kr > 0); return b ? [b] : h.platform_ratings; };
+export async function getHotels(): Promise<Hotel[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return SAMPLE;
+  const { data, error } = await createClient(url, key)
+    .from("hotels").select("*, platform_ratings(*), nationality_stats(*), price_snapshots(*)").eq("published", true);
+  if (error || !data?.length) return SAMPLE;
+  return data.map((h: any) => ({
+    ...h, platforms: h.platform_ratings,
+    rating_all: wavg(head(h), "rating_all", "count_all"),
+    count_all: head(h).reduce((s: number, x: any) => s + (x.count_all ?? 0), 0),
+    rating_kr: wavg(head(h), "rating_kr", "count_kr"),
+    count_kr: head(h).reduce((s: number, x: any) => s + (x.count_kr ?? 0), 0),
+    nations: h.nationality_stats.map((n: any) => ({ country: n.country, count: n.count, avg: Number(n.avg_rating) })),
+    prices: h.price_snapshots.sort((a: any, b: any) => a.captured_at.localeCompare(b.captured_at)).map((p: any) => ({ d: p.captured_at, krw: p.price_krw })),
+  }));
+}
+export const gapOf = (h: Hotel) => +(h.rating_kr - h.rating_all).toFixed(1);

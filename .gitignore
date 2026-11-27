@@ -1,0 +1,10 @@
+node_modules
+.next
+.env*
+!.env.example
+pipeline/.venv
+pipeline/.browser-profile
+pipeline/out
+pipeline/.env
+__pycache__
+supabase/
