@@ -1,11 +1,11 @@
-import type { Hotel } from "@/lib/data";
+import type { Hotel, PlatformRating } from "@/lib/data";
 const hue = (s: string) => [...s].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
 export const Cover = ({ h }: { h: Hotel }) =>
   h.hero_image ? <img className="cover" src={h.hero_image} alt={h.name_ko} /> :
   <div className="cover" style={{ background: `linear-gradient(140deg,hsl(${hue(h.slug)} 35% 78%),hsl(${(hue(h.slug) + 40) % 360} 40% 38%))` }} />;
 const KS = { yes: "한국어 응대 확인", partial: "한국어 일부 가능", unknown: "한국어 응대 미확인" };
 export const Badge = ({ h }: { h: Hotel }) => <span className={`badge ${h.korean_service}`}>{KS[h.korean_service]}</span>;
-export const Gap = ({ v }: { v: number }) => <span className={`gap ${v >= 0 ? "up" : "down"}`}>{v > 0 ? "+" : ""}{v.toFixed(1)}</span>;
+export const Gap = ({ v }: { v: number | null }) => v === null ? <span className="gap none">-</span> : <span className={`gap ${v >= 0 ? "up" : "down"}`}>{v > 0 ? "+" : ""}{v.toFixed(1)}</span>;
 
 // 시그니처: 6~10점 눈금 위에 전체(속 빈 원)와 한국인(채운 마름모)을 겹쳐 놓고 둘 사이를 잇는다
 export function GapMeter({ all, kr }: { all: number; kr: number }) {
@@ -43,6 +43,42 @@ export function PriceLine({ prices }: { prices: Hotel["prices"] }) {
     <div>
       <svg viewBox="0 0 300 80" className="price"><polyline points={pts} /><circle cx="300" cy={70 - ((cur - lo) / (hi - lo || 1)) * 60} r="4" /></svg>
       <p className="pnote">최근 30일 중앙값 {med.toLocaleString()}원, 지금 {cur.toLocaleString()}원 ({pct <= 0 ? `${-pct}% 저렴` : `${pct}% 비쌈`}, 세금·서비스료 포함 1박)</p>
+    </div>
+  );
+}
+
+const NAME: Record<string, string> = { expedia: "Expedia", booking: "Booking.com", trip: "Trip.com", agoda: "Agoda", tripadvisor: "Tripadvisor", klook: "Klook",
+  rakuten: "Rakuten Travel", jalan: "Jalan", myrealtrip: "마이리얼트립", google: "Google", yeogi: "여기어때", yanolja: "야놀자" };
+// 플랫폼별 평점 보드: 한 눈금(10점 만점 환산) 위에 플랫폼마다 전체(원) / 한국인(마름모)을 놓는다
+export function PlatformBoard({ items }: { items: PlatformRating[] }) {
+  const rows = items.filter((p) => p.rating_all || p.rating_kr)
+    .sort((a, b) => Number(b.rating_all ?? b.rating_kr) - Number(a.rating_all ?? a.rating_kr));
+  if (!rows.length) return null;
+  const vals = rows.flatMap((p) => [p.rating_all, p.rating_kr].filter(Boolean).map(Number));
+  const lo = Math.min(6, Math.floor(Math.min(...vals))), X0 = 176, X1 = 600, H = 46, T = 34;
+  const x = (v: number) => X0 + ((Math.min(10, Math.max(lo, v)) - lo) / (10 - lo)) * (X1 - X0);
+  const ticks = Array.from({ length: 10 - lo + 1 }, (_, i) => lo + i);
+  return (
+    <div className="boardwrap">
+      <svg className="board" viewBox={`0 0 660 ${T + rows.length * H + 6}`} role="img" aria-label="플랫폼별 평점 비교">
+        {ticks.map((t) => (
+          <g key={t}><line className="grid" x1={x(t)} x2={x(t)} y1={T - 8} y2={T + rows.length * H} /><text className="tick" x={x(t)} y={T - 14} textAnchor="middle">{t}</text></g>
+        ))}
+        {rows.map((p, i) => {
+          const y = T + i * H + H / 2, a = p.rating_all ? Number(p.rating_all) : null, k = p.rating_kr ? Number(p.rating_kr) : null;
+          const cnt = a && k ? `표본 ${p.count_all}건, 한국인 ${p.count_kr}건` : `${(p.count_all || p.count_kr || 0).toLocaleString()}건`;
+          return (
+            <g key={p.platform}>
+              <text className="pname" x={0} y={y - 2}>{NAME[p.platform] ?? p.platform}</text>
+              <text className="pcnt" x={0} y={y + 14}>{cnt}</text>
+              {a && k && <line className="blink" x1={x(a)} x2={x(k)} y1={y} y2={y} />}
+              {a && <><circle className="dot" cx={x(a)} cy={y} r="8" /><text className="val" x={x(a) + (k && k > a ? -14 : 14)} y={y + 5} textAnchor={k && k > a ? "end" : "start"}>{a.toFixed(1)}</text></>}
+              {k && <><rect className="dia" x={x(k) - 7} y={y - 7} width="14" height="14" transform={`rotate(45 ${x(k)} ${y})`} /><text className="val k" x={x(k) + (a && a > k ? -14 : 14)} y={y + 5} textAnchor={a && a > k ? "end" : "start"}>{k.toFixed(1)}</text></>}
+            </g>
+          );
+        })}
+      </svg>
+      <p className="legend"><span><i className="lg all" />전체 투숙객</span><span><i className="lg kr" />한국인 (한국 플랫폼 포함)</span></p>
     </div>
   );
 }

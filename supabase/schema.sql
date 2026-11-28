@@ -1,0 +1,39 @@
+create table hotels (
+  id uuid primary key default gen_random_uuid(),
+  slug text unique not null,
+  name_ko text not null, name_en text, area text, stars int,
+  hero_image text, images text[] default '{}',
+  affiliate_url text not null,                 -- Expedia Creator 딥링크
+  korean_service text default 'unknown' check (korean_service in ('yes','partial','unknown')),
+  summary_ko text,
+  published boolean default false,             -- 품질 게이트 통과 시에만 true
+  created_at timestamptz default now()
+);
+create table platform_ratings (
+  hotel_id uuid references hotels on delete cascade,
+  platform text not null,
+  rating_all numeric, count_all int,
+  rating_kr numeric,  count_kr int,
+  url text,
+  updated_at timestamptz default now(),
+  primary key (hotel_id, platform)
+);
+create table nationality_stats (              -- 집계만 저장 (리뷰 원문/이름 저장 금지)
+  hotel_id uuid references hotels on delete cascade,
+  country text not null, count int, avg_rating numeric,
+  primary key (hotel_id, country)
+);
+create table price_snapshots (
+  hotel_id uuid references hotels on delete cascade,
+  captured_at date not null, price_krw int not null, -- 세금·서비스료 포함 1박 총액
+  primary key (hotel_id, captured_at)
+);
+alter table hotels enable row level security;
+alter table platform_ratings enable row level security;
+alter table nationality_stats enable row level security;
+alter table price_snapshots enable row level security;
+create policy "read published" on hotels for select using (published);
+create policy "read stats" on platform_ratings for select using (true);
+create policy "read nations" on nationality_stats for select using (true);
+create policy "read prices" on price_snapshots for select using (true);
+-- 쓰기는 파이프라인이 service_role 키로만 수행

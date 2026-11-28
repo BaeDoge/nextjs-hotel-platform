@@ -7,4 +7,3 @@ pipeline/.browser-profile
 pipeline/out
 pipeline/.env
 __pycache__
-supabase/
