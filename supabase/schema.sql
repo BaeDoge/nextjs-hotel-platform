@@ -15,6 +15,7 @@ create table platform_ratings (
   rating_all numeric, count_all int,
   rating_kr numeric,  count_kr int,
   url text,
+  sample_all numeric, sample_n int, kr_basis text,
   updated_at timestamptz default now(),
   primary key (hotel_id, platform)
 );

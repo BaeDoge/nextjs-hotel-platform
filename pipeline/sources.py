@@ -10,6 +10,7 @@ COUNTRIES = {c.name for c in pycountry.countries} | {getattr(c, "common_name", "
 COUNTRIES.discard("")
 MIN_KR = 20   # 한국인 표본이 이보다 적으면 한국인 평점을 계산하지 않는다
 KR = {"South Korea", "Korea", "Korea, Republic of", "Republic of Korea", "대한민국", "한국"}
+HANGUL = re.compile(r"[\uac00-\ud7a3]")
 GENERIC = {"hotel", "hotels", "the", "osaka", "japan", "inn", "by", "and", "호텔", "오사카"}
 
 @dataclass
@@ -18,6 +19,7 @@ class Result:
     rating_all: float | None = None; count_all: int = 0
     rating_kr: float | None = None; count_kr: int = 0
     nations: list = field(default_factory=list); note: str = ""
+    sample_all: float | None = None; sample_n: int = 0; kr_basis: str = ""   # 같은 표본 안의 전체 평균/표본 수/한국인 판별 근거
 
 def pause(page, a=900, b=2400): page.wait_for_timeout(random.randint(a, b))
 def toks(s): return [w for w in re.findall(r"\w+", s.lower()) if w not in GENERIC]
@@ -215,6 +217,7 @@ def _dom_rows(page):
 def fetch_booking(page, url, limit=300):
     """호텔 페이지에서 '모든 리뷰' 창을 열고 페이지를 넘기며 {국적, 점수}만 집계 (원문·이름 저장 안 함)"""
     captured, allcap, seen, rows = [], [], set(), []
+    ld = None
     def on_resp(r):
         try:
             if "json" in (r.headers.get("content-type") or "") and ("graphql" in r.url or "review" in r.url.lower()): captured.append((r.url, r.json()))
@@ -222,6 +225,7 @@ def fetch_booking(page, url, limit=300):
     page.on("response", on_resp)
     try:
         page.goto(url.split("?")[0] + "?lang=en-us", wait_until="domcontentloaded"); pause(page, 2500, 4000)
+        ld = jsonld_rating(page, 10)
         try: page.click("#onetrust-accept-btn-handler", timeout=3000)
         except Exception: pass
         captured.clear()
@@ -245,7 +249,7 @@ def fetch_booking(page, url, limit=300):
     kr = [s for c, s in rows if c in KR]; by = {}
     for c, sc in rows: by.setdefault(c, []).append(sc)
     avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
-    return Result("booking", url, rating_all=avg([sc for _, sc in rows]), count_all=len(rows), rating_kr=avg(kr) if len(kr) >= MIN_KR else None, count_kr=len(kr),
+    return Result("booking", url, rating_all=(ld["rating"] if ld else avg([sc for _, sc in rows])), count_all=(ld["count"] if ld else len(rows)), sample_all=avg([sc for _, sc in rows]), sample_n=len(rows), kr_basis="country", rating_kr=avg(kr) if len(kr) >= MIN_KR else None, count_kr=len(kr),
                   nations=[{"country": c, "count": len(v), "avg_rating": avg(v)} for c, v in by.items()], note=f"리뷰 표본 {len(rows)}건 기준" + ("" if len(kr) >= MIN_KR else f", 한국인 {len(kr)}건(표본 부족으로 평점 제외)"))
 
 def fetch_yanolja(page, url, limit=0):
@@ -305,9 +309,105 @@ def fetch_agoda(page, url, limit=300):
     by = {}
     for c, sc in rows: by.setdefault(c, []).append(sc)
     avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
-    return Result("agoda", url, rating_all=avg([sc for _, sc in rows]), count_all=len(rows), rating_kr=avg(kr) if len(kr) >= MIN_KR else None, count_kr=len(kr),
+    return Result("agoda", url, rating_all=(base.rating_all or avg([sc for _, sc in rows])), count_all=(base.count_all or len(rows)), sample_all=avg([sc for _, sc in rows]), sample_n=len(rows), kr_basis="country", rating_kr=avg(kr) if len(kr) >= MIN_KR else None, count_kr=len(kr),
                   nations=[{"country": c, "count": len(v), "avg_rating": avg(v)} for c, v in by.items()],
                   note=f"리뷰 표본 {len(rows)}건 기준(공식 {base.rating_all}/{base.count_all}건)" + ("" if len(kr) >= MIN_KR else f", 한국인 {len(kr)}건(표본 부족으로 평점 제외)"))
+
+# ---------- 플랫폼 공통 리뷰 표본 수집: 화면이 부르는 JSON에서 리뷰({점수, 국적/언어/본문})를 찾아 한국인/전체로 나눈다 ----------
+SCORE_KEYS = ("reviewScore", "rating", "ratingValue", "score", "overallScore", "ratingScore", "reviewScoreWithDescription")
+TEXT_KEYS = ("text", "reviewText", "content", "comment", "comments", "reviewComments", "reviewBody", "body", "title", "reviewTitle", "positiveText", "negativeText", "positive", "negative")
+LANG_KEYS = ("language", "lang", "reviewLanguage", "languageCode", "originalLanguage", "locale")
+COUNTRY_KEYS = ("countryCode", "countryName", "country", "nationality", "guestCountry", "reviewerCountry")
+
+def _find(d, keys):
+    for k, v in d.items():
+        if k in keys and isinstance(v, (str, int)) and str(v).strip(): return str(v)
+    for v in d.values():
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k in keys and isinstance(x, (str, int)) and str(x).strip(): return str(x)
+    return None
+
+def _score10(d, scale):
+    for k in SCORE_KEYS:
+        v = d.get(k)
+        if isinstance(v, dict): v = v.get("value", v.get("score"))
+        try: x = float(v)
+        except (TypeError, ValueError): continue
+        if 0 < x <= scale: return x / scale * 10
+    return None
+
+def _reviews_from(captured, scale):
+    """한국인 판별 우선순위: ① 리뷰어 국적 필드 ② 언어 필드 ③ 본문에 한글이 있는지(번역 노출 시 부정확)"""
+    out = {}
+    for _, data in captured:
+        for d in _walk(data):
+            s = _score10(d, scale)
+            if s is None: continue
+            txt = " ".join(v for k, v in d.items() if k in TEXT_KEYS and isinstance(v, str))
+            body = " ".join(v for k, v in d.items() if k in TEXT_KEYS and k not in ("title", "reviewTitle") and isinstance(v, str))
+            if len(body) < 8: continue   # 제목만 있는 요약 객체(예: {"rating": 9.6, "title": "Exceptional"})는 리뷰가 아니다
+            country, lang = _find(d, COUNTRY_KEYS), _find(d, LANG_KEYS)
+            if country: ko, basis = (country in KR or country.upper() in ("KR", "KOR")), "country"
+            elif lang: ko, basis = lang.lower().startswith("ko"), "lang"
+            else: ko, basis = bool(HANGUL.search(txt)), "hangul"
+            out[json.dumps(d, sort_keys=True, default=str)] = (ko, round(s, 2), basis)
+    return list(out.items())
+
+def _advance(page):
+    for loc in (page.get_by_role("button", name=re.compile(r"next page|show more|load more|more reviews|see more reviews|더보기|다음", re.I)),
+                page.locator('button[aria-label="Next page"], button[aria-label="Next"]')):
+        try:
+            if loc.count() and loc.first.is_visible() and loc.first.is_enabled(): loc.first.click(timeout=3000); return True
+        except Exception: pass
+    return False
+
+def sample_reviews(page, url, scale=10, limit=300, tag="", trigger=r"(?:see|read|view|show) all[\d, ]*reviews|all reviews|후기 (?:전체|모두)|모든 (?:후기|리뷰)|reviews"):
+    captured, allcap, seen, rows = [], [], set(), []
+    def on_resp(r):
+        try:
+            if "json" in (r.headers.get("content-type") or "") and any(k in r.url.lower() for k in ("review", "comment", "graphql", "rating")): captured.append((r.url, r.json()))
+        except Exception: pass
+    page.on("response", on_resp)
+    try:
+        page.goto(url.split("#")[0], wait_until="domcontentloaded"); pause(page, 3000, 4500)
+        try: page.click("#onetrust-accept-btn-handler", timeout=2500)
+        except Exception: pass
+        try: page.get_by_text(re.compile(trigger, re.I)).first.click(timeout=4000); pause(page, 2000, 3500)
+        except Exception: pass
+        idle = 0
+        for _ in range(limit // 4 + 12):
+            new = [(k, v) for k, v in _reviews_from(captured, scale) if k not in seen]
+            allcap += captured; captured.clear(); seen.update(k for k, _ in new); rows += [v for _, v in new]
+            idle = 0 if new else idle + 1
+            if len(rows) >= limit or idle >= 4: break
+            if not _advance(page): page.mouse.wheel(0, 3000)
+            pause(page, 1200, 2400)
+    finally: page.remove_listener("response", on_resp)
+    ko = [r for r in rows if r[0]]; by = {}
+    for r in rows: by[r[2]] = by.get(r[2], 0) + 1
+    avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
+    if len(rows) < MIN_SAMPLE and DEBUG_DIR and tag:
+        (DEBUG_DIR / f"{tag}_responses.json").write_text(json.dumps([[u, str(d)[:2000]] for u, d in allcap[:40]], ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"n": len(rows), "n_ko": len(ko), "all_mean": avg([r[1] for r in rows]), "ko_mean": avg([r[1] for r in ko]), "basis": max(by, key=by.get) if by else ""}
+
+def merge_sample(base, s):
+    if s["n"] < MIN_SAMPLE:
+        base.note += f" | 리뷰 표본 {s['n']}건으로 부족해 한국인 분리 불가"; return base
+    base.sample_all, base.sample_n, base.count_kr, base.kr_basis = s["all_mean"], s["n"], s["n_ko"], s["basis"]
+    base.rating_kr = s["ko_mean"] if s["n_ko"] >= MIN_KR else None
+    if base.rating_all is None: base.rating_all, base.count_all = s["all_mean"], s["n"]
+    base.note += f" | 표본 {s['n']}건 중 한국인 {s['n_ko']}건({s['basis']} 기준)" + ("" if s["n_ko"] >= MIN_KR else ", 표본 부족으로 평점 제외")
+    return base
+
+def fetch_sampled(key, scale=10):
+    gen = fetch_generic(key, scale)
+    def run(page, url, limit=300): return merge_sample(gen(page, url), sample_reviews(page, url, scale, limit, key))
+    return run
+
+def sample_expedia(page, url, rating, count):
+    base = Result("expedia", url, rating_all=rating, count_all=count or 0, note="공식 평점")
+    return merge_sample(base, sample_reviews(page, url, 10, 300, "expedia"))
 
 def fetch_rakuten(page, url, limit=0):
     """라쿠텐 트래블 한국어 페이지(5점 만점). 두 가지 배치를 처리:
@@ -342,10 +442,10 @@ def fetch_google(page, name, city="Osaka"):
 PLATFORMS = {
     "yeogi":       {"site": "yeogi.com/overseas-accommodations", "pat": r"yeogi\.com/overseas-accommodations/\d+", "fetch": fetch_yeogi},
     "booking":     {"site": "booking.com/hotel", "pat": r"booking\.com/hotel/[a-z]{2}/[^/?]+\.html", "fetch": fetch_booking},
-    "trip":        {"site": "trip.com/hotels", "pat": r"trip\.com/hotels/.*detail", "fetch": fetch_generic("trip")},
+    "trip":        {"site": "trip.com/hotels", "pat": r"trip\.com/hotels/.*detail", "fetch": fetch_sampled("trip", 10)},
     "yanolja":     {"site": "nol.yanolja.com/stay/overseas", "pat": r"nol\.yanolja\.com/stay/overseas/[\w-]+", "fetch": fetch_yanolja},
     "agoda":       {"site": "agoda.com", "pat": r"agoda\.com/[\w-]+/hotel/[\w-]+\.html", "fetch": fetch_agoda},               # *
-    "tripadvisor": {"site": "tripadvisor.com", "pat": r"tripadvisor\.[\w.]+/Hotel_Review-[\w-]+\.html", "fetch": fetch_generic("tripadvisor", 5)},  # *
+    "tripadvisor": {"site": "tripadvisor.com", "pat": r"tripadvisor\.[\w.]+/Hotel_Review-[\w-]+\.html", "fetch": fetch_sampled("tripadvisor", 5)},  # *
     "klook":       {"site": "klook.com", "pat": r"klook\.com/[\w-]*/?hotels?/(?:detail|hotel)/[\w-]+", "fetch": fetch_generic("klook", 5)},        # *
     "rakuten":     {"site": "travel.rakuten.com", "pat": r"travel\.rakuten\.com/.*hotel", "fetch": fetch_rakuten},                                # *
     "myrealtrip":  {"site": "myrealtrip.com", "pat": r"myrealtrip\.com/.*(?:accommodation|stay|hotel)", "fetch": fetch_generic("myrealtrip", 5, korean=True)},  # *

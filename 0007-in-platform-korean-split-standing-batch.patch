@@ -1,0 +1,791 @@
+diff --git a/README.md b/README.md
+index b2099e2..5cebc5d 100644
+--- a/README.md
++++ b/README.md
+@@ -86,11 +86,32 @@ npm run dev
+ | | Jalan | 전체 평점 | 실험적 (일본어 호텔명 매칭 필요) |
+ | 액티비티 결합 | Klook | 전체 평점 | 실험적 (평점 위치 확인 필요) |
+ 
++### 점수 기준이 사이트마다 다른 문제
++같은 9.0점도 사이트마다 의미가 다릅니다. 그래서 Stay-at은 다음 원칙을 씁니다.
++1. **플랫폼 안에서만 한국인과 전체를 비교**합니다. 같은 플랫폼의 같은 리뷰 표본을 한국인/전체로 나누므로 척도 차이가 상쇄됩니다.
++2. 한국인 판별 근거는 리뷰어 국적 > 리뷰 언어 > 본문 한글 여부 순입니다. 어떤 근거를 썼는지는 `kr_basis`에 기록됩니다. (번역되어 노출되는 사이트는 본문 한글 여부가 부정확할 수 있습니다)
++3. 사이트 간 비교는 점수 자체가 아니라 **같은 플랫폼의 다른 숙소와 비교한 상대 순위("상위 N%")**로 합니다. 숙소가 8곳 이상 모여야 계산됩니다.
++4. 한국인 후기가 20건 미만이면 평점을 계산하지 않습니다.
++
+ **일부러 넣지 않은 곳**
+ - Hotels.com · Orbitz · Travelocity · ebookers: Expedia와 같은 숙소 ID와 같은 후기 풀을 씁니다. 넣으면 같은 평점이 중복됩니다.
+ - Kayak · Trivago · HotelsCombined: 다른 사이트의 점수를 모아 보여주는 메타검색이라 독립된 데이터가 아닙니다.
+ - Priceline(북미 중심), Airbnb(개별 숙소 단위), 네이버·카카오(국내 장소 중심)는 현재 대상 도시에 맞지 않아 보류했습니다.
+ 
++## 대량으로 돌리기 (오사카 전체 숙소)
++```powershell
++cd pipeline
++# 1) 숙소 목록 모으기 → queue/osaka.csv (다시 실행하면 새 숙소만 추가)
++uv run python discover.py --out queue/osaka.csv --max 300 --debug
++# 2) 처음 10곳만 수집해서 화면/내용 확인
++uv run python batch.py --queue queue/osaka.csv --max-hotels 10 --dry-run --debug
++# 3) 만족하면 개수를 늘리고 업로드까지 (끊겨도 다시 실행하면 이어서 진행)
++uv run python batch.py --queue queue/osaka.csv --max-hotels 200 --publish
++```
++- 숙소가 8곳 이상 모이면 홈 화면의 **"한국인이 좋아한 숙소 / 한국인 평가가 낮은 숙소"** 탭이 켜집니다. (한국인 평가 상위 25% / 하위 25%)
++- `discover.py --affiliate-from <Creator 제휴 링크>`를 쓰면 그 링크의 추적값을 모든 숙소 링크에 붙입니다. **정말 수익으로 잡히는지 Creator 대시보드에서 먼저 확인하세요.** 확실하지 않으면 Creator에서 만든 링크를 CSV의 `affiliate_url` 칸에 직접 넣으세요. 제휴 링크가 아니면 수집 로그에 경고가 나옵니다.
++- 숙소가 수백 곳이 되면 홈은 20곳씩 나눠 보여주고 이름 검색을 지원합니다.
++
+ ## 5. 자주 겪는 문제
+ 
+ | 증상 | 원인과 해결 |
+diff --git a/app/components.tsx b/app/components.tsx
+index ff08400..97b8f77 100644
+--- a/app/components.tsx
++++ b/app/components.tsx
+@@ -55,7 +55,7 @@ export function PlatformBoard({ items }: { items: PlatformRating[] }) {
+     .sort((a, b) => Number(b.rating_all ?? b.rating_kr) - Number(a.rating_all ?? a.rating_kr));
+   if (!rows.length) return null;
+   const vals = rows.flatMap((p) => [p.rating_all, p.rating_kr].filter(Boolean).map(Number));
+-  const lo = Math.min(6, Math.floor(Math.min(...vals))), X0 = 176, X1 = 600, H = 46, T = 34;
++  const lo = Math.min(6, Math.floor(Math.min(...vals))), X0 = 176, X1 = 600, H = 56, T = 34;
+   const x = (v: number) => X0 + ((Math.min(10, Math.max(lo, v)) - lo) / (10 - lo)) * (X1 - X0);
+   const ticks = Array.from({ length: 10 - lo + 1 }, (_, i) => lo + i);
+   return (
+@@ -65,12 +65,16 @@ export function PlatformBoard({ items }: { items: PlatformRating[] }) {
+           <g key={t}><line className="grid" x1={x(t)} x2={x(t)} y1={T - 8} y2={T + rows.length * H} /><text className="tick" x={x(t)} y={T - 14} textAnchor="middle">{t}</text></g>
+         ))}
+         {rows.map((p, i) => {
+-          const y = T + i * H + H / 2, a = p.rating_all ? Number(p.rating_all) : null, k = p.rating_kr && (!p.rating_all || (p.count_kr ?? 0) >= 20) ? Number(p.rating_kr) : null;
+-          const cnt = a && k ? `표본 ${p.count_all}건, 한국인 ${p.count_kr}건` : a && p.count_kr ? `표본 ${p.count_all}건, 한국인 ${p.count_kr}건(부족)` : `${(p.count_all || p.count_kr || 0).toLocaleString()}건`;
++          const y = T + i * H + H / 2, a0 = p.rating_all ? Number(p.rating_all) : null, k = p.rating_kr && (!p.rating_all || (p.count_kr ?? 0) >= 20) ? Number(p.rating_kr) : null,
++            a = k && p.sample_all ? Number(p.sample_all) : a0;   // 한국인 비교 행은 같은 표본의 전체 평균을 원으로 표시
++          const n = p.sample_n || p.count_all;
++          const cnt = a && k ? `같은 표본 ${n}건, 한국인 ${p.count_kr}건${a0 && p.sample_all ? ` (공식 ${a0.toFixed(1)})` : ""}` : a && p.count_kr ? `표본 ${n}건, 한국인 ${p.count_kr}건(부족)` : `${(p.count_all || p.count_kr || 0).toLocaleString()}건`;
++          const rank = [a0 && p.pct_all != null ? `전체 상위 ${Math.max(1, 100 - p.pct_all)}%` : null, k && p.pct_kr != null ? `한국인 상위 ${Math.max(1, 100 - p.pct_kr)}%` : null].filter(Boolean).join(", ");
+           return (
+             <g key={p.platform}>
+-              <text className="pname" x={0} y={y - 2}>{NAME[p.platform] ?? p.platform}</text>
+-              <text className="pcnt" x={0} y={y + 14}>{cnt}</text>
++              <text className="pname" x={0} y={y - 9}>{NAME[p.platform] ?? p.platform}</text>
++              <text className="pcnt" x={0} y={y + 8}>{cnt}</text>
++              {rank && <text className="prank" x={0} y={y + 23}>{rank}</text>}
+               {a && k && <line className="blink" x1={x(a)} x2={x(k)} y1={y} y2={y} />}
+               {a && <><circle className="dot" cx={x(a)} cy={y} r="8" /><text className="val" x={x(a) + (k && k > a ? -14 : 14)} y={y + 5} textAnchor={k && k > a ? "end" : "start"}>{a.toFixed(1)}</text></>}
+               {k && <><rect className="dia" x={x(k) - 7} y={y - 7} width="14" height="14" transform={`rotate(45 ${x(k)} ${y})`} /><text className="val k" x={x(k) + (a && a > k ? -14 : 14)} y={y + 5} textAnchor={a && a > k ? "end" : "start"}>{k.toFixed(1)}</text></>}
+diff --git a/app/globals.css b/app/globals.css
+index f7307c8..6c06de5 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -42,3 +42,10 @@ a{color:inherit;text-decoration:none}a:focus-visible{outline:3px solid var(--kr)
+ .board .val{font:700 14px var(--sans);fill:var(--ink)}.board .val.k{fill:var(--kr)}
+ .board .blink{stroke:var(--kr);stroke-width:2;opacity:.45}.board .dot{fill:var(--fog);stroke:var(--ink);stroke-width:2}.board .dia{fill:var(--kr)}
+ .boardwrap .legend{margin:10px 0 0}.basis{display:block;font:400 11px var(--sans);color:var(--mute);text-align:right}.gap.none{color:var(--line)}
++.bar2{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin:8px 0 14px}
++.tabs{display:flex;flex-wrap:wrap;gap:8px}.tabs a{padding:6px 14px;border:2px solid var(--ink);border-radius:99px;font-weight:700;font-size:14px}.tabs a.on{background:var(--ink);color:var(--fog)}
++.search{display:flex;gap:8px}.search input{font:inherit;padding:6px 12px;border:2px solid var(--ink);background:transparent;border-radius:2px;min-width:200px}
++.search button{font:700 14px var(--sans);padding:6px 14px;border:2px solid var(--ink);background:var(--ink);color:var(--fog);border-radius:2px;cursor:pointer}
++.tier{font:700 12px var(--sans);padding:1px 8px;border-radius:99px;margin-left:8px;vertical-align:2px}.tier.good{background:var(--kr);color:#fff}.tier.bad{background:var(--ink);color:var(--fog)}
++.pager{display:flex;gap:16px;justify-content:center;margin:28px 0 0;font-weight:700}.notice{color:var(--mute);font-size:14px;margin:0 0 14px}
++.board .prank{font:700 11px var(--sans);fill:var(--kr)}.rankline{font-weight:700;color:var(--kr);margin:12px 0 0}
+diff --git a/app/hotels/[slug]/page.tsx b/app/hotels/[slug]/page.tsx
+index e33ff34..e5f46d4 100644
+--- a/app/hotels/[slug]/page.tsx
++++ b/app/hotels/[slug]/page.tsx
+@@ -10,7 +10,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
+ }
+ export default async function HotelPage({ params }: { params: Promise<{ slug: string }> }) {
+   const { slug } = await params;
+-  const h = (await getHotels()).find((x) => x.slug === slug);
++  const all = await getHotels();
++  const h = all.find((x) => x.slug === slug);
+   if (!h) notFound();
+   const g = gapOf(h);
+   const share = h.count_all ? Math.round((h.count_kr / h.count_all) * 100) : 0;
+@@ -22,11 +23,14 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
+       <h1>{h.name_ko}</h1>
+       <p className="sub">{h.name_en}, {h.area}{h.stars ? `, ${h.stars}성급` : ""}</p>
+       <Badge h={h} />
++      {h.kr_index != null && <p className="rankline">{h.area} 숙소 {all.length}곳 중 한국인 평가 상위 {Math.max(1, 100 - h.kr_index)}%</p>}
+       <p className="sum">{h.summary_ko}</p>
+-      {h.platforms && h.platforms.length > 0 && <section><h2>플랫폼별 평점</h2><PlatformBoard items={h.platforms} /></section>}
++      {h.platforms && h.platforms.length > 0 && <section><h2>플랫폼별 평점</h2>
++        <p className="pnote">점수 기준이 사이트마다 달라서, 한국인 비교는 같은 플랫폼의 같은 표본 안에서만 하고 "상위 N%"는 같은 플랫폼의 다른 숙소와 비교한 값이에요.</p>
++        <PlatformBoard items={h.platforms} /></section>}
+       {g !== null && <section><h2>두 개의 시선</h2>
+         <div className="duo"><Gap v={g} />
+-          <p>{h.basis === "same" ? `한국인 ${h.rating_kr.toFixed(1)}점, 전체 ${h.rating_all.toFixed(1)}점. 한국인 후기는 표본의 ${share}%예요.`
++          <p>{h.basis === "same" ? `한국인 ${h.rating_kr.toFixed(1)}점, 전체 ${h.rating_all.toFixed(1)}점(같은 표본). 한국인 후기는 표본의 ${share}%예요.`
+             : `한국 플랫폼 평균 ${h.rating_kr.toFixed(1)}점, 전 세계 플랫폼 평균 ${h.rating_all.toFixed(1)}점이에요. 플랫폼마다 점수 체계가 달라 참고용이에요.`}</p></div>
+         <GapMeter all={h.rating_all} kr={h.rating_kr} /></section>}
+       {h.nations.length > 0 && <section><h2>어느 나라 투숙객이 얼마나, 몇 점 줬나</h2><NationBars nations={h.nations} /></section>}
+diff --git a/app/page.tsx b/app/page.tsx
+index e4471aa..f11feb4 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,33 +1,60 @@
+ import Link from "next/link";
+-import { getHotels, gapOf } from "@/lib/data";
++import { getHotels, gapOf, type Hotel } from "@/lib/data";
+ import { Cover, Badge, Gap, GapMeter } from "./components";
+ export const revalidate = 3600;
+-export default async function Home() {
+-  const hotels = (await getHotels()).sort((a, b) => (gapOf(b) ?? -99) - (gapOf(a) ?? -99));
++const PER = 20;
++const TABS = [["all", "전체"], ["good", "한국인이 좋아한 숙소"], ["bad", "한국인 평가가 낮은 숙소"]] as const;
++
++function Row({ h }: { h: Hotel }) {
++  const g = gapOf(h);
++  return (
++    <Link href={`/hotels/${h.slug}`} className="row">
++      <Cover h={h} />
++      <div className="info">
++        <h2>{h.name_ko}{h.kr_tier === "good" && <span className="tier good">한국인 호평</span>}{h.kr_tier === "bad" && <span className="tier bad">한국인 평가 낮음</span>}</h2>
++        <p>{h.area}{h.stars ? `, ${h.stars}성급` : ""}</p><Badge h={h} />
++      </div>
++      <div className="mid">
++        {g !== null ? <><GapMeter all={h.rating_all} kr={h.rating_kr} />
++          <p className="nums">전체 {h.rating_all.toFixed(1)} ({h.count_all.toLocaleString()}건) / 한국인 {h.rating_kr.toFixed(1)} ({h.count_kr.toLocaleString()}건)</p></>
++          : <p className="nums">한국인 평점을 수집하고 있어요</p>}
++      </div>
++      <div><Gap v={g} />{h.basis === "cross" && g !== null && <span className="basis">플랫폼 평균 비교</span>}</div>
++    </Link>
++  );
++}
++
++export default async function Home({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; page?: string }> }) {
++  const { view = "all", q = "", page = "1" } = await searchParams;
++  const all = await getHotels();
++  const tiered = all.some((h) => h.kr_tier);
++  const count = (t: string) => all.filter((h) => h.kr_tier === t).length;
++  const needle = q.trim().toLowerCase();
++  let list = all.filter((h) => !needle || `${h.name_ko} ${h.name_en} ${h.area}`.toLowerCase().includes(needle));
++  if (view === "good" || view === "bad") list = list.filter((h) => h.kr_tier === view);
++  list = [...list].sort((a, b) => view === "bad" ? (a.kr_index ?? 999) - (b.kr_index ?? 999)
++    : tiered ? (b.kr_index ?? -1) - (a.kr_index ?? -1) : (gapOf(b) ?? -99) - (gapOf(a) ?? -99));
++  const pages = Math.max(1, Math.ceil(list.length / PER)), cur = Math.min(Math.max(1, Number(page) || 1), pages);
++  const href = (v: string, p = 1) => `/?${new URLSearchParams({ ...(needle ? { q } : {}), view: v, page: String(p) })}`;
+   return (
+     <main className="wrap">
+       <header className="hero">
+         <h1>오사카 호텔,<br />한국인은 몇 점 줬나</h1>
+-        <p>전체 평점과 한국인 평점을 한 줄에 놓고, 차이가 큰 호텔부터 보여드려요.</p>
++        <p>플랫폼마다 점수 기준이 달라서, 같은 플랫폼 안에서 한국인과 전체를 나눠 보고 다른 숙소와 비교한 순위로 보여드려요.</p>
+         <div className="legend"><span><i className="lg all" />전체 평점</span><span><i className="lg kr" />한국인 평점</span></div>
+       </header>
+-      <section aria-label="호텔 목록">
+-        {hotels.map((h) => {
+-          const g = gapOf(h);
+-          return (
+-            <Link key={h.slug} href={`/hotels/${h.slug}`} className="row">
+-              <Cover h={h} />
+-              <div className="info"><h2>{h.name_ko}</h2><p>{h.area}, {h.stars ? `${h.stars}성급` : "호텔"}</p><Badge h={h} /></div>
+-              <div className="mid">
+-                {g !== null ? <><GapMeter all={h.rating_all} kr={h.rating_kr} />
+-                  <p className="nums">전체 {h.rating_all.toFixed(1)} ({h.count_all.toLocaleString()}건) / 한국인 {h.rating_kr.toFixed(1)} ({h.count_kr.toLocaleString()}건)</p></>
+-                  : <p className="nums">한국인 평점을 수집하고 있어요</p>}
+-              </div>
+-              <div><Gap v={g} />{h.basis === "cross" && g !== null && <span className="basis">플랫폼 평균 비교</span>}</div>
+-            </Link>
+-          );
+-        })}
+-      </section>
++      <div className="bar2">
++        <nav className="tabs" aria-label="보기 방식">
++          {TABS.map(([v, label]) => <Link key={v} href={href(v)} className={view === v ? "on" : ""}>{label}{v !== "all" && tiered ? ` ${count(v)}` : ""}</Link>)}
++        </nav>
++        <form action="/" method="get" className="search"><input name="q" defaultValue={q} placeholder="숙소 이름 검색" aria-label="숙소 이름 검색" /><input type="hidden" name="view" value={view} /><button type="submit">검색</button></form>
++      </div>
++      <p className="notice">숙소 {all.length}곳{list.length !== all.length ? `, 현재 ${list.length}곳` : ""}{!tiered ? " · 숙소가 8곳 이상 모이면 \"좋아한/낮은\" 분류가 켜져요." : ""}</p>
++      <section aria-label="호텔 목록">{list.slice((cur - 1) * PER, cur * PER).map((h) => <Row key={h.slug} h={h} />)}</section>
++      {list.length === 0 && <p className="notice">조건에 맞는 숙소가 없어요.</p>}
++      {pages > 1 && <nav className="pager" aria-label="페이지">
++        {cur > 1 && <Link href={href(view, cur - 1)}>이전</Link>}<span>{cur} / {pages}</span>{cur < pages && <Link href={href(view, cur + 1)}>다음</Link>}
++      </nav>}
+     </main>
+   );
+ }
+diff --git a/lib/data.ts b/lib/data.ts
+index 1fd896f..a7cc8a4 100644
+--- a/lib/data.ts
++++ b/lib/data.ts
+@@ -1,10 +1,11 @@
+ import { createClient } from "@supabase/supabase-js";
+ import fs from "node:fs";
+ import path from "node:path";
+-export type PlatformRating = { platform: string; rating_all: number | null; count_all: number | null; rating_kr: number | null; count_kr: number | null };
++export type PlatformRating = { platform: string; rating_all: number | null; count_all: number | null; rating_kr: number | null; count_kr: number | null;
++  sample_all?: number | null; sample_n?: number | null; kr_basis?: string | null; pct_all?: number | null; pct_kr?: number | null };
+ export type Hotel = {
+   slug: string; name_ko: string; name_en: string; area: string; stars: number;
+-  hero_image: string | null; images?: string[]; platforms?: PlatformRating[]; basis?: "same" | "cross"; affiliate_url: string;
++  hero_image: string | null; images?: string[]; platforms?: PlatformRating[]; basis?: "same" | "cross"; kr_index?: number | null; kr_tier?: "good" | "bad" | "mid" | null; affiliate_url: string;
+   korean_service: "yes" | "partial" | "unknown"; summary_ko: string;
+   rating_all: number; count_all: number; rating_kr: number; count_kr: number;
+   nations: { country: string; count: number; avg: number }[];
+@@ -37,23 +38,49 @@ const wavg = (rows: any[], r: string, c: string) => {
+   return n ? rows.reduce((s, x) => s + (x[r] ?? 0) * (x[c] ?? 0), 0) / n : 0;
+ };
+ const sum = (rows: any[], c: string) => rows.reduce((s, x) => s + (x[c] ?? 0), 0);
+-// 같은 플랫폼(Booking)에서 전체/한국인을 비교할 수 있으면 "same", 아니면 플랫폼 평균끼리 비교하는 "cross"
++// 같은 플랫폼의 같은 표본에서 전체/한국인을 비교할 수 있으면 "same", 아니면 플랫폼 평균끼리 비교하는 "cross"
+ function headline(pr: any[]) {
+-  const b = pr.filter((x) => x.rating_all && x.rating_kr && x.count_kr >= 20).sort((p, q) => q.count_kr - p.count_kr)[0];   // 한국인 표본 20건 이상인 같은 플랫폼
+-  if (b) return { rating_all: Number(b.rating_all), count_all: b.count_all as number, rating_kr: Number(b.rating_kr), count_kr: b.count_kr as number, basis: "same" as const };
++  const b = pr.filter((x) => x.rating_kr && (x.sample_all || x.rating_all) && x.count_kr >= 20).sort((p, q) => q.count_kr - p.count_kr)[0];
++  if (b) return { rating_all: Number(b.sample_all ?? b.rating_all), count_all: (b.sample_n ?? b.count_all) as number, rating_kr: Number(b.rating_kr), count_kr: b.count_kr as number, basis: "same" as const };
+   const g = pr.filter((x) => x.rating_all), k = pr.filter((x) => x.rating_kr);
+   return { rating_all: wavg(g, "rating_all", "count_all"), count_all: sum(g, "count_all"), rating_kr: wavg(k, "rating_kr", "count_kr"), count_kr: sum(k, "count_kr"), basis: "cross" as const };
+ }
++
++// 사이트마다 점수 척도가 다르므로, 같은 플랫폼에 올라온 다른 숙소들과 비교한 "상대 순위"를 계산한다.
++// 숙소가 MIN_PEERS곳 이상 모여야 의미가 있어 그 전에는 null.
++const MIN_PEERS = 8;
++const pctRank = (vals: number[], v: number) => Math.round(((vals.filter((x) => x < v).length + vals.filter((x) => x === v).length / 2) / vals.length) * 100);
++function withStanding(hotels: Hotel[]): Hotel[] {
++  const pool: Record<string, number[]> = {};
++  for (const h of hotels) for (const p of h.platforms ?? []) {
++    if (p.rating_all) (pool[`${p.platform}:all`] ??= []).push(Number(p.rating_all));
++    if (p.rating_kr) (pool[`${p.platform}:kr`] ??= []).push(Number(p.rating_kr));
++  }
++  const hs = hotels.map((h) => {
++    const platforms = (h.platforms ?? []).map((p) => {
++      const a = pool[`${p.platform}:all`], k = pool[`${p.platform}:kr`];
++      return { ...p, pct_all: p.rating_all && a && a.length >= MIN_PEERS ? pctRank(a, Number(p.rating_all)) : null,
++        pct_kr: p.rating_kr && k && k.length >= MIN_PEERS ? pctRank(k, Number(p.rating_kr)) : null };
++    });
++    const ks = platforms.map((p) => p.pct_kr).filter((x): x is number => x != null);
++    return { ...h, platforms, kr_index: ks.length ? Math.round(ks.reduce((s, x) => s + x, 0) / ks.length) : null } as Hotel;
++  });
++  const idx = hs.map((h) => h.kr_index).filter((x): x is number => x != null).sort((a, b) => a - b);
++  if (idx.length < MIN_PEERS) return hs.map((h) => ({ ...h, kr_tier: null }));
++  const lo = idx[Math.floor(idx.length * 0.25)], hi = idx[Math.ceil(idx.length * 0.75) - 1];
++  return hs.map((h) => ({ ...h, kr_tier: h.kr_index == null ? null : h.kr_index >= hi ? "good" : h.kr_index <= lo ? "bad" : "mid" }) as Hotel);
++}
++
+ // Supabase 없이도 수집 결과를 바로 볼 수 있게 pipeline/out/*.json(dry-run 결과)을 읽는다 (로컬 미리보기용)
+ function localHotels(): Hotel[] {
+   const dir = path.join(process.cwd(), "pipeline", "out");
+   if (!fs.existsSync(dir)) return [];
+-  return fs.readdirSync(dir).filter((f) => f.endsWith(".json")).flatMap((f) => {
++  return fs.readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "batch_state.json").flatMap((f) => {
+     try {
+       const j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf-8"));
+       if (!j.info?.name || !Array.isArray(j.results)) return [];
+-      const pr: PlatformRating[] = j.results.map((r: any) => ({ platform: r.platform, rating_all: r.rating_all, count_all: r.count_all, rating_kr: r.rating_kr, count_kr: r.count_kr }));
+-      const nat = j.results.find((r: any) => r.rating_all && r.rating_kr && r.count_kr >= 20 && r.nations?.length) ?? j.results.find((r: any) => r.nations?.length);
++      const pr: PlatformRating[] = j.results.map((r: any) => ({ platform: r.platform, rating_all: r.rating_all, count_all: r.count_all, rating_kr: r.rating_kr, count_kr: r.count_kr, sample_all: r.sample_all, sample_n: r.sample_n, kr_basis: r.kr_basis }));
++      const nat = j.results.find((r: any) => r.sample_all && r.rating_kr && r.count_kr >= 20 && r.nations?.length) ?? j.results.find((r: any) => r.nations?.length);
+       return [{
+         slug: j.info.slug, name_ko: j.name_ko || j.info.name, name_en: j.info.name, area: j.area || "오사카", stars: 0,
+         hero_image: j.info.images?.[0] ?? null, images: j.info.images ?? [],
+@@ -64,7 +91,7 @@ function localHotels(): Hotel[] {
+     } catch { return []; }
+   });
+ }
+-export async function getHotels(): Promise<Hotel[]> {
++async function loadHotels(): Promise<Hotel[]> {
+   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+   if (!url || !key) { const l = localHotels(); return l.length ? l : SAMPLE; }
+   const { data, error } = await createClient(url, key)
+@@ -76,4 +103,5 @@ export async function getHotels(): Promise<Hotel[]> {
+     prices: h.price_snapshots.sort((a: any, b: any) => a.captured_at.localeCompare(b.captured_at)).map((p: any) => ({ d: p.captured_at, krw: p.price_krw })),
+   }));
+ }
++export async function getHotels(): Promise<Hotel[]> { return withStanding(await loadHotels()); }
+ export const gapOf = (h: Hotel): number | null => (h.rating_kr > 0 && h.rating_all > 0 ? +(h.rating_kr - h.rating_all).toFixed(1) : null);
+diff --git a/pipeline/batch.py b/pipeline/batch.py
+new file mode 100644
+index 0000000..9b4f236
+--- /dev/null
++++ b/pipeline/batch.py
+@@ -0,0 +1,43 @@
++"""대량 수집: queue CSV의 숙소를 순서대로 처리한다. 이미 최근에 수집한 숙소는 건너뛰므로 끊겨도 다시 실행하면 이어서 진행된다.
++  uv run python batch.py --queue queue/osaka.csv --max-hotels 10 --dry-run
++  uv run python batch.py --queue queue/osaka.csv --max-hotels 200 --publish     # 업로드까지"""
++import argparse, csv, datetime as dt, json, random, re, time
++from dotenv import load_dotenv
++from playwright.sync_api import sync_playwright
++import collect
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--queue", default="queue/osaka.csv")
++    ap.add_argument("--max-hotels", type=int, default=10, help="이번 실행에서 처리할 숙소 수")
++    ap.add_argument("--max-age-days", type=float, default=14, help="이 기간 안에 수집한 숙소는 건너뜀")
++    ap.add_argument("--sleep", type=float, default=20, help="숙소 사이 평균 대기(초)")
++    ap.add_argument("--force", action="store_true", help="최근 수집 여부와 상관없이 다시 수집")
++    collect.add_common(ap)
++    a = ap.parse_args(); load_dotenv()
++    rows = list(csv.DictReader(open(a.queue, encoding="utf-8-sig")))
++    out = collect.OUT; out.mkdir(exist_ok=True); st_path = out / "batch_state.json"
++    state = json.loads(st_path.read_text(encoding="utf-8")) if st_path.exists() else {}
++    done = 0
++    with sync_playwright() as p:
++        ctx = collect.open_ctx(p, a.headless)
++        for r in rows:
++            if done >= a.max_hotels: break
++            slug = re.search(r"/([A-Za-z0-9-]+)\.h\d+\.", r["expedia_url"]).group(1).lower()
++            f = out / f"{slug}.json"
++            if not a.force and f.exists() and (time.time() - f.stat().st_mtime) < a.max_age_days * 86400: continue
++            print(f"\n=== [{done + 1}/{a.max_hotels}] {r['name']} ===")
++            page = ctx.new_page()
++            try:
++                ok = collect.collect_one(page, r["expedia_url"], a, affiliate_url=r.get("affiliate_url") or None)
++                state[r["expedia_id"]] = {"status": "ok" if ok else "skipped", "at": dt.datetime.now().isoformat(timespec="seconds")}
++            except Exception as e:
++                print("오류:", e); state[r["expedia_id"]] = {"status": "fail", "error": str(e)[:200], "at": dt.datetime.now().isoformat(timespec="seconds")}
++            finally: page.close()
++            st_path.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8"); done += 1
++            time.sleep(random.uniform(a.sleep * 0.5, a.sleep * 1.5))
++        ctx.close()
++    ok = sum(1 for v in state.values() if v["status"] == "ok")
++    print(f"\n이번 실행 {done}곳 처리. 누적 성공 {ok}곳 / 대기열 {len(rows)}곳 (상태: out/batch_state.json)")
++
++if __name__ == "__main__": main()
+diff --git a/pipeline/collect.py b/pipeline/collect.py
+index 42746cc..6fd8917 100644
+--- a/pipeline/collect.py
++++ b/pipeline/collect.py
+@@ -1,87 +1,91 @@
+-"""호텔 1개 수집 → Stay-at 사이트 페이지 생성. 입력은 Expedia 제휴 링크 하나.
+-  uv run python collect.py --expedia-url <링크> --dry-run            # 수집만, out/*.json 저장
+-  uv run python collect.py --expedia-url <링크> --publish            # 수집 + Supabase 업로드 + 사이트 페이지 갱신
+-흐름: Expedia(호텔명/이미지) → 각 플랫폼 후보 검색·검증 → 평점 수집 → 소개 문장 생성 → 업로드 → 사이트 재생성(ISR)"""
++"""호텔 1개 수집 → JSON 저장(+ Supabase 업로드). 목록 수집은 discover.py, 대량 실행은 batch.py.
++  uv run python collect.py --expedia-url <링크> --dry-run      # 수집만 (pipeline/out/*.json)
++  uv run python collect.py --expedia-url <링크> --publish      # 업로드 + 사이트 반영"""
+ import argparse, json, os, pathlib, re, urllib.parse as up, urllib.request
+ from dotenv import load_dotenv
+ from playwright.sync_api import sync_playwright
+ import sources
+ from content import make_summary
+-from sources import PLATFORMS, candidates, ko_from_title, korean_name, resolve_expedia, verify_candidates
++from sources import PLATFORMS, candidates, ko_from_title, korean_name, resolve_expedia, sample_expedia, verify_candidates
+ 
+ HANGUL = re.compile(r"[\uac00-\ud7a3]")
++OUT = pathlib.Path("out")
+ 
+-def dump(page, out, tag):
+-    try: page.screenshot(path=str(out / "debug" / f"{tag}.png")); (out / "debug" / f"{tag}.html").write_text(page.content(), encoding="utf-8")
+-    except Exception as e: print("  debug 저장 실패:", e)
+-
+-def main():
+-    ap = argparse.ArgumentParser()
+-    ap.add_argument("--expedia-url", required=True)
+-    ap.add_argument("--platforms", default=",".join(PLATFORMS))
++def add_common(ap):
++    ap.add_argument("--platforms", default="expedia," + ",".join(PLATFORMS), help="쉼표로 구분 (기본: 전체)")
+     ap.add_argument("--city", default="Osaka", help="구글 지도 검색용 도시명(영문)")
+     ap.add_argument("--area", default="오사카", help="사이트에 표시할 지역명")
+-    ap.add_argument("--limit", type=int, default=300, help="Booking 리뷰 표본 수")
++    ap.add_argument("--limit", type=int, default=300, help="플랫폼별 리뷰 표본 수")
+     ap.add_argument("--headless", action="store_true", help="기본은 브라우저 창을 띄움(Expedia는 headless를 자주 차단)")
+     ap.add_argument("--dry-run", action="store_true", help="업로드하지 않고 JSON만 저장")
+     ap.add_argument("--publish", action="store_true", help="품질 게이트(후기 수 기준)를 무시하고 게시 (테스트용)")
+     ap.add_argument("--debug", action="store_true", help="실패 시 HTML/스크린샷을 out/debug에 저장")
+-    a = ap.parse_args(); load_dotenv()
+-    out = pathlib.Path("out"); (out / "debug").mkdir(parents=True, exist_ok=True)
+-    sources.DEBUG_DIR = out / "debug" if a.debug else None
+-    with sync_playwright() as p:
+-        opts = dict(headless=a.headless, locale="en-US", args=["--disable-blink-features=AutomationControlled"])
+-        try: ctx = p.chromium.launch_persistent_context(".browser-profile", channel="chrome", **opts)   # 설치된 Chrome 우선
+-        except Exception: ctx = p.chromium.launch_persistent_context(".browser-profile", **opts)
+-        page = ctx.new_page()
+-        info = resolve_expedia(page, a.expedia_url)
+-        print("Expedia:", {k: v for k, v in info.items() if k not in ("images", "final_url")}, f"이미지 {len(info['images'])}장")
+-        if a.debug and (info["blocked"] or info["error"] or not info["rating"]): dump(page, out, "expedia")
+-        if info["blocked"]: print("  ! Expedia가 자동 접속을 차단했습니다. 호텔명은 URL에서 얻었으니 계속 진행하지만 평점/이미지는 비어 있습니다.")
+-        if not info["name"]:
+-            print("호텔명을 얻지 못해 중단합니다. out/debug/expedia.* 를 확인하세요."); ctx.close(); return
+-        ko = korean_name(info["name"])
+-        variants = lambda: [info["name"]] + ([ko] if ko else [])      # 한국어 이름을 얻으면 이후 검색에 같이 사용
+-        results, queue = [], {}
+-        if info["rating"]: results.append({"platform": "expedia", "url": a.expedia_url, "rating_all": info["rating"], "count_all": info["review_count"] or 0, "rating_kr": None, "count_kr": 0, "nations": [], "note": "공식 평점"})
+-        for key in a.platforms.split(","):
+-            cfg = PLATFORMS[key]
+-            try:
+-                if "direct" in cfg: r, title = cfg["direct"](page, info["name"], a.city), key
+-                else:
+-                    cands = candidates(page, key, variants())
+-                    if not cands: print(f"[{key}] 검색 결과 0건 (검색엔진 차단 또는 쿼리 문제)"); continue
+-                    pick = cands[0] if cands[0]["score"] >= 1.0 else verify_candidates(page, cands, info["name"])   # 한글 제목은 페이지 본문으로 확인
+-                    if not pick:
+-                        queue[key] = cands[:3]; print(f"[{key}] 자동 매칭 실패(최고 {cands[0]['score']}): {cands[0]['title'][:60]} → review_queue에 저장"); continue
+-                    r, title = cfg["fetch"](page, pick["url"], a.limit), pick["title"]
+-                    if not ko and HANGUL.search(title): ko = ko_from_title(title)                              # 한국어 호텔명 확보
+-                results.append(r.__dict__)
+-                print(f"[{key}] {title[:40]} | 전체 {r.rating_all}({r.count_all}) 한국인 {r.rating_kr}({r.count_kr}) | {r.note}")
+-                if a.debug and r.rating_all is None and r.rating_kr is None: dump(page, out, key)
+-            except Exception as e:
+-                print(f"[{key}] 오류: {e}")
+-                if a.debug: dump(page, out, key)
+-        ctx.close()
++
++def open_ctx(p, headless):
++    opts = dict(headless=headless, locale="en-US", args=["--disable-blink-features=AutomationControlled"])
++    try: return p.chromium.launch_persistent_context(".browser-profile", channel="chrome", **opts)   # 설치된 Chrome 우선
++    except Exception: return p.chromium.launch_persistent_context(".browser-profile", **opts)
++
++def dump(page, tag):
++    try: page.screenshot(path=str(OUT / "debug" / f"{tag}.png")); (OUT / "debug" / f"{tag}.html").write_text(page.content(), encoding="utf-8")
++    except Exception as e: print("  debug 저장 실패:", e)
++
++def is_affiliate(url): return "/affiliates/" in url or "affcid=" in url
++
++def collect_one(page, url, a, affiliate_url=None):
++    aff = affiliate_url or url
++    (OUT / "debug").mkdir(parents=True, exist_ok=True); sources.DEBUG_DIR = OUT / "debug" if a.debug else None
++    if not is_affiliate(aff): print("  ! 제휴 링크가 아닙니다: 이 링크로 예약돼도 수익이 발생하지 않아요. (CSV의 affiliate_url 또는 discover.py --affiliate-from 사용)")
++    info = resolve_expedia(page, url)
++    print("Expedia:", {k: v for k, v in info.items() if k not in ("images", "final_url")}, f"이미지 {len(info['images'])}장")
++    if a.debug and (info["blocked"] or info["error"] or not info["rating"]): dump(page, "expedia")
++    if info["blocked"]: print("  ! Expedia가 자동 접속을 차단했습니다. 호텔명은 URL에서 얻었으니 계속 진행하지만 평점/이미지는 비어 있습니다.")
++    if not info["name"]: print("호텔명을 얻지 못해 건너뜁니다. out/debug/expedia.* 를 확인하세요."); return None
++    ko = korean_name(info["name"])
++    variants = lambda: [info["name"]] + ([ko] if ko else [])      # 한국어 이름을 얻으면 이후 검색에 같이 사용
++    results, queue, plist = [], {}, a.platforms.split(",")
++    if "expedia" in plist and (info["rating"] or info["review_count"]):
++        r = sample_expedia(page, info["final_url"], info["rating"], info["review_count"]); r.url = aff; results.append(r.__dict__)
++        print(f"[expedia] 전체 {r.rating_all}({r.count_all}) 한국인 {r.rating_kr}({r.count_kr}) | {r.note}")
++    for key in [k for k in plist if k != "expedia"]:
++        cfg = PLATFORMS[key]
++        try:
++            if "direct" in cfg: r, title = cfg["direct"](page, info["name"], a.city), key
++            else:
++                cands = candidates(page, key, variants())
++                if not cands: print(f"[{key}] 검색 결과 0건 (검색엔진 차단 또는 쿼리 문제)"); continue
++                pick = cands[0] if cands[0]["score"] >= 1.0 else verify_candidates(page, cands, info["name"])   # 한글 제목은 페이지 본문으로 확인
++                if not pick:
++                    queue[key] = cands[:3]; print(f"[{key}] 자동 매칭 실패(최고 {cands[0]['score']}): {cands[0]['title'][:60]} → review_queue에 저장"); continue
++                r, title = cfg["fetch"](page, pick["url"], a.limit), pick["title"]
++                if not ko and HANGUL.search(title): ko = ko_from_title(title)                              # 한국어 호텔명 확보
++            results.append(r.__dict__)
++            print(f"[{key}] {title[:40]} | 전체 {r.rating_all}({r.count_all}) 한국인 {r.rating_kr}({r.count_kr}) | {r.note}")
++            if a.debug and r.rating_all is None and r.rating_kr is None: dump(page, key)
++        except Exception as e:
++            print(f"[{key}] 오류: {e}")
++            if a.debug: dump(page, key)
+     summary = make_summary(results); print("소개 문장:", summary)
+-    (out / f"{info['slug'] or 'hotel'}.json").write_text(json.dumps({"info": info, "results": results, "review_queue": queue, "name_ko": ko, "summary_ko": summary, "affiliate_url": a.expedia_url, "area": a.area}, ensure_ascii=False, indent=2), encoding="utf-8")
++    payload = {"info": info, "results": results, "review_queue": queue, "name_ko": ko, "summary_ko": summary, "affiliate_url": aff, "area": a.area}
++    (OUT / f"{info['slug'] or 'hotel'}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+     print(f"저장: pipeline/out/{info['slug'] or 'hotel'}.json  (웹은 저장소 루트에서 npm run dev로 로컬 미리보기)")
+     if a.dry_run: print("--dry-run: Supabase 업로드는 하지 않았습니다. 사이트에 올리려면 --dry-run을 빼고 --publish로 실행하세요.")
+-    else: upload(a, info, ko, results, summary)
++    else: upload(a, aff, info, ko, results, summary)
++    return payload
+ 
+-def upload(a, info, ko, results, summary):
++def upload(a, aff, info, ko, results, summary):
+     from supabase import create_client
+     if not (os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_SERVICE_KEY")):
+         print("SUPABASE_URL/SUPABASE_SERVICE_KEY가 pipeline/.env에 없어 업로드를 건너뜁니다. (결과는 out/*.json에 저장됨)"); return
+     sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
+-    pair = max((r for r in results if r["rating_all"] and r["rating_kr"] and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)   # 같은 플랫폼에서 전체/한국인 비교 가능한 곳
+-    published = a.publish or bool(pair and pair["count_all"] >= 100)   # 품질 게이트: 전체 100건·한국인 20건 이상
++    pair = max((r for r in results if r.get("rating_kr") and r.get("sample_all") and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)   # 같은 표본에서 전체/한국인 비교 가능한 곳
++    published = a.publish or bool(pair and pair["sample_n"] >= 100)   # 품질 게이트: 표본 100건·한국인 20건 이상
+     nat = pair or next((r for r in results if r.get("nations")), None)
+-    h = sb.table("hotels").upsert({"slug": info["slug"], "name_ko": ko or info["name"], "name_en": info["name"], "area": a.area, "affiliate_url": a.expedia_url,
++    h = sb.table("hotels").upsert({"slug": info["slug"], "name_ko": ko or info["name"], "name_en": info["name"], "area": a.area, "affiliate_url": aff,
+         "images": info["images"][:8], "hero_image": info["images"][0] if info["images"] else None, "summary_ko": summary, "published": published}, on_conflict="slug").execute().data[0]
+     for r in results:
+         sb.table("platform_ratings").upsert({"hotel_id": h["id"], "platform": r["platform"], "url": r["url"], "rating_all": r["rating_all"], "count_all": r["count_all"],
+-            "rating_kr": r["rating_kr"], "count_kr": r["count_kr"]}).execute()
++            "rating_kr": r["rating_kr"], "count_kr": r["count_kr"], "sample_all": r.get("sample_all"), "sample_n": r.get("sample_n"), "kr_basis": r.get("kr_basis")}).execute()
+     for n in (nat["nations"] if nat else []): sb.table("nationality_stats").upsert({"hotel_id": h["id"], **n}).execute()
+     print("업로드 완료, published =", published)
+     revalidate(info["slug"])
+@@ -94,4 +98,10 @@ def revalidate(slug):
+     except Exception as e: print("사이트 갱신 실패:", e)
+     print(f"페이지: {site.rstrip('/')}/hotels/{slug}")
+ 
++def main():
++    ap = argparse.ArgumentParser(); ap.add_argument("--expedia-url", required=True); add_common(ap)
++    a = ap.parse_args(); load_dotenv()
++    with sync_playwright() as p:
++        ctx = open_ctx(p, a.headless); collect_one(ctx.new_page(), a.expedia_url, a); ctx.close()
++
+ if __name__ == "__main__": main()
+diff --git a/pipeline/content.py b/pipeline/content.py
+index 32bbfe0..764f9a4 100644
+--- a/pipeline/content.py
++++ b/pipeline/content.py
+@@ -1,6 +1,6 @@
+ """수집 결과 → 사이트에 올릴 한국어 소개 문장 (템플릿 기반: 수치만 사용하므로 환각 없음)"""
+ NAME = {"expedia": "Expedia", "booking": "Booking.com", "trip": "Trip.com", "agoda": "Agoda", "tripadvisor": "Tripadvisor", "klook": "Klook",
+-        "rakuten": "Rakuten Travel", "jalan": "Jalan", "myrealtrip": "마이리얼트립", "google": "Google", "yeogi": "여기어때", "yanolja": "야놀자"}
++        "rakuten": "Rakuten Travel", "jalan": "Jalan", "ikyu": "Ikyu", "myrealtrip": "마이리얼트립", "google": "Google", "yeogi": "여기어때", "yanolja": "야놀자"}
+ KOREAN_PLATFORMS = ("yeogi", "yanolja", "myrealtrip")
+ 
+ def make_summary(results: list[dict]) -> str:
+@@ -11,10 +11,9 @@ def make_summary(results: list[dict]) -> str:
+     if len(glob) >= 2:
+         (lo, lp), (hi, hp) = glob[0], glob[-1]
+         out.append(f"전 세계 투숙객 평점은 {NAME.get(lp, lp)} {lo:.1f}점부터 {NAME.get(hp, hp)} {hi:.1f}점까지예요.")
+-    pair = max((r for r in results if r.get("rating_all") and r.get("rating_kr") and r.get("count_kr", 0) >= 20), key=lambda r: r["count_kr"], default=None)
+-    if pair:
+-        d = round(pair["rating_kr"] - pair["rating_all"], 1)
+-        out.append(f"{NAME.get(pair['platform'], pair['platform'])}에서 한국인 후기 {pair['count_kr']}건의 평균은 {pair['rating_kr']:.1f}점으로, 전체 {pair['rating_all']:.1f}점보다 "
++    for r in sorted((r for r in results if r.get("sample_all") and r.get("rating_kr") and r.get("count_kr", 0) >= 20), key=lambda r: -r["count_kr"])[:2]:
++        d = round(r["rating_kr"] - r["sample_all"], 1)
++        out.append(f"{NAME.get(r['platform'], r['platform'])}에서 한국인 후기 {r['count_kr']}건의 평균은 {r['rating_kr']:.1f}점으로, 같은 표본의 전체 평균 {r['sample_all']:.1f}점보다 "
+                    + ("높아요." if d > 0 else "낮아요." if d < 0 else "같아요."))
+     for r in results:
+         if r["platform"] in KOREAN_PLATFORMS and r.get("rating_kr"):
+diff --git a/pipeline/discover.py b/pipeline/discover.py
+new file mode 100644
+index 0000000..eb66ff7
+--- /dev/null
++++ b/pipeline/discover.py
+@@ -0,0 +1,64 @@
++"""도시의 숙소 목록을 Expedia 검색 결과에서 모아 queue CSV로 저장한다. (다시 실행하면 새 숙소만 추가)
++  uv run python discover.py --out queue/osaka.csv --max 300
++  uv run python discover.py --out queue/osaka.csv --max 300 --affiliate-from <Creator 제휴 링크>
++다른 도시: Expedia에서 그 도시를 검색한 주소의 regionId와 destination 값을 --region-id, --destination에 넣는다."""
++import argparse, csv, datetime as dt, pathlib, re, urllib.parse as up
++from dotenv import load_dotenv
++from playwright.sync_api import sync_playwright
++from collect import dump, open_ctx
++from sources import follow_redirects, pause
++
++AFF_KEYS = ("affcid", "afflid", "affdtl", "clickref", "ref_id", "my_ad", "camref", "creativeref", "adref")
++FIELDS = ["expedia_id", "name", "expedia_url", "affiliate_url"]
++
++def affiliate_query(link):
++    """Creator 제휴 링크가 이동하는 주소에서 제휴 추적 파라미터만 뽑는다 (모든 숙소에 같은 추적값을 붙이기 위함)"""
++    q = up.parse_qs(up.urlparse(follow_redirects(link)).query)
++    return up.urlencode({k: v[0] for k, v in q.items() if k in AFF_KEYS})
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--out", default="queue/osaka.csv"); ap.add_argument("--max", type=int, default=300)
++    ap.add_argument("--region-id", default="2697", help="Expedia 지역 ID (오사카=2697)")
++    ap.add_argument("--destination", default="Osaka, Osaka Prefecture, Japan")
++    ap.add_argument("--affiliate-from", help="Creator 제휴 링크 하나 (그 추적 파라미터를 모든 숙소 링크에 붙임)")
++    ap.add_argument("--headless", action="store_true"); ap.add_argument("--debug", action="store_true")
++    a = ap.parse_args(); load_dotenv()
++    out = pathlib.Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
++    rows = {r["expedia_id"]: r for r in csv.DictReader(open(out, encoding="utf-8-sig"))} if out.exists() else {}
++    aq = affiliate_query(a.affiliate_from) if a.affiliate_from else ""
++    d1 = dt.date.today() + dt.timedelta(days=30)
++    url = f"https://www.expedia.com/Hotel-Search?destination={up.quote(a.destination)}&regionId={a.region_id}&startDate={d1}&endDate={d1 + dt.timedelta(days=1)}&adults=2&rooms=1&sort=RECOMMENDED"
++    found = {}
++    with sync_playwright() as p:
++        ctx = open_ctx(p, a.headless); page = ctx.new_page()
++        page.goto(url, wait_until="domcontentloaded"); page.wait_for_timeout(7000)
++        stale = 0
++        while len(found) < a.max and stale < 3:
++            before = len(found)
++            for l in page.eval_on_selector_all('a[href*="Hotel-Information"]', "els => els.map(e => e.href)"):
++                m = re.search(r"/([A-Za-z0-9-]+)\.h(\d+)\.Hotel-Information", l)
++                if m: found.setdefault(m.group(2), m.group(1))
++            stale = stale + 1 if len(found) == before else 0
++            print(f"\r찾은 숙소 {len(found)}곳", end="", flush=True)
++            btn = page.get_by_role("button", name=re.compile(r"show more", re.I))
++            try:
++                if btn.count(): btn.first.click(timeout=4000)
++                else: page.mouse.wheel(0, 4000)
++            except Exception: page.mouse.wheel(0, 4000)
++            pause(page, 1800, 3200)
++        if not found and a.debug:
++            (pathlib.Path("out") / "debug").mkdir(parents=True, exist_ok=True); dump(page, "discover")
++        ctx.close()
++    print()
++    new = 0
++    for hid, slug in found.items():
++        if hid in rows: continue
++        base = f"https://www.expedia.com/{slug}.h{hid}.Hotel-Information"
++        rows[hid] = {"expedia_id": hid, "name": re.sub(r"^.*?-Hotels-", "", slug).replace("-", " "), "expedia_url": base, "affiliate_url": f"{base}?{aq}" if aq else ""}; new += 1
++    with open(out, "w", newline="", encoding="utf-8-sig") as f:
++        w = csv.DictWriter(f, fieldnames=FIELDS); w.writeheader(); w.writerows(rows.values())
++    print(f"새 숙소 {new}곳 추가, 목록 총 {len(rows)}곳 → {out}")
++    if not found: print("숙소를 하나도 못 찾았습니다. --debug로 out/debug/discover.html을 확인하세요.")
++
++if __name__ == "__main__": main()
+diff --git a/pipeline/sources.py b/pipeline/sources.py
+index bfa8797..2dcc8c7 100644
+--- a/pipeline/sources.py
++++ b/pipeline/sources.py
+@@ -10,6 +10,7 @@ COUNTRIES = {c.name for c in pycountry.countries} | {getattr(c, "common_name", "
+ COUNTRIES.discard("")
+ MIN_KR = 20   # 한국인 표본이 이보다 적으면 한국인 평점을 계산하지 않는다
+ KR = {"South Korea", "Korea", "Korea, Republic of", "Republic of Korea", "대한민국", "한국"}
++HANGUL = re.compile(r"[\uac00-\ud7a3]")
+ GENERIC = {"hotel", "hotels", "the", "osaka", "japan", "inn", "by", "and", "호텔", "오사카"}
+ 
+ @dataclass
+@@ -18,6 +19,7 @@ class Result:
+     rating_all: float | None = None; count_all: int = 0
+     rating_kr: float | None = None; count_kr: int = 0
+     nations: list = field(default_factory=list); note: str = ""
++    sample_all: float | None = None; sample_n: int = 0; kr_basis: str = ""   # 같은 표본 안의 전체 평균/표본 수/한국인 판별 근거
+ 
+ def pause(page, a=900, b=2400): page.wait_for_timeout(random.randint(a, b))
+ def toks(s): return [w for w in re.findall(r"\w+", s.lower()) if w not in GENERIC]
+@@ -215,6 +217,7 @@ def _dom_rows(page):
+ def fetch_booking(page, url, limit=300):
+     """호텔 페이지에서 '모든 리뷰' 창을 열고 페이지를 넘기며 {국적, 점수}만 집계 (원문·이름 저장 안 함)"""
+     captured, allcap, seen, rows = [], [], set(), []
++    ld = None
+     def on_resp(r):
+         try:
+             if "json" in (r.headers.get("content-type") or "") and ("graphql" in r.url or "review" in r.url.lower()): captured.append((r.url, r.json()))
+@@ -222,6 +225,7 @@ def fetch_booking(page, url, limit=300):
+     page.on("response", on_resp)
+     try:
+         page.goto(url.split("?")[0] + "?lang=en-us", wait_until="domcontentloaded"); pause(page, 2500, 4000)
++        ld = jsonld_rating(page, 10)
+         try: page.click("#onetrust-accept-btn-handler", timeout=3000)
+         except Exception: pass
+         captured.clear()
+@@ -245,7 +249,7 @@ def fetch_booking(page, url, limit=300):
+     kr = [s for c, s in rows if c in KR]; by = {}
+     for c, sc in rows: by.setdefault(c, []).append(sc)
+     avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
+-    return Result("booking", url, rating_all=avg([sc for _, sc in rows]), count_all=len(rows), rating_kr=avg(kr) if len(kr) >= MIN_KR else None, count_kr=len(kr),
++    return Result("booking", url, rating_all=(ld["rating"] if ld else avg([sc for _, sc in rows])), count_all=(ld["count"] if ld else len(rows)), sample_all=avg([sc for _, sc in rows]), sample_n=len(rows), kr_basis="country", rating_kr=avg(kr) if len(kr) >= MIN_KR else None, count_kr=len(kr),
+                   nations=[{"country": c, "count": len(v), "avg_rating": avg(v)} for c, v in by.items()], note=f"리뷰 표본 {len(rows)}건 기준" + ("" if len(kr) >= MIN_KR else f", 한국인 {len(kr)}건(표본 부족으로 평점 제외)"))
+ 
+ def fetch_yanolja(page, url, limit=0):
+@@ -305,10 +309,106 @@ def fetch_agoda(page, url, limit=300):
+     by = {}
+     for c, sc in rows: by.setdefault(c, []).append(sc)
+     avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
+-    return Result("agoda", url, rating_all=avg([sc for _, sc in rows]), count_all=len(rows), rating_kr=avg(kr) if len(kr) >= MIN_KR else None, count_kr=len(kr),
++    return Result("agoda", url, rating_all=(base.rating_all or avg([sc for _, sc in rows])), count_all=(base.count_all or len(rows)), sample_all=avg([sc for _, sc in rows]), sample_n=len(rows), kr_basis="country", rating_kr=avg(kr) if len(kr) >= MIN_KR else None, count_kr=len(kr),
+                   nations=[{"country": c, "count": len(v), "avg_rating": avg(v)} for c, v in by.items()],
+                   note=f"리뷰 표본 {len(rows)}건 기준(공식 {base.rating_all}/{base.count_all}건)" + ("" if len(kr) >= MIN_KR else f", 한국인 {len(kr)}건(표본 부족으로 평점 제외)"))
+ 
++# ---------- 플랫폼 공통 리뷰 표본 수집: 화면이 부르는 JSON에서 리뷰({점수, 국적/언어/본문})를 찾아 한국인/전체로 나눈다 ----------
++SCORE_KEYS = ("reviewScore", "rating", "ratingValue", "score", "overallScore", "ratingScore", "reviewScoreWithDescription")
++TEXT_KEYS = ("text", "reviewText", "content", "comment", "comments", "reviewComments", "reviewBody", "body", "title", "reviewTitle", "positiveText", "negativeText", "positive", "negative")
++LANG_KEYS = ("language", "lang", "reviewLanguage", "languageCode", "originalLanguage", "locale")
++COUNTRY_KEYS = ("countryCode", "countryName", "country", "nationality", "guestCountry", "reviewerCountry")
++
++def _find(d, keys):
++    for k, v in d.items():
++        if k in keys and isinstance(v, (str, int)) and str(v).strip(): return str(v)
++    for v in d.values():
++        if isinstance(v, dict):
++            for k, x in v.items():
++                if k in keys and isinstance(x, (str, int)) and str(x).strip(): return str(x)
++    return None
++
++def _score10(d, scale):
++    for k in SCORE_KEYS:
++        v = d.get(k)
++        if isinstance(v, dict): v = v.get("value", v.get("score"))
++        try: x = float(v)
++        except (TypeError, ValueError): continue
++        if 0 < x <= scale: return x / scale * 10
++    return None
++
++def _reviews_from(captured, scale):
++    """한국인 판별 우선순위: ① 리뷰어 국적 필드 ② 언어 필드 ③ 본문에 한글이 있는지(번역 노출 시 부정확)"""
++    out = {}
++    for _, data in captured:
++        for d in _walk(data):
++            s = _score10(d, scale)
++            if s is None: continue
++            txt = " ".join(v for k, v in d.items() if k in TEXT_KEYS and isinstance(v, str))
++            body = " ".join(v for k, v in d.items() if k in TEXT_KEYS and k not in ("title", "reviewTitle") and isinstance(v, str))
++            if len(body) < 8: continue   # 제목만 있는 요약 객체(예: {"rating": 9.6, "title": "Exceptional"})는 리뷰가 아니다
++            country, lang = _find(d, COUNTRY_KEYS), _find(d, LANG_KEYS)
++            if country: ko, basis = (country in KR or country.upper() in ("KR", "KOR")), "country"
++            elif lang: ko, basis = lang.lower().startswith("ko"), "lang"
++            else: ko, basis = bool(HANGUL.search(txt)), "hangul"
++            out[json.dumps(d, sort_keys=True, default=str)] = (ko, round(s, 2), basis)
++    return list(out.items())
++
++def _advance(page):
++    for loc in (page.get_by_role("button", name=re.compile(r"next page|show more|load more|more reviews|see more reviews|더보기|다음", re.I)),
++                page.locator('button[aria-label="Next page"], button[aria-label="Next"]')):
++        try:
++            if loc.count() and loc.first.is_visible() and loc.first.is_enabled(): loc.first.click(timeout=3000); return True
++        except Exception: pass
++    return False
++
++def sample_reviews(page, url, scale=10, limit=300, tag="", trigger=r"(?:see|read|view|show) all[\d, ]*reviews|all reviews|후기 (?:전체|모두)|모든 (?:후기|리뷰)|reviews"):
++    captured, allcap, seen, rows = [], [], set(), []
++    def on_resp(r):
++        try:
++            if "json" in (r.headers.get("content-type") or "") and any(k in r.url.lower() for k in ("review", "comment", "graphql", "rating")): captured.append((r.url, r.json()))
++        except Exception: pass
++    page.on("response", on_resp)
++    try:
++        page.goto(url.split("#")[0], wait_until="domcontentloaded"); pause(page, 3000, 4500)
++        try: page.click("#onetrust-accept-btn-handler", timeout=2500)
++        except Exception: pass
++        try: page.get_by_text(re.compile(trigger, re.I)).first.click(timeout=4000); pause(page, 2000, 3500)
++        except Exception: pass
++        idle = 0
++        for _ in range(limit // 4 + 12):
++            new = [(k, v) for k, v in _reviews_from(captured, scale) if k not in seen]
++            allcap += captured; captured.clear(); seen.update(k for k, _ in new); rows += [v for _, v in new]
++            idle = 0 if new else idle + 1
++            if len(rows) >= limit or idle >= 4: break
++            if not _advance(page): page.mouse.wheel(0, 3000)
++            pause(page, 1200, 2400)
++    finally: page.remove_listener("response", on_resp)
++    ko = [r for r in rows if r[0]]; by = {}
++    for r in rows: by[r[2]] = by.get(r[2], 0) + 1
++    avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
++    if len(rows) < MIN_SAMPLE and DEBUG_DIR and tag:
++        (DEBUG_DIR / f"{tag}_responses.json").write_text(json.dumps([[u, str(d)[:2000]] for u, d in allcap[:40]], ensure_ascii=False, indent=1), encoding="utf-8")
++    return {"n": len(rows), "n_ko": len(ko), "all_mean": avg([r[1] for r in rows]), "ko_mean": avg([r[1] for r in ko]), "basis": max(by, key=by.get) if by else ""}
++
++def merge_sample(base, s):
++    if s["n"] < MIN_SAMPLE:
++        base.note += f" | 리뷰 표본 {s['n']}건으로 부족해 한국인 분리 불가"; return base
++    base.sample_all, base.sample_n, base.count_kr, base.kr_basis = s["all_mean"], s["n"], s["n_ko"], s["basis"]
++    base.rating_kr = s["ko_mean"] if s["n_ko"] >= MIN_KR else None
++    if base.rating_all is None: base.rating_all, base.count_all = s["all_mean"], s["n"]
++    base.note += f" | 표본 {s['n']}건 중 한국인 {s['n_ko']}건({s['basis']} 기준)" + ("" if s["n_ko"] >= MIN_KR else ", 표본 부족으로 평점 제외")
++    return base
++
++def fetch_sampled(key, scale=10):
++    gen = fetch_generic(key, scale)
++    def run(page, url, limit=300): return merge_sample(gen(page, url), sample_reviews(page, url, scale, limit, key))
++    return run
++
++def sample_expedia(page, url, rating, count):
++    base = Result("expedia", url, rating_all=rating, count_all=count or 0, note="공식 평점")
++    return merge_sample(base, sample_reviews(page, url, 10, 300, "expedia"))
++
+ def fetch_rakuten(page, url, limit=0):
+     """라쿠텐 트래블 한국어 페이지(5점 만점). 두 가지 배치를 처리:
+     A) '투숙객 평점 및 이용 후기 4.3 ... 작성한 이용 후기 405'   B) '투숙객 평점 ... 이용 후기 149 4.2'"""
+@@ -342,10 +442,10 @@ def fetch_google(page, name, city="Osaka"):
+ PLATFORMS = {
+     "yeogi":       {"site": "yeogi.com/overseas-accommodations", "pat": r"yeogi\.com/overseas-accommodations/\d+", "fetch": fetch_yeogi},
+     "booking":     {"site": "booking.com/hotel", "pat": r"booking\.com/hotel/[a-z]{2}/[^/?]+\.html", "fetch": fetch_booking},
+-    "trip":        {"site": "trip.com/hotels", "pat": r"trip\.com/hotels/.*detail", "fetch": fetch_generic("trip")},
++    "trip":        {"site": "trip.com/hotels", "pat": r"trip\.com/hotels/.*detail", "fetch": fetch_sampled("trip", 10)},
+     "yanolja":     {"site": "nol.yanolja.com/stay/overseas", "pat": r"nol\.yanolja\.com/stay/overseas/[\w-]+", "fetch": fetch_yanolja},
+     "agoda":       {"site": "agoda.com", "pat": r"agoda\.com/[\w-]+/hotel/[\w-]+\.html", "fetch": fetch_agoda},               # *
+-    "tripadvisor": {"site": "tripadvisor.com", "pat": r"tripadvisor\.[\w.]+/Hotel_Review-[\w-]+\.html", "fetch": fetch_generic("tripadvisor", 5)},  # *
++    "tripadvisor": {"site": "tripadvisor.com", "pat": r"tripadvisor\.[\w.]+/Hotel_Review-[\w-]+\.html", "fetch": fetch_sampled("tripadvisor", 5)},  # *
+     "klook":       {"site": "klook.com", "pat": r"klook\.com/[\w-]*/?hotels?/(?:detail|hotel)/[\w-]+", "fetch": fetch_generic("klook", 5)},        # *
+     "rakuten":     {"site": "travel.rakuten.com", "pat": r"travel\.rakuten\.com/.*hotel", "fetch": fetch_rakuten},                                # *
+     "myrealtrip":  {"site": "myrealtrip.com", "pat": r"myrealtrip\.com/.*(?:accommodation|stay|hotel)", "fetch": fetch_generic("myrealtrip", 5, korean=True)},  # *
+diff --git a/supabase/migrations/0004_sample_fields.sql b/supabase/migrations/0004_sample_fields.sql
+new file mode 100644
+index 0000000..de2745c
+--- /dev/null
++++ b/supabase/migrations/0004_sample_fields.sql
+@@ -0,0 +1,5 @@
++
++-- 0004: 같은 표본 안의 전체 평균과 한국인 판별 근거
++alter table platform_ratings add column if not exists sample_all numeric;
++alter table platform_ratings add column if not exists sample_n int;
++alter table platform_ratings add column if not exists kr_basis text;
+diff --git a/supabase/schema.sql b/supabase/schema.sql
+index e266a96..acef12c 100644
+--- a/supabase/schema.sql
++++ b/supabase/schema.sql
+@@ -15,6 +15,7 @@ create table platform_ratings (
+   rating_all numeric, count_all int,
+   rating_kr numeric,  count_kr int,
+   url text,
++  sample_all numeric, sample_n int, kr_basis text,
+   updated_at timestamptz default now(),
+   primary key (hotel_id, platform)
+ );

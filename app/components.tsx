@@ -55,7 +55,7 @@ export function PlatformBoard({ items }: { items: PlatformRating[] }) {
     .sort((a, b) => Number(b.rating_all ?? b.rating_kr) - Number(a.rating_all ?? a.rating_kr));
   if (!rows.length) return null;
   const vals = rows.flatMap((p) => [p.rating_all, p.rating_kr].filter(Boolean).map(Number));
-  const lo = Math.min(6, Math.floor(Math.min(...vals))), X0 = 176, X1 = 600, H = 46, T = 34;
+  const lo = Math.min(6, Math.floor(Math.min(...vals))), X0 = 176, X1 = 600, H = 56, T = 34;
   const x = (v: number) => X0 + ((Math.min(10, Math.max(lo, v)) - lo) / (10 - lo)) * (X1 - X0);
   const ticks = Array.from({ length: 10 - lo + 1 }, (_, i) => lo + i);
   return (
@@ -65,12 +65,16 @@ export function PlatformBoard({ items }: { items: PlatformRating[] }) {
           <g key={t}><line className="grid" x1={x(t)} x2={x(t)} y1={T - 8} y2={T + rows.length * H} /><text className="tick" x={x(t)} y={T - 14} textAnchor="middle">{t}</text></g>
         ))}
         {rows.map((p, i) => {
-          const y = T + i * H + H / 2, a = p.rating_all ? Number(p.rating_all) : null, k = p.rating_kr && (!p.rating_all || (p.count_kr ?? 0) >= 20) ? Number(p.rating_kr) : null;
-          const cnt = a && k ? `표본 ${p.count_all}건, 한국인 ${p.count_kr}건` : a && p.count_kr ? `표본 ${p.count_all}건, 한국인 ${p.count_kr}건(부족)` : `${(p.count_all || p.count_kr || 0).toLocaleString()}건`;
+          const y = T + i * H + H / 2, a0 = p.rating_all ? Number(p.rating_all) : null, k = p.rating_kr && (!p.rating_all || (p.count_kr ?? 0) >= 20) ? Number(p.rating_kr) : null,
+            a = k && p.sample_all ? Number(p.sample_all) : a0;   // 한국인 비교 행은 같은 표본의 전체 평균을 원으로 표시
+          const n = p.sample_n || p.count_all;
+          const cnt = a && k ? `같은 표본 ${n}건, 한국인 ${p.count_kr}건${a0 && p.sample_all ? ` (공식 ${a0.toFixed(1)})` : ""}` : a && p.count_kr ? `표본 ${n}건, 한국인 ${p.count_kr}건(부족)` : `${(p.count_all || p.count_kr || 0).toLocaleString()}건`;
+          const rank = [a0 && p.pct_all != null ? `전체 상위 ${Math.max(1, 100 - p.pct_all)}%` : null, k && p.pct_kr != null ? `한국인 상위 ${Math.max(1, 100 - p.pct_kr)}%` : null].filter(Boolean).join(", ");
           return (
             <g key={p.platform}>
-              <text className="pname" x={0} y={y - 2}>{NAME[p.platform] ?? p.platform}</text>
-              <text className="pcnt" x={0} y={y + 14}>{cnt}</text>
+              <text className="pname" x={0} y={y - 9}>{NAME[p.platform] ?? p.platform}</text>
+              <text className="pcnt" x={0} y={y + 8}>{cnt}</text>
+              {rank && <text className="prank" x={0} y={y + 23}>{rank}</text>}
               {a && k && <line className="blink" x1={x(a)} x2={x(k)} y1={y} y2={y} />}
               {a && <><circle className="dot" cx={x(a)} cy={y} r="8" /><text className="val" x={x(a) + (k && k > a ? -14 : 14)} y={y + 5} textAnchor={k && k > a ? "end" : "start"}>{a.toFixed(1)}</text></>}
               {k && <><rect className="dia" x={x(k) - 7} y={y - 7} width="14" height="14" transform={`rotate(45 ${x(k)} ${y})`} /><text className="val k" x={x(k) + (a && a > k ? -14 : 14)} y={y + 5} textAnchor={a && a > k ? "end" : "start"}>{k.toFixed(1)}</text></>}
