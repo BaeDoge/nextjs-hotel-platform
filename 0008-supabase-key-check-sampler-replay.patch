@@ -1,0 +1,183 @@
+diff --git a/README.md b/README.md
+index 5cebc5d..3ab6f7e 100644
+--- a/README.md
++++ b/README.md
+@@ -38,7 +38,7 @@ npm run dev
+ 2. `pipeline/.env`를 만듭니다. (`.env.example`을 복사해서 채우기)
+    ```
+    SUPABASE_URL=...            # Project Settings > API > Project URL
+-   SUPABASE_SERVICE_KEY=...    # service_role 키 (절대 공개 금지)
++   SUPABASE_SERVICE_KEY=...    # service_role(또는 Secret) 키. anon/publishable 키가 아님! 절대 공개 금지
+    SITE_URL=https://내도메인    # 배포 후 입력
+    REVALIDATE_SECRET=임의의긴문자열
+    ```
+@@ -122,6 +122,8 @@ uv run python batch.py --queue queue/osaka.csv --max-hotels 200 --publish
+ | 특정 플랫폼이 `자동 매칭 실패` | 이름이 100% 일치하지 않으면 자동 채택하지 않습니다. `out/<숙소>.json`의 `review_queue`에서 후보를 확인하세요 |
+ | 한국인 평점이 `None` | 그 플랫폼에서 한국인 후기가 20건 미만이라 평점을 계산하지 않은 것입니다. 한국 플랫폼(여기어때·야놀자) 평점이 보드에 따로 표시됩니다 |
+ | `SUPABASE_URL ... 건너뜁니다` | `pipeline/.env`가 비어 있습니다. 2번의 2단계를 따라 채우세요 |
++| `permission denied for table hotels` | `SUPABASE_SERVICE_KEY`에 anon(publishable) 키가 들어 있거나 권한이 없는 경우입니다. service_role(Secret) 키로 바꾸고 `supabase/migrations/0005_grants.sql`을 SQL Editor에서 실행하세요. 오류 메시지의 `GRANT ... TO anon` 안내는 따르지 마세요(누구나 쓰기 가능해집니다) |
++| `(진단:expedia) 받은 JSON ...` 줄이 나와요 | 그 플랫폼에서 리뷰 데이터를 못 찾았다는 뜻입니다. 줄들을 복사해서 알려주면 수집 방식을 맞출 수 있습니다 |
+ 
+ ## 6. 폴더 구조
+ 
+diff --git a/pipeline/collect.py b/pipeline/collect.py
+index 6fd8917..246c760 100644
+--- a/pipeline/collect.py
++++ b/pipeline/collect.py
+@@ -1,7 +1,7 @@
+ """호텔 1개 수집 → JSON 저장(+ Supabase 업로드). 목록 수집은 discover.py, 대량 실행은 batch.py.
+   uv run python collect.py --expedia-url <링크> --dry-run      # 수집만 (pipeline/out/*.json)
+   uv run python collect.py --expedia-url <링크> --publish      # 업로드 + 사이트 반영"""
+-import argparse, json, os, pathlib, re, urllib.parse as up, urllib.request
++import argparse, base64, json, os, pathlib, re, urllib.parse as up, urllib.request
+ from dotenv import load_dotenv
+ from playwright.sync_api import sync_playwright
+ import sources
+@@ -70,13 +70,28 @@ def collect_one(page, url, a, affiliate_url=None):
+     (OUT / f"{info['slug'] or 'hotel'}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+     print(f"저장: pipeline/out/{info['slug'] or 'hotel'}.json  (웹은 저장소 루트에서 npm run dev로 로컬 미리보기)")
+     if a.dry_run: print("--dry-run: Supabase 업로드는 하지 않았습니다. 사이트에 올리려면 --dry-run을 빼고 --publish로 실행하세요.")
+-    else: upload(a, aff, info, ko, results, summary)
++    else:
++        try: upload(a, aff, info, ko, results, summary)
++        except Exception as e: print("업로드 실패:", e, "\n  → 키가 service_role/Secret 키인지, supabase/migrations/0005_grants.sql을 실행했는지 확인하세요.")
+     return payload
+ 
++def key_problem(key):
++    """SUPABASE_SERVICE_KEY에 anon/publishable 키를 넣은 흔한 실수를 감지한다"""
++    if key.startswith("sb_publishable_"): return "publishable"
++    parts = key.split(".")
++    if len(parts) == 3:
++        try:
++            if json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4))).get("role") == "anon": return "anon"
++        except Exception: pass
++    return None
++
+ def upload(a, aff, info, ko, results, summary):
+     from supabase import create_client
+     if not (os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_SERVICE_KEY")):
+         print("SUPABASE_URL/SUPABASE_SERVICE_KEY가 pipeline/.env에 없어 업로드를 건너뜁니다. (결과는 out/*.json에 저장됨)"); return
++    bad = key_problem(os.environ["SUPABASE_SERVICE_KEY"])
++    if bad:
++        print(f"SUPABASE_SERVICE_KEY에 {bad} 키가 들어 있습니다. Supabase > Project Settings > API Keys에서 service_role(또는 Secret) 키를 넣으세요. (anon 키에 쓰기 권한을 주지 마세요)"); return
+     sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
+     pair = max((r for r in results if r.get("rating_kr") and r.get("sample_all") and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)   # 같은 표본에서 전체/한국인 비교 가능한 곳
+     published = a.publish or bool(pair and pair["sample_n"] >= 100)   # 품질 게이트: 표본 100건·한국인 20건 이상
+diff --git a/pipeline/sources.py b/pipeline/sources.py
+index 2dcc8c7..54e5201 100644
+--- a/pipeline/sources.py
++++ b/pipeline/sources.py
+@@ -340,7 +340,8 @@ def _score10(d, scale):
+ def _reviews_from(captured, scale):
+     """한국인 판별 우선순위: ① 리뷰어 국적 필드 ② 언어 필드 ③ 본문에 한글이 있는지(번역 노출 시 부정확)"""
+     out = {}
+-    for _, data in captured:
++    for c in captured:
++        data = c[1]
+         for d in _walk(data):
+             s = _score10(d, scale)
+             if s is None: continue
+@@ -362,11 +363,50 @@ def _advance(page):
+         except Exception: pass
+     return False
+ 
++PAGE_KEYS = ("pageIndex", "pageNo", "pageNumber", "page", "currentPage", "pageNum")
++OFFSET_KEYS = ("offset", "start", "skip")
++SIZE_KEYS = ("limit", "size", "pageSize", "first", "count")
++
++def _pager(o, path=()):
++    """요청 본문(JSON)에서 페이지 번호/오프셋 키를 재귀로 찾는다 → (경로, 한 번에 올릴 값, 현재값)"""
++    isint = lambda v: isinstance(v, int) and not isinstance(v, bool)
++    if isinstance(o, dict):
++        for ok in OFFSET_KEYS:
++            if isint(o.get(ok)):
++                sz = next((o[k] for k in SIZE_KEYS if isint(o.get(k)) and o[k] > 0), None)
++                if sz: return list(path) + [ok], sz, o[ok]
++        for pk in PAGE_KEYS:
++            if isint(o.get(pk)): return list(path) + [pk], 1, o[pk]
++        for k, v in o.items():
++            r = _pager(v, path + (k,))
++            if r: return r
++    elif isinstance(o, list):
++        for i, v in enumerate(o):
++            r = _pager(v, path + (i,))
++            if r: return r
++    return None
++
++def _set_path(o, path, val):
++    o = json.loads(json.dumps(o)); cur = o
++    for k in path[:-1]: cur = cur[k]
++    cur[path[-1]] = val
++    return o
++
++def _diag(tag, scale, allcap):
++    """리뷰를 못 찾았을 때: 어떤 JSON이 오갔는지 요약해서 보여준다 (이 줄들을 그대로 복사해 보내면 원인 파악이 빠르다)"""
++    stats = []
++    for c in allcap:
++        ds = [d for d in _walk(c[1]) if _score10(d, scale) is not None]
++        txt = [d for d in ds if any(isinstance(d.get(k), str) and len(d[k]) >= 8 for k in TEXT_KEYS if k not in ("title", "reviewTitle"))]
++        stats.append((len(txt), len(ds), c[2] if len(c) > 2 else "", c[0][:100]))
++    print(f"  (진단:{tag}) 받은 JSON {len(allcap)}개, 리뷰 후보 {sum(s[0] for s in stats)}개")
++    for s in sorted(stats, reverse=True)[:4]: print(f"  (진단:{tag}) 리뷰형 {s[0]} / 점수형 {s[1]} / {s[2]} {s[3]}")
++
+ def sample_reviews(page, url, scale=10, limit=300, tag="", trigger=r"(?:see|read|view|show) all[\d, ]*reviews|all reviews|후기 (?:전체|모두)|모든 (?:후기|리뷰)|reviews"):
+     captured, allcap, seen, rows = [], [], set(), []
+     def on_resp(r):
+         try:
+-            if "json" in (r.headers.get("content-type") or "") and any(k in r.url.lower() for k in ("review", "comment", "graphql", "rating")): captured.append((r.url, r.json()))
++            if "json" in (r.headers.get("content-type") or "") and any(k in r.url.lower() for k in ("review", "comment", "graphql", "rating")): captured.append((r.url, r.json(), r.request.method, r.request.post_data))
+         except Exception: pass
+     page.on("response", on_resp)
+     try:
+@@ -383,12 +423,24 @@ def sample_reviews(page, url, scale=10, limit=300, tag="", trigger=r"(?:see|read
+             if len(rows) >= limit or idle >= 4: break
+             if not _advance(page): page.mouse.wheel(0, 3000)
+             pause(page, 1200, 2400)
++        if len(rows) < limit:   # 받은 요청을 그대로 재생하며 페이지 번호/오프셋만 올린다
++            src = next((c for c in allcap if len(c) > 3 and c[2] == "POST" and c[3] and _reviews_from([c], scale)), None)
++            try: body = json.loads(src[3]) if src else None
++            except Exception: body = None
++            pg = _pager(body) if body is not None else None
++            for i in (range(1, 60) if pg else []):
++                if len(rows) >= limit: break
++                data = page.evaluate("async ([u, b]) => { const r = await fetch(u, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b), credentials: 'include'}); return r.ok ? await r.json() : null; }", [src[0], _set_path(body, pg[0], pg[2] + i * pg[1])])
++                new = [(k, v) for k, v in _reviews_from([(src[0], data)], scale) if k not in seen] if data else []
++                if not new: break
++                seen.update(k for k, _ in new); rows += [v for _, v in new]; pause(page, 600, 1400)
+     finally: page.remove_listener("response", on_resp)
+     ko = [r for r in rows if r[0]]; by = {}
+     for r in rows: by[r[2]] = by.get(r[2], 0) + 1
+     avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
+-    if len(rows) < MIN_SAMPLE and DEBUG_DIR and tag:
+-        (DEBUG_DIR / f"{tag}_responses.json").write_text(json.dumps([[u, str(d)[:2000]] for u, d in allcap[:40]], ensure_ascii=False, indent=1), encoding="utf-8")
++    if len(rows) < MIN_SAMPLE and tag:
++        _diag(tag, scale, allcap)
++        if DEBUG_DIR: (DEBUG_DIR / f"{tag}_responses.json").write_text(json.dumps([[c[0], str(c[1])[:2000]] for c in allcap[:40]], ensure_ascii=False, indent=1), encoding="utf-8")
+     return {"n": len(rows), "n_ko": len(ko), "all_mean": avg([r[1] for r in rows]), "ko_mean": avg([r[1] for r in ko]), "basis": max(by, key=by.get) if by else ""}
+ 
+ def merge_sample(base, s):
+diff --git a/supabase/migrations/0005_grants.sql b/supabase/migrations/0005_grants.sql
+new file mode 100644
+index 0000000..b7781b6
+--- /dev/null
++++ b/supabase/migrations/0005_grants.sql
+@@ -0,0 +1,5 @@
++-- 0005: Data API 권한. 읽기는 anon/authenticated(웹), 쓰기는 service_role(수집기)만.
++-- 주의: anon에 INSERT/UPDATE를 주지 마세요. anon 키는 웹에 공개되므로 누구나 데이터를 바꿀 수 있게 됩니다.
++grant usage on schema public to anon, authenticated, service_role;
++grant select on public.hotels, public.platform_ratings, public.nationality_stats, public.price_snapshots to anon, authenticated;
++grant all on public.hotels, public.platform_ratings, public.nationality_stats, public.price_snapshots to service_role;
+diff --git a/supabase/schema.sql b/supabase/schema.sql
+index acef12c..3d2398c 100644
+--- a/supabase/schema.sql
++++ b/supabase/schema.sql
+@@ -38,3 +38,9 @@ create policy "read stats" on platform_ratings for select using (true);
+ create policy "read nations" on nationality_stats for select using (true);
+ create policy "read prices" on price_snapshots for select using (true);
+ -- 쓰기는 파이프라인이 service_role 키로만 수행
++
++-- 0005: Data API 권한. 읽기는 anon/authenticated(웹), 쓰기는 service_role(수집기)만.
++-- 주의: anon에 INSERT/UPDATE를 주지 마세요. anon 키는 웹에 공개되므로 누구나 데이터를 바꿀 수 있게 됩니다.
++grant usage on schema public to anon, authenticated, service_role;
++grant select on public.hotels, public.platform_ratings, public.nationality_stats, public.price_snapshots to anon, authenticated;
++grant all on public.hotels, public.platform_ratings, public.nationality_stats, public.price_snapshots to service_role;

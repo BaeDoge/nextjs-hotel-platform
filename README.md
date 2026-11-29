@@ -38,7 +38,7 @@ npm run dev
 2. `pipeline/.env`를 만듭니다. (`.env.example`을 복사해서 채우기)
    ```
    SUPABASE_URL=...            # Project Settings > API > Project URL
-   SUPABASE_SERVICE_KEY=...    # service_role 키 (절대 공개 금지)
+   SUPABASE_SERVICE_KEY=...    # service_role(또는 Secret) 키. anon/publishable 키가 아님! 절대 공개 금지
    SITE_URL=https://내도메인    # 배포 후 입력
    REVALIDATE_SECRET=임의의긴문자열
    ```
@@ -122,6 +122,8 @@ uv run python batch.py --queue queue/osaka.csv --max-hotels 200 --publish
 | 특정 플랫폼이 `자동 매칭 실패` | 이름이 100% 일치하지 않으면 자동 채택하지 않습니다. `out/<숙소>.json`의 `review_queue`에서 후보를 확인하세요 |
 | 한국인 평점이 `None` | 그 플랫폼에서 한국인 후기가 20건 미만이라 평점을 계산하지 않은 것입니다. 한국 플랫폼(여기어때·야놀자) 평점이 보드에 따로 표시됩니다 |
 | `SUPABASE_URL ... 건너뜁니다` | `pipeline/.env`가 비어 있습니다. 2번의 2단계를 따라 채우세요 |
+| `permission denied for table hotels` | `SUPABASE_SERVICE_KEY`에 anon(publishable) 키가 들어 있거나 권한이 없는 경우입니다. service_role(Secret) 키로 바꾸고 `supabase/migrations/0005_grants.sql`을 SQL Editor에서 실행하세요. 오류 메시지의 `GRANT ... TO anon` 안내는 따르지 마세요(누구나 쓰기 가능해집니다) |
+| `(진단:expedia) 받은 JSON ...` 줄이 나와요 | 그 플랫폼에서 리뷰 데이터를 못 찾았다는 뜻입니다. 줄들을 복사해서 알려주면 수집 방식을 맞출 수 있습니다 |
 
 ## 6. 폴더 구조
 

@@ -38,3 +38,9 @@ create policy "read stats" on platform_ratings for select using (true);
 create policy "read nations" on nationality_stats for select using (true);
 create policy "read prices" on price_snapshots for select using (true);
 -- 쓰기는 파이프라인이 service_role 키로만 수행
+
+-- 0005: Data API 권한. 읽기는 anon/authenticated(웹), 쓰기는 service_role(수집기)만.
+-- 주의: anon에 INSERT/UPDATE를 주지 마세요. anon 키는 웹에 공개되므로 누구나 데이터를 바꿀 수 있게 됩니다.
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.hotels, public.platform_ratings, public.nationality_stats, public.price_snapshots to anon, authenticated;
+grant all on public.hotels, public.platform_ratings, public.nationality_stats, public.price_snapshots to service_role;

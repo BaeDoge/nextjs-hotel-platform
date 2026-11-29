@@ -340,7 +340,8 @@ def _score10(d, scale):
 def _reviews_from(captured, scale):
     """한국인 판별 우선순위: ① 리뷰어 국적 필드 ② 언어 필드 ③ 본문에 한글이 있는지(번역 노출 시 부정확)"""
     out = {}
-    for _, data in captured:
+    for c in captured:
+        data = c[1]
         for d in _walk(data):
             s = _score10(d, scale)
             if s is None: continue
@@ -362,11 +363,50 @@ def _advance(page):
         except Exception: pass
     return False
 
+PAGE_KEYS = ("pageIndex", "pageNo", "pageNumber", "page", "currentPage", "pageNum")
+OFFSET_KEYS = ("offset", "start", "skip")
+SIZE_KEYS = ("limit", "size", "pageSize", "first", "count")
+
+def _pager(o, path=()):
+    """요청 본문(JSON)에서 페이지 번호/오프셋 키를 재귀로 찾는다 → (경로, 한 번에 올릴 값, 현재값)"""
+    isint = lambda v: isinstance(v, int) and not isinstance(v, bool)
+    if isinstance(o, dict):
+        for ok in OFFSET_KEYS:
+            if isint(o.get(ok)):
+                sz = next((o[k] for k in SIZE_KEYS if isint(o.get(k)) and o[k] > 0), None)
+                if sz: return list(path) + [ok], sz, o[ok]
+        for pk in PAGE_KEYS:
+            if isint(o.get(pk)): return list(path) + [pk], 1, o[pk]
+        for k, v in o.items():
+            r = _pager(v, path + (k,))
+            if r: return r
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            r = _pager(v, path + (i,))
+            if r: return r
+    return None
+
+def _set_path(o, path, val):
+    o = json.loads(json.dumps(o)); cur = o
+    for k in path[:-1]: cur = cur[k]
+    cur[path[-1]] = val
+    return o
+
+def _diag(tag, scale, allcap):
+    """리뷰를 못 찾았을 때: 어떤 JSON이 오갔는지 요약해서 보여준다 (이 줄들을 그대로 복사해 보내면 원인 파악이 빠르다)"""
+    stats = []
+    for c in allcap:
+        ds = [d for d in _walk(c[1]) if _score10(d, scale) is not None]
+        txt = [d for d in ds if any(isinstance(d.get(k), str) and len(d[k]) >= 8 for k in TEXT_KEYS if k not in ("title", "reviewTitle"))]
+        stats.append((len(txt), len(ds), c[2] if len(c) > 2 else "", c[0][:100]))
+    print(f"  (진단:{tag}) 받은 JSON {len(allcap)}개, 리뷰 후보 {sum(s[0] for s in stats)}개")
+    for s in sorted(stats, reverse=True)[:4]: print(f"  (진단:{tag}) 리뷰형 {s[0]} / 점수형 {s[1]} / {s[2]} {s[3]}")
+
 def sample_reviews(page, url, scale=10, limit=300, tag="", trigger=r"(?:see|read|view|show) all[\d, ]*reviews|all reviews|후기 (?:전체|모두)|모든 (?:후기|리뷰)|reviews"):
     captured, allcap, seen, rows = [], [], set(), []
     def on_resp(r):
         try:
-            if "json" in (r.headers.get("content-type") or "") and any(k in r.url.lower() for k in ("review", "comment", "graphql", "rating")): captured.append((r.url, r.json()))
+            if "json" in (r.headers.get("content-type") or "") and any(k in r.url.lower() for k in ("review", "comment", "graphql", "rating")): captured.append((r.url, r.json(), r.request.method, r.request.post_data))
         except Exception: pass
     page.on("response", on_resp)
     try:
@@ -383,12 +423,24 @@ def sample_reviews(page, url, scale=10, limit=300, tag="", trigger=r"(?:see|read
             if len(rows) >= limit or idle >= 4: break
             if not _advance(page): page.mouse.wheel(0, 3000)
             pause(page, 1200, 2400)
+        if len(rows) < limit:   # 받은 요청을 그대로 재생하며 페이지 번호/오프셋만 올린다
+            src = next((c for c in allcap if len(c) > 3 and c[2] == "POST" and c[3] and _reviews_from([c], scale)), None)
+            try: body = json.loads(src[3]) if src else None
+            except Exception: body = None
+            pg = _pager(body) if body is not None else None
+            for i in (range(1, 60) if pg else []):
+                if len(rows) >= limit: break
+                data = page.evaluate("async ([u, b]) => { const r = await fetch(u, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b), credentials: 'include'}); return r.ok ? await r.json() : null; }", [src[0], _set_path(body, pg[0], pg[2] + i * pg[1])])
+                new = [(k, v) for k, v in _reviews_from([(src[0], data)], scale) if k not in seen] if data else []
+                if not new: break
+                seen.update(k for k, _ in new); rows += [v for _, v in new]; pause(page, 600, 1400)
     finally: page.remove_listener("response", on_resp)
     ko = [r for r in rows if r[0]]; by = {}
     for r in rows: by[r[2]] = by.get(r[2], 0) + 1
     avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
-    if len(rows) < MIN_SAMPLE and DEBUG_DIR and tag:
-        (DEBUG_DIR / f"{tag}_responses.json").write_text(json.dumps([[u, str(d)[:2000]] for u, d in allcap[:40]], ensure_ascii=False, indent=1), encoding="utf-8")
+    if len(rows) < MIN_SAMPLE and tag:
+        _diag(tag, scale, allcap)
+        if DEBUG_DIR: (DEBUG_DIR / f"{tag}_responses.json").write_text(json.dumps([[c[0], str(c[1])[:2000]] for c in allcap[:40]], ensure_ascii=False, indent=1), encoding="utf-8")
     return {"n": len(rows), "n_ko": len(ko), "all_mean": avg([r[1] for r in rows]), "ko_mean": avg([r[1] for r in ko]), "basis": max(by, key=by.get) if by else ""}
 
 def merge_sample(base, s):

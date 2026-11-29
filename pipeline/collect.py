@@ -1,7 +1,7 @@
 """호텔 1개 수집 → JSON 저장(+ Supabase 업로드). 목록 수집은 discover.py, 대량 실행은 batch.py.
   uv run python collect.py --expedia-url <링크> --dry-run      # 수집만 (pipeline/out/*.json)
   uv run python collect.py --expedia-url <링크> --publish      # 업로드 + 사이트 반영"""
-import argparse, json, os, pathlib, re, urllib.parse as up, urllib.request
+import argparse, base64, json, os, pathlib, re, urllib.parse as up, urllib.request
 from dotenv import load_dotenv
 from playwright.sync_api import sync_playwright
 import sources
@@ -70,13 +70,28 @@ def collect_one(page, url, a, affiliate_url=None):
     (OUT / f"{info['slug'] or 'hotel'}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"저장: pipeline/out/{info['slug'] or 'hotel'}.json  (웹은 저장소 루트에서 npm run dev로 로컬 미리보기)")
     if a.dry_run: print("--dry-run: Supabase 업로드는 하지 않았습니다. 사이트에 올리려면 --dry-run을 빼고 --publish로 실행하세요.")
-    else: upload(a, aff, info, ko, results, summary)
+    else:
+        try: upload(a, aff, info, ko, results, summary)
+        except Exception as e: print("업로드 실패:", e, "\n  → 키가 service_role/Secret 키인지, supabase/migrations/0005_grants.sql을 실행했는지 확인하세요.")
     return payload
+
+def key_problem(key):
+    """SUPABASE_SERVICE_KEY에 anon/publishable 키를 넣은 흔한 실수를 감지한다"""
+    if key.startswith("sb_publishable_"): return "publishable"
+    parts = key.split(".")
+    if len(parts) == 3:
+        try:
+            if json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4))).get("role") == "anon": return "anon"
+        except Exception: pass
+    return None
 
 def upload(a, aff, info, ko, results, summary):
     from supabase import create_client
     if not (os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_SERVICE_KEY")):
         print("SUPABASE_URL/SUPABASE_SERVICE_KEY가 pipeline/.env에 없어 업로드를 건너뜁니다. (결과는 out/*.json에 저장됨)"); return
+    bad = key_problem(os.environ["SUPABASE_SERVICE_KEY"])
+    if bad:
+        print(f"SUPABASE_SERVICE_KEY에 {bad} 키가 들어 있습니다. Supabase > Project Settings > API Keys에서 service_role(또는 Secret) 키를 넣으세요. (anon 키에 쓰기 권한을 주지 마세요)"); return
     sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
     pair = max((r for r in results if r.get("rating_kr") and r.get("sample_all") and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)   # 같은 표본에서 전체/한국인 비교 가능한 곳
     published = a.publish or bool(pair and pair["sample_n"] >= 100)   # 품질 게이트: 표본 100건·한국인 20건 이상
