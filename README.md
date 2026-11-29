@@ -21,11 +21,12 @@ Stay-at은 같은 숙소의 평점을 플랫폼별로 모아 한 화면에 놓�
 | 플랫폼 | 가져오는 값 | 상태 |
 |---|---|---|
 | Expedia | 공식 평점, 이미지, 호텔명/좌표 | 동작 확인 |
-| Booking.com | 리뷰어 국적별 점수 → 전체/한국인 평점 | 구현(셀렉터·응답 구조 검증 중) |
-| Trip.com | 전체 평점 | 동작 확인 |
+| Booking.com | 리뷰어 국적별 점수 → 전체/한국인 평점 | 동작 확인 (한국인 후기가 매우 적어 평점은 표본 20건 이상일 때만 계산) |
+| Trip.com, Agoda, Tripadvisor, Google | 전체 평점 | 동작 확인 |
 | 여기어때 | 한국 투숙객 평점 | 구현 |
 | 야놀자(NOL) | 한국 투숙객 평점 | 구현(구조 검증 중) |
-| Agoda, Tripadvisor, Klook, Rakuten Travel, Jalan, 마이리얼트립, Google | 전체(또는 한국) 평점 | 실험적: 구조 미검증, 실패 시 `--debug`로 확인 |
+| Agoda 리뷰어 국적 | 같은 플랫폼에서 전체/한국인 비교 | 실험적 |
+| Klook, Rakuten Travel, Jalan, 마이리얼트립 | 전체(또는 한국) 평점 | 실험적: 구조 미검증, 실패 시 `--debug`로 확인 |
 
 보류: Hotels.com·Orbitz(Expedia 계열이라 리뷰가 겹칠 수 있음), Priceline(북미 중심), KKday(숙소 중심 아님),
 Airbnb(개별 숙소 단위라 호텔 매칭이 어려움), 네이버·카카오(국내 장소 중심, 국내 도시 확장 때 추가).

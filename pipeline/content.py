@@ -11,10 +11,11 @@ def make_summary(results: list[dict]) -> str:
     if len(glob) >= 2:
         (lo, lp), (hi, hp) = glob[0], glob[-1]
         out.append(f"전 세계 투숙객 평점은 {NAME.get(lp, lp)} {lo:.1f}점부터 {NAME.get(hp, hp)} {hi:.1f}점까지예요.")
-    b = next((r for r in results if r["platform"] == "booking" and r.get("rating_kr") and r.get("count_kr", 0) >= 20), None)
-    if b:
-        d = round(b["rating_kr"] - b["rating_all"], 1)
-        out.append(f"Booking.com에서 한국인 후기 {b['count_kr']}건의 평균은 {b['rating_kr']:.1f}점으로, 전체 {b['rating_all']:.1f}점보다 " + ("높아요." if d > 0 else "낮아요." if d < 0 else "같아요."))
+    pair = max((r for r in results if r.get("rating_all") and r.get("rating_kr") and r.get("count_kr", 0) >= 20), key=lambda r: r["count_kr"], default=None)
+    if pair:
+        d = round(pair["rating_kr"] - pair["rating_all"], 1)
+        out.append(f"{NAME.get(pair['platform'], pair['platform'])}에서 한국인 후기 {pair['count_kr']}건의 평균은 {pair['rating_kr']:.1f}점으로, 전체 {pair['rating_all']:.1f}점보다 "
+                   + ("높아요." if d > 0 else "낮아요." if d < 0 else "같아요."))
     for r in results:
         if r["platform"] in KOREAN_PLATFORMS and r.get("rating_kr"):
             out.append(f"{NAME[r['platform']]} 투숙객 평점은 {r['rating_kr']:.1f}점({r['count_kr']:,}건)이에요.")

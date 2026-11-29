@@ -37,7 +37,7 @@ const wavg = (rows: any[], r: string, c: string) => {
 const sum = (rows: any[], c: string) => rows.reduce((s, x) => s + (x[c] ?? 0), 0);
 // 같은 플랫폼(Booking)에서 전체/한국인을 비교할 수 있으면 "same", 아니면 플랫폼 평균끼리 비교하는 "cross"
 function headline(pr: any[]) {
-  const b = pr.find((x) => x.platform === "booking" && x.count_kr > 0 && x.count_all > 0);
+  const b = pr.filter((x) => x.rating_all && x.rating_kr && x.count_kr >= 20).sort((p, q) => q.count_kr - p.count_kr)[0];   // 한국인 표본 20건 이상인 같은 플랫폼
   if (b) return { rating_all: Number(b.rating_all), count_all: b.count_all as number, rating_kr: Number(b.rating_kr), count_kr: b.count_kr as number, basis: "same" as const };
   const g = pr.filter((x) => x.rating_all), k = pr.filter((x) => x.rating_kr);
   return { rating_all: wavg(g, "rating_all", "count_all"), count_all: sum(g, "count_all"), rating_kr: wavg(k, "rating_kr", "count_kr"), count_kr: sum(k, "count_kr"), basis: "cross" as const };

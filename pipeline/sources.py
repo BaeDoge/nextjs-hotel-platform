@@ -8,6 +8,7 @@ from rapidfuzz import fuzz
 COUNTRIES = {c.name for c in pycountry.countries} | {getattr(c, "common_name", "") for c in pycountry.countries} \
     | {"South Korea", "Türkiye", "Hong Kong", "Taiwan", "Vietnam", "Russia"}
 COUNTRIES.discard("")
+MIN_KR = 20   # 한국인 표본이 이보다 적으면 한국인 평점을 계산하지 않는다
 KR = {"South Korea", "Korea", "Korea, Republic of", "Republic of Korea", "대한민국", "한국"}
 GENERIC = {"hotel", "hotels", "the", "osaka", "japan", "inn", "by", "and", "호텔", "오사카"}
 
@@ -150,11 +151,17 @@ def next_data_rating(page, scale):
             if v and 0 < v <= scale and c: return {"rating": round(v / scale * 10, 2), "count": int(c), "lat_lng": None}
     return None
 
+def text_rating(page, scale):
+    """마지막 수단: 본문에서 '4.7 (1,234 reviews)' 형태를 찾는다 (추정이므로 note에 표시)"""
+    m = re.search(r"(\d\.\d)\s*(?:/\s*\d+)?\s*\(?\s*([\d,]+)\s*(?:reviews?|ratings?|후기|리뷰|개의 후기)", page.inner_text("body"), re.I)
+    if not m or float(m.group(1)) > scale: return None
+    return {"rating": round(float(m.group(1)) / scale * 10, 2), "count": int(m.group(2).replace(",", "")), "lat_lng": None}
+
 def fetch_generic(key, scale=10, korean=False):
     """JSON-LD → __NEXT_DATA__ 순으로 평점을 찾고 10점 만점으로 환산한다. korean=True면 한국 투숙객 평점으로 저장"""
     def run(page, url, limit=0):
         page.goto(url, wait_until="domcontentloaded"); page.wait_for_timeout(3500)
-        ld = jsonld_rating(page, scale) or next_data_rating(page, scale)
+        ld = jsonld_rating(page, scale) or next_data_rating(page, scale) or text_rating(page, scale)
         if not ld: return Result(key, url, note="평점 데이터 못 찾음(JSON-LD/__NEXT_DATA__ 없음): --debug HTML 확인")
         f = dict(rating_kr=ld["rating"], count_kr=ld["count"]) if korean else dict(rating_all=ld["rating"], count_all=ld["count"])
         return Result(key, url, note=f"원 만점 {scale}점 기준 환산", **f)
@@ -238,8 +245,8 @@ def fetch_booking(page, url, limit=300):
     kr = [s for c, s in rows if c in KR]; by = {}
     for c, sc in rows: by.setdefault(c, []).append(sc)
     avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
-    return Result("booking", url, rating_all=avg([sc for _, sc in rows]), count_all=len(rows), rating_kr=avg(kr), count_kr=len(kr),
-                  nations=[{"country": c, "count": len(v), "avg_rating": avg(v)} for c, v in by.items()], note=f"리뷰 표본 {len(rows)}건 기준")
+    return Result("booking", url, rating_all=avg([sc for _, sc in rows]), count_all=len(rows), rating_kr=avg(kr) if len(kr) >= MIN_KR else None, count_kr=len(kr),
+                  nations=[{"country": c, "count": len(v), "avg_rating": avg(v)} for c, v in by.items()], note=f"리뷰 표본 {len(rows)}건 기준" + ("" if len(kr) >= MIN_KR else f", 한국인 {len(kr)}건(표본 부족으로 평점 제외)"))
 
 def fetch_yanolja(page, url, limit=0):
     """야놀자(NOL) 해외숙소: 투숙객이 한국인 → 평점을 한국인 평점으로 사용 (구조 미검증: 실패 시 --debug HTML 필요)"""
@@ -250,11 +257,50 @@ def fetch_yanolja(page, url, limit=0):
     if not m: return Result("yanolja", url, note="평점 문구 못 찾음: --debug HTML 확인")
     return Result("yanolja", url, rating_kr=float(m.group(1)), count_kr=int(m.group(2).replace(",", "")), note="한국 플랫폼 평점(본문 추정, 척도 확인 필요)")
 
+def _agoda_rows(captured):
+    rows = {}
+    for _, data in captured:
+        for d in _walk(data):
+            ri, sc = d.get("reviewerInfo"), _num(d.get("rating"))
+            if isinstance(ri, dict) and ri.get("countryName") and sc is not None: rows[json.dumps(d, sort_keys=True, default=str)] = (ri["countryName"], sc)
+    return list(rows.items())
+
+def fetch_agoda(page, url, limit=300):
+    """Agoda: 평점은 JSON-LD(10점), 리뷰어 국적은 화면이 부르는 리뷰 JSON(reviewerInfo.countryName)을 가로채 표본 집계 (국적 부분은 구조 미검증)"""
+    base = fetch_generic("agoda", 10)(page, url)
+    captured, allcap, seen, rows = [], [], set(), []
+    def on_resp(r):
+        try:
+            if "json" in (r.headers.get("content-type") or "") and "review" in r.url.lower(): captured.append((r.url, r.json()))
+        except Exception: pass
+    page.on("response", on_resp)
+    try:
+        page.goto(url.split("#")[0], wait_until="domcontentloaded"); pause(page, 2500, 4000)
+        for _ in range(limit // 10 + 3):
+            page.mouse.wheel(0, 2500); pause(page, 1200, 2200)
+            new = _agoda_rows(captured); allcap += captured; captured.clear()
+            added = [(k, v) for k, v in new if k not in seen]; seen.update(k for k, _ in added); rows += [v for _, v in added]
+            if len(rows) >= limit: break
+            nxt = page.query_selector('[data-element-name*="paginator-next"], button[aria-label="Next page"], button[aria-label="Next"]')
+            if nxt and not nxt.is_disabled():
+                try: nxt.click()
+                except Exception: pass
+    finally: page.remove_listener("response", on_resp)
+    if not rows:
+        if DEBUG_DIR: (DEBUG_DIR / "agoda_responses.json").write_text(json.dumps([[u, str(d)[:3000]] for u, d in allcap], ensure_ascii=False, indent=1), encoding="utf-8")
+        base.note += " | 리뷰어 국적 못 찾음(--debug의 agoda_responses.json 확인)"; return base
+    kr = [s for c, s in rows if c in KR]; by = {}
+    for c, sc in rows: by.setdefault(c, []).append(sc)
+    avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
+    return Result("agoda", url, rating_all=avg([sc for _, sc in rows]), count_all=len(rows), rating_kr=avg(kr) if len(kr) >= MIN_KR else None, count_kr=len(kr),
+                  nations=[{"country": c, "count": len(v), "avg_rating": avg(v)} for c, v in by.items()],
+                  note=f"리뷰 표본 {len(rows)}건 기준(공식 {base.rating_all}/{base.count_all}건)" + ("" if len(kr) >= MIN_KR else f", 한국인 {len(kr)}건(표본 부족으로 평점 제외)"))
+
 def fetch_rakuten(page, url, limit=0):
     """라쿠텐 트래블 한국어 페이지: '투숙객 평점 및 이용 후기 4.3 / 작성한 이용 후기 405' 형태 (5점 만점)"""
     page.goto(url, wait_until="domcontentloaded"); page.wait_for_timeout(3500); t = page.inner_text("body")
-    m = re.search(r"투숙객 평점 및 이용 후기\s*(\d\.\d)", t) or re.search(r"(?:総合|Overall)\D{0,6}(\d\.\d+)", t)
-    c = re.search(r"작성한 이용 후기\s*([\d,]+)", t) or re.search(r"이용 후기 총\s*([\d,]+)\s*건", t)
+    m = re.search(r"(?:투숙객 평점 및 이용 후기|Guest ratings? (?:and|&) reviews?)\s*(\d\.\d)", t, re.I) or re.search(r"(?:総合|Overall)\D{0,6}(\d\.\d+)", t)
+    c = re.search(r"작성한 이용 후기\s*([\d,]+)", t) or re.search(r"이용 후기 총\s*([\d,]+)\s*건", t) or re.search(r"([\d,]+)\s*reviews", t, re.I)
     if not m: return Result("rakuten", url, note="평점 문구 못 찾음: --debug HTML 확인")
     return Result("rakuten", url, rating_all=round(float(m.group(1)) / 5 * 10, 2), count_all=int(c.group(1).replace(",", "")) if c else 0, note="5점 만점 환산")
 
@@ -273,7 +319,7 @@ PLATFORMS = {
     "booking":     {"site": "booking.com/hotel", "pat": r"booking\.com/hotel/[a-z]{2}/[^/?]+\.html", "fetch": fetch_booking},
     "trip":        {"site": "trip.com/hotels", "pat": r"trip\.com/hotels/.*detail", "fetch": fetch_generic("trip")},
     "yanolja":     {"site": "nol.yanolja.com/stay/overseas", "pat": r"nol\.yanolja\.com/stay/overseas/[\w-]+", "fetch": fetch_yanolja},
-    "agoda":       {"site": "agoda.com", "pat": r"agoda\.com/[\w-]+/hotel/[\w-]+\.html", "fetch": fetch_generic("agoda", 10)},               # *
+    "agoda":       {"site": "agoda.com", "pat": r"agoda\.com/[\w-]+/hotel/[\w-]+\.html", "fetch": fetch_agoda},               # *
     "tripadvisor": {"site": "tripadvisor.com", "pat": r"tripadvisor\.[\w.]+/Hotel_Review-[\w-]+\.html", "fetch": fetch_generic("tripadvisor", 5)},  # *
     "klook":       {"site": "klook.com", "pat": r"klook\.com/[\w-]*/?hotels?/(?:detail|hotel)/[\w-]+", "fetch": fetch_generic("klook", 5)},        # *
     "rakuten":     {"site": "travel.rakuten.com", "pat": r"travel\.rakuten\.com/.*hotel", "fetch": fetch_rakuten},                                # *

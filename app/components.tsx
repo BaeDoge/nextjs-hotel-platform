@@ -65,8 +65,8 @@ export function PlatformBoard({ items }: { items: PlatformRating[] }) {
           <g key={t}><line className="grid" x1={x(t)} x2={x(t)} y1={T - 8} y2={T + rows.length * H} /><text className="tick" x={x(t)} y={T - 14} textAnchor="middle">{t}</text></g>
         ))}
         {rows.map((p, i) => {
-          const y = T + i * H + H / 2, a = p.rating_all ? Number(p.rating_all) : null, k = p.rating_kr ? Number(p.rating_kr) : null;
-          const cnt = a && k ? `표본 ${p.count_all}건, 한국인 ${p.count_kr}건` : `${(p.count_all || p.count_kr || 0).toLocaleString()}건`;
+          const y = T + i * H + H / 2, a = p.rating_all ? Number(p.rating_all) : null, k = p.rating_kr && (!p.rating_all || (p.count_kr ?? 0) >= 20) ? Number(p.rating_kr) : null;
+          const cnt = a && k ? `표본 ${p.count_all}건, 한국인 ${p.count_kr}건` : a && p.count_kr ? `표본 ${p.count_all}건, 한국인 ${p.count_kr}건(부족)` : `${(p.count_all || p.count_kr || 0).toLocaleString()}건`;
           return (
             <g key={p.platform}>
               <text className="pname" x={0} y={y - 2}>{NAME[p.platform] ?? p.platform}</text>

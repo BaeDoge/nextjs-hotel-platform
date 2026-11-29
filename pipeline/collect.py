@@ -72,14 +72,15 @@ def upload(a, info, ko, results, summary):
     if not (os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_SERVICE_KEY")):
         print("SUPABASE_URL/SUPABASE_SERVICE_KEY가 pipeline/.env에 없어 업로드를 건너뜁니다. (결과는 out/*.json에 저장됨)"); return
     sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
-    b = next((r for r in results if r["platform"] == "booking"), None)
-    published = a.publish or bool(b and b["count_all"] >= 100 and b["count_kr"] >= 20)   # 품질 게이트: Booking 표본 100건·한국인 20건
+    pair = max((r for r in results if r["rating_all"] and r["rating_kr"] and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)   # 같은 플랫폼에서 전체/한국인 비교 가능한 곳
+    published = a.publish or bool(pair and pair["count_all"] >= 100)   # 품질 게이트: 전체 100건·한국인 20건 이상
+    nat = pair or next((r for r in results if r.get("nations")), None)
     h = sb.table("hotels").upsert({"slug": info["slug"], "name_ko": ko or info["name"], "name_en": info["name"], "area": a.area, "affiliate_url": a.expedia_url,
         "images": info["images"][:8], "hero_image": info["images"][0] if info["images"] else None, "summary_ko": summary, "published": published}, on_conflict="slug").execute().data[0]
     for r in results:
         sb.table("platform_ratings").upsert({"hotel_id": h["id"], "platform": r["platform"], "url": r["url"], "rating_all": r["rating_all"], "count_all": r["count_all"],
             "rating_kr": r["rating_kr"], "count_kr": r["count_kr"]}).execute()
-    for n in (b["nations"] if b else []): sb.table("nationality_stats").upsert({"hotel_id": h["id"], **n}).execute()
+    for n in (nat["nations"] if nat else []): sb.table("nationality_stats").upsert({"hotel_id": h["id"], **n}).execute()
     print("업로드 완료, published =", published)
     revalidate(info["slug"])
 
