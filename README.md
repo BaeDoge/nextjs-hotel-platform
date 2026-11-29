@@ -1,75 +1,129 @@
 # Stay-at
 
-**한국 여행자가 숙소를 고를 때 실제로 궁금한 것만 모아 보여주는 숙소 큐레이션 플랫폼.**
+**한국 여행자가 숙소를 고를 때 실제로 궁금한 것만 모아 보여주는 숙소 큐레이션 플랫폼입니다.**
+같은 숙소의 평점을 여러 예약 사이트에서 모아 한 화면에 비교하고, "한국인은 어떻게 평가했는지"를 따로 보여줍니다.
 오사카에서 시작해 도시를 하나씩 넓혀갑니다. 예약은 제휴 링크(Expedia 등)로 연결됩니다.
 
-## 왜 만드나
-여러 예약 사이트의 평점은 점수 체계도, 투숙객 구성도 달라서 한눈에 비교하기 어렵습니다.
-Stay-at은 같은 숙소의 평점을 플랫폼별로 모아 한 화면에 놓고, "한국인은 어떻게 평가했는지"를 따로 보여줍니다.
+---
 
-## 핵심 기능
-- **플랫폼별 평점 보드**: 숙소 하나의 평점을 10점 만점으로 환산해 한 눈금 위에 나란히 보여줍니다. (원: 전체 투숙객, 마름모: 한국인)
-- **두 개의 시선**: 같은 플랫폼 안에서 전체 평점과 한국인 평점을 비교합니다. 같은 플랫폼 비교가 불가능하면 "플랫폼 평균 비교"로 표시합니다.
-- **국적별 방문 비교**: 어느 나라 투숙객이 얼마나, 몇 점을 줬는지 보여줍니다.
-- **가격 흐름**: 세금·서비스료 포함 1박 총액을 쌓아 현재 가격 수준을 보여줍니다. (수집기 연동 예정)
-- **자동 등록**: Expedia 제휴 링크 하나로 숙소 등록, 평점 수집, 소개 문장 생성, 사이트 반영까지 진행합니다.
+## 1. 5분 만에 내 화면에서 보기 (Supabase 없이)
 
-## 지원 도시
-오사카 (첫 도시) → 도시 추가 → 숙소 유형 확장(게스트하우스 등) → 대상 언어/국적 확장
+준비물: Node.js, [uv](https://docs.astral.sh/uv/), Chrome. Windows PowerShell 기준입니다.
 
-## 연동 플랫폼
-| 플랫폼 | 가져오는 값 | 상태 |
-|---|---|---|
-| Expedia | 공식 평점, 이미지, 호텔명/좌표 | 동작 확인 |
-| Booking.com | 리뷰어 국적별 점수 → 전체/한국인 평점 | 동작 확인 (한국인 후기가 매우 적어 평점은 표본 20건 이상일 때만 계산) |
-| Trip.com, Agoda, Tripadvisor, Google | 전체 평점 | 동작 확인 |
-| 여기어때 | 한국 투숙객 평점 | 구현 |
-| 야놀자(NOL) | 한국 투숙객 평점 | 구현(구조 검증 중) |
-| Agoda 리뷰어 국적 | 같은 플랫폼에서 전체/한국인 비교 | 실험적 |
-| Klook, Rakuten Travel, Jalan, 마이리얼트립 | 전체(또는 한국) 평점 | 실험적: 구조 미검증, 실패 시 `--debug`로 확인 |
-
-보류: Hotels.com·Orbitz(Expedia 계열이라 리뷰가 겹칠 수 있음), Priceline(북미 중심), KKday(숙소 중심 아님),
-Airbnb(개별 숙소 단위라 호텔 매칭이 어려움), 네이버·카카오(국내 장소 중심, 국내 도시 확장 때 추가).
-
-## 구조
-| 경로 | 설명 |
-|---|---|
-| `app/`, `lib/` | Next.js 웹 (Vercel 배포). Supabase가 없으면 샘플 데이터로 실행 |
-| `app/api/revalidate` | 파이프라인이 새 숙소를 올린 뒤 페이지를 즉시 갱신하는 엔드포인트 |
-| `supabase/` | DB 스키마, 마이그레이션, 읽기 전용 정책 |
-| `pipeline/` | 수집 파이프라인 (Python, uv, Playwright) |
-
-```
-Expedia 제휴 링크 ─ 호텔명/이미지 파싱
-        └─ 플랫폼별 후보 검색 → 이름 검증 → 평점 수집
-                └─ 소개 문장 생성 → Supabase 업로드 → 사이트 페이지 갱신
-```
-
-## 실행
-웹
-```bash
-npm install
-npm run dev
-```
-Supabase 연결: `supabase/schema.sql` 실행(기존 DB는 `supabase/migrations/` 순서대로) 후 `.env.local`에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `REVALIDATE_SECRET` 설정.
-
-수집
-```bash
+**① 숙소 하나 수집하기**
+```powershell
 cd pipeline
 uv sync
 uv run playwright install chromium
-cp .env.example .env
-uv run python collect.py --expedia-url <Expedia 제휴 링크> --dry-run --debug   # 수집만
-uv run python collect.py --expedia-url <Expedia 제휴 링크> --publish           # 업로드 + 사이트 반영
+uv run python collect.py --expedia-url <Expedia 제휴 링크> --dry-run
+```
+- `<Expedia 제휴 링크>`는 Expedia Creator에서 만든 숙소 링크입니다. (예: `https://expedia.com/affiliates/osaka-hotels-....pV0A6gZ`)
+- 브라우저 창이 열렸다가 닫히고, 몇 분 뒤 플랫폼별 결과가 로그로 나옵니다.
+- 결과는 `pipeline/out/<숙소>.json`에 저장됩니다.
+
+**② 웹에서 확인하기** (저장소 맨 위 폴더에서)
+```powershell
+cd ..
+npm install
+npm run dev
+```
+브라우저에서 http://localhost:3000 을 열면 수집한 숙소가 목록에 나오고, 숙소를 누르면 **플랫폼별 평점 보드**가 보입니다.
+다른 숙소를 더 보고 싶으면 ①을 링크만 바꿔 반복하세요.
+
+> 화면에 "(샘플)" 숙소만 보인다면 `pipeline/out/`에 JSON이 없다는 뜻입니다. ①을 먼저 실행하세요.
+
+## 2. 내 사이트에 올리기 (Supabase + Vercel)
+
+1. [Supabase](https://supabase.com)에서 프로젝트를 만들고 SQL Editor에서 `supabase/schema.sql`을 실행합니다.
+2. `pipeline/.env`를 만듭니다. (`.env.example`을 복사해서 채우기)
+   ```
+   SUPABASE_URL=...            # Project Settings > API > Project URL
+   SUPABASE_SERVICE_KEY=...    # service_role 키 (절대 공개 금지)
+   SITE_URL=https://내도메인    # 배포 후 입력
+   REVALIDATE_SECRET=임의의긴문자열
+   ```
+3. 웹 쪽 `.env.local`을 만듭니다.
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=...
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=...    # anon 키
+   REVALIDATE_SECRET=위와 같은 값
+   ```
+4. Vercel에 저장소를 연결하고 같은 환경변수를 등록합니다. 독자 도메인도 연결하세요.
+5. 업로드합니다. (`--dry-run`을 **빼야** 올라갑니다)
+   ```powershell
+   cd pipeline
+   uv run python collect.py --expedia-url <Expedia 제휴 링크> --publish
+   ```
+   `--publish`는 후기 수 기준을 무시하고 바로 게시합니다(테스트용). 빼면 기준을 통과한 숙소만 게시됩니다.
+
+## 3. 명령어 옵션
+
+| 옵션 | 의미 |
+|---|---|
+| `--dry-run` | 수집만 하고 `pipeline/out/`에 저장. Supabase에는 올리지 않음 |
+| `--publish` | 품질 기준을 무시하고 바로 게시 (테스트용). 올리려면 `--dry-run`을 함께 쓰지 마세요 |
+| `--debug` | 실패한 플랫폼의 HTML/스크린샷을 `pipeline/out/debug/`에 저장 |
+| `--platforms yeogi,booking` | 일부 플랫폼만 수집 |
+| `--limit 300` | Booking/Agoda 리뷰 표본 수 |
+| `--headless` | 브라우저 창 없이 실행 (Expedia가 차단할 수 있음) |
+| `--city`, `--area` | 도시 영문명(구글 지도 검색용) / 사이트에 표시할 지역명 |
+
+## 4. 연동 플랫폼 종류
+
+| 종류 | 플랫폼 | 가져오는 값 | 상태 |
+|---|---|---|---|
+| 글로벌 종합 예약(OTA) | Expedia | 공식 평점, 이미지, 호텔명·좌표 | 동작 |
+| | Booking.com | 리뷰어 국적별 점수 | 동작 (한국인 후기가 적어 표본 20건 이상일 때만 한국인 평점 계산) |
+| | Trip.com | 전체 평점 | 동작 |
+| | Agoda | 전체 평점, 리뷰어 국적 표본 | 평점 동작 / 국적 수집은 실험적 |
+| 리뷰·지도 | Tripadvisor | 전체 평점 | 동작 |
+| | Google 지도 | 전체 평점 | 동작 |
+| 한국 예약 플랫폼 (투숙객 대부분 한국인) | 여기어때 | 한국인 평점 | 동작 |
+| | 야놀자(NOL) | 한국인 평점 | 동작 |
+| | 마이리얼트립 | 한국인 평점 | 검색 실패 (URL 확인 필요) |
+| 일본 현지 예약 | Rakuten Travel | 전체 평점 | 실험적 |
+| | Ikyu | 전체 평점 | 실험적 (고급 호텔 위주) |
+| | Jalan | 전체 평점 | 실험적 (일본어 호텔명 매칭 필요) |
+| 액티비티 결합 | Klook | 전체 평점 | 실험적 (평점 위치 확인 필요) |
+
+**일부러 넣지 않은 곳**
+- Hotels.com · Orbitz · Travelocity · ebookers: Expedia와 같은 숙소 ID와 같은 후기 풀을 씁니다. 넣으면 같은 평점이 중복됩니다.
+- Kayak · Trivago · HotelsCombined: 다른 사이트의 점수를 모아 보여주는 메타검색이라 독립된 데이터가 아닙니다.
+- Priceline(북미 중심), Airbnb(개별 숙소 단위), 네이버·카카오(국내 장소 중심)는 현재 대상 도시에 맞지 않아 보류했습니다.
+
+## 5. 자주 겪는 문제
+
+| 증상 | 원인과 해결 |
+|---|---|
+| 사이트에 내 숙소가 안 보여요 | `--dry-run`으로 돌렸다면 업로드되지 않습니다. 로컬은 `pipeline/out/*.json`이 있으면 `npm run dev`에서 바로 보입니다. Supabase를 쓰는데 안 보이면 `--publish`로 올렸는지, 웹 `.env.local` 값이 맞는지 확인하세요 |
+| 숙소가 "(샘플)"만 나와요 | 수집 결과 JSON이 없고 Supabase 설정도 없는 상태입니다. 1번 ①을 먼저 실행하세요 |
+| `호텔명을 얻지 못해 중단` | 링크가 숙소 링크가 아니거나 Expedia가 막은 경우입니다. `--debug`로 `out/debug/expedia.html`을 확인하세요 |
+| 특정 플랫폼이 `자동 매칭 실패` | 이름이 100% 일치하지 않으면 자동 채택하지 않습니다. `out/<숙소>.json`의 `review_queue`에서 후보를 확인하세요 |
+| 한국인 평점이 `None` | 그 플랫폼에서 한국인 후기가 20건 미만이라 평점을 계산하지 않은 것입니다. 한국 플랫폼(여기어때·야놀자) 평점이 보드에 따로 표시됩니다 |
+| `SUPABASE_URL ... 건너뜁니다` | `pipeline/.env`가 비어 있습니다. 2번의 2단계를 따라 채우세요 |
+
+## 6. 폴더 구조
+
+| 경로 | 설명 |
+|---|---|
+| `app/`, `lib/` | Next.js 웹 (Vercel 배포) |
+| `app/api/revalidate` | 새 숙소를 올린 뒤 페이지를 즉시 갱신하는 엔드포인트 |
+| `supabase/` | DB 스키마와 마이그레이션 |
+| `pipeline/` | 수집 파이프라인 (Python, uv, Playwright) |
+| `pipeline/sources.py` | 플랫폼별 수집 코드. 사이트가 바뀌면 여기만 고칩니다 |
+
+```
+Expedia 제휴 링크 ─ 호텔명·이미지 파싱
+        └─ 플랫폼별 후보 검색 → 이름 검증 → 평점 수집
+                └─ 소개 문장 생성 → (JSON 저장 | Supabase 업로드 → 사이트 갱신)
 ```
 
-## 새 플랫폼/도시 추가
-- 플랫폼: `pipeline/sources.py`의 `PLATFORMS`에 `site`, `pat`(상세 URL 패턴), `fetch`를 추가합니다.
-- 도시: 같은 수집 명령에 `--city`, `--area` 옵션만 바꿔 실행합니다.
+## 7. 새 플랫폼·도시 추가
+- **플랫폼**: `pipeline/sources.py`의 `PLATFORMS`에 `site`(검색 도메인), `pat`(상세 URL 패턴), `fetch`(평점 읽는 함수)를 추가합니다. 같은 숙소의 해당 사이트 URL 하나만 있으면 패턴을 잡을 수 있습니다.
+- **도시**: 같은 명령에 `--city Fukuoka --area 후쿠오카`처럼 바꿔 실행합니다.
 
-## 데이터 원칙
+## 8. 데이터 원칙
 - 리뷰 원문과 작성자 이름은 저장하지 않고, 국적별 집계와 점수만 저장합니다.
-- 이름이 일치하지 않는 후보는 자동 채택하지 않고 `review_queue`에 남깁니다.
-- 점수는 10점 만점으로 환산하되, 한국인/전체 비교는 같은 플랫폼 안에서만 같은 기준으로 봅니다.
-- 후기 수가 기준 미달인 숙소는 게시하지 않습니다. (`--publish`로 테스트 시 예외)
-- 사이트 하단에 제휴 링크 수수료 안내를 표시합니다. 각 플랫폼의 이용약관을 확인하고 사용하세요.
+- 점수는 10점 만점으로 환산하며, 한국인/전체 비교는 같은 플랫폼 안에서만 같은 기준으로 봅니다.
+- 한국인 후기가 20건 미만이면 한국인 평점을 계산하지 않습니다.
+- 제휴 링크로 예약이 이뤄지면 수수료를 받는다는 안내를 사이트 하단에 표시합니다. 각 플랫폼의 이용약관을 확인하고 사용하세요.

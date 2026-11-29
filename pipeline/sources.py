@@ -257,6 +257,8 @@ def fetch_yanolja(page, url, limit=0):
     if not m: return Result("yanolja", url, note="평점 문구 못 찾음: --debug HTML 확인")
     return Result("yanolja", url, rating_kr=float(m.group(1)), count_kr=int(m.group(2).replace(",", "")), note="한국 플랫폼 평점(본문 추정, 척도 확인 필요)")
 
+MIN_SAMPLE = 50   # 리뷰 표본이 이보다 적으면 표본 평균 대신 공식 평점을 그대로 쓴다
+
 def _agoda_rows(captured):
     rows = {}
     for _, data in captured:
@@ -266,30 +268,41 @@ def _agoda_rows(captured):
     return list(rows.items())
 
 def fetch_agoda(page, url, limit=300):
-    """Agoda: 평점은 JSON-LD(10점), 리뷰어 국적은 화면이 부르는 리뷰 JSON(reviewerInfo.countryName)을 가로채 표본 집계 (국적 부분은 구조 미검증)"""
+    """Agoda: 평점은 JSON-LD(10점). 리뷰어 국적은 화면이 부르는 리뷰 JSON(reviewerInfo.countryName)을 가로채고,
+    그 요청을 그대로 재생하며 page 번호만 올려 표본을 모은다 (국적 부분은 구조 미검증)"""
     base = fetch_generic("agoda", 10)(page, url)
-    captured, allcap, seen, rows = [], [], set(), []
+    captured, allcap, seen, rows, req = [], [], set(), [], {}
     def on_resp(r):
         try:
-            if "json" in (r.headers.get("content-type") or "") and "review" in r.url.lower(): captured.append((r.url, r.json()))
+            if "json" in (r.headers.get("content-type") or "") and "review" in r.url.lower():
+                d = r.json(); captured.append((r.url, d))
+                if r.request.method == "POST" and "reviewerInfo" in json.dumps(d): req.setdefault("r", (r.url, r.request.post_data))
         except Exception: pass
+    def absorb(new):
+        added = [(k, v) for k, v in new if k not in seen]; seen.update(k for k, _ in added); rows.extend(v for _, v in added); return len(added)
     page.on("response", on_resp)
     try:
         page.goto(url.split("#")[0], wait_until="domcontentloaded"); pause(page, 2500, 4000)
-        for _ in range(limit // 10 + 3):
+        for _ in range(6):                                   # 스크롤하면 리뷰 영역이 첫 응답을 부른다
             page.mouse.wheel(0, 2500); pause(page, 1200, 2200)
-            new = _agoda_rows(captured); allcap += captured; captured.clear()
-            added = [(k, v) for k, v in new if k not in seen]; seen.update(k for k, _ in added); rows += [v for _, v in added]
-            if len(rows) >= limit: break
-            nxt = page.query_selector('[data-element-name*="paginator-next"], button[aria-label="Next page"], button[aria-label="Next"]')
-            if nxt and not nxt.is_disabled():
-                try: nxt.click()
-                except Exception: pass
+            absorb(_agoda_rows(captured)); allcap += captured; captured.clear()
+            if "r" in req: break
+        if "r" in req:
+            u, body = req["r"]
+            try: b = json.loads(body)
+            except Exception: b = None
+            key = next((k for k in ("page", "pageNumber", "pageIndex") if isinstance(b, dict) and k in b), None)
+            for n in (range(int(b[key]) + 1, int(b[key]) + 40) if key else []):
+                if len(rows) >= limit: break
+                data = page.evaluate("async ([u, b]) => { const r = await fetch(u, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b), credentials: 'include'}); return r.ok ? await r.json() : null; }", [u, {**b, key: n}])
+                if not data or not absorb(_agoda_rows([(u, data)])): break
+                pause(page, 700, 1500)
     finally: page.remove_listener("response", on_resp)
-    if not rows:
-        if DEBUG_DIR: (DEBUG_DIR / "agoda_responses.json").write_text(json.dumps([[u, str(d)[:3000]] for u, d in allcap], ensure_ascii=False, indent=1), encoding="utf-8")
-        base.note += " | 리뷰어 국적 못 찾음(--debug의 agoda_responses.json 확인)"; return base
-    kr = [s for c, s in rows if c in KR]; by = {}
+    kr = [sc for c, sc in rows if c in KR]
+    if len(rows) < MIN_SAMPLE:
+        if DEBUG_DIR: (DEBUG_DIR / "agoda_responses.json").write_text(json.dumps({"request": req.get("r"), "responses": [[u, str(d)[:3000]] for u, d in allcap]}, ensure_ascii=False, indent=1), encoding="utf-8")
+        base.note += f" | 리뷰어 국적 표본 {len(rows)}건(한국인 {len(kr)}건)으로 부족해 공식 평점 유지"; return base
+    by = {}
     for c, sc in rows: by.setdefault(c, []).append(sc)
     avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
     return Result("agoda", url, rating_all=avg([sc for _, sc in rows]), count_all=len(rows), rating_kr=avg(kr) if len(kr) >= MIN_KR else None, count_kr=len(kr),
@@ -297,12 +310,24 @@ def fetch_agoda(page, url, limit=300):
                   note=f"리뷰 표본 {len(rows)}건 기준(공식 {base.rating_all}/{base.count_all}건)" + ("" if len(kr) >= MIN_KR else f", 한국인 {len(kr)}건(표본 부족으로 평점 제외)"))
 
 def fetch_rakuten(page, url, limit=0):
-    """라쿠텐 트래블 한국어 페이지: '투숙객 평점 및 이용 후기 4.3 / 작성한 이용 후기 405' 형태 (5점 만점)"""
+    """라쿠텐 트래블 한국어 페이지(5점 만점). 두 가지 배치를 처리:
+    A) '투숙객 평점 및 이용 후기 4.3 ... 작성한 이용 후기 405'   B) '투숙객 평점 ... 이용 후기 149 4.2'"""
     page.goto(url, wait_until="domcontentloaded"); page.wait_for_timeout(3500); t = page.inner_text("body")
-    m = re.search(r"(?:투숙객 평점 및 이용 후기|Guest ratings? (?:and|&) reviews?)\s*(\d\.\d)", t, re.I) or re.search(r"(?:総合|Overall)\D{0,6}(\d\.\d+)", t)
+    b = re.search(r"이용 후기\s*([\d,]+)\s*(\d\.\d)", t)
+    a = re.search(r"투숙객 평점 및 이용 후기\s*(\d\.\d)", t) or re.search(r"Guest ratings? (?:and|&) reviews?\s*(\d\.\d)", t, re.I)
     c = re.search(r"작성한 이용 후기\s*([\d,]+)", t) or re.search(r"이용 후기 총\s*([\d,]+)\s*건", t) or re.search(r"([\d,]+)\s*reviews", t, re.I)
-    if not m: return Result("rakuten", url, note="평점 문구 못 찾음: --debug HTML 확인")
-    return Result("rakuten", url, rating_all=round(float(m.group(1)) / 5 * 10, 2), count_all=int(c.group(1).replace(",", "")) if c else 0, note="5점 만점 환산")
+    if b: rating, count = float(b.group(2)), int(b.group(1).replace(",", ""))
+    elif a: rating, count = float(a.group(1)), (int(c.group(1).replace(",", "")) if c else 0)
+    else: return Result("rakuten", url, note="평점 문구 못 찾음: --debug HTML 확인")
+    return Result("rakuten", url, rating_all=round(rating / 5 * 10, 2), count_all=count, note="5점 만점 환산")
+
+def fetch_ikyu(page, url, limit=0):
+    """잇큐(일본 현지 예약) 한국어 리뷰 페이지: '종합 점수 4.08 (35)' (5점 만점)"""
+    url = re.sub(r"(ikyu\.com/ko-kr/\d+)/?.*", r"\1/review/", url)
+    page.goto(url, wait_until="domcontentloaded"); page.wait_for_timeout(3500)
+    m = re.search(r"종합 점수\s*(\d\.\d+)\s*\(([\d,]+)\)", page.inner_text("body"))
+    if not m: return Result("ikyu", url, note="종합 점수 못 찾음: --debug HTML 확인")
+    return Result("ikyu", url, rating_all=round(float(m.group(1)) / 5 * 10, 2), count_all=int(m.group(2).replace(",", "")), note="5점 만점 환산")
 
 def fetch_google(page, name, city="Osaka"):
     """구글 지도 검색 → 장소 페이지(h1 이름 일치)일 때만 평점 읽기 (5점 만점)"""
@@ -324,6 +349,7 @@ PLATFORMS = {
     "klook":       {"site": "klook.com", "pat": r"klook\.com/[\w-]*/?hotels?/(?:detail|hotel)/[\w-]+", "fetch": fetch_generic("klook", 5)},        # *
     "rakuten":     {"site": "travel.rakuten.com", "pat": r"travel\.rakuten\.com/.*hotel", "fetch": fetch_rakuten},                                # *
     "myrealtrip":  {"site": "myrealtrip.com", "pat": r"myrealtrip\.com/.*(?:accommodation|stay|hotel)", "fetch": fetch_generic("myrealtrip", 5, korean=True)},  # *
+    "ikyu":        {"site": "ikyu.com/ko-kr", "pat": r"ikyu\.com/ko-kr/\d+", "fetch": fetch_ikyu},                                              # *
     "jalan":       {"site": "jalan.net", "pat": r"jalan\.net/yad\d+", "fetch": fetch_generic("jalan", 5)},                                       # *
     "google":      {"direct": fetch_google},                                                                                                      # *
 }

@@ -1,4 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
+import fs from "node:fs";
+import path from "node:path";
 export type PlatformRating = { platform: string; rating_all: number | null; count_all: number | null; rating_kr: number | null; count_kr: number | null };
 export type Hotel = {
   slug: string; name_ko: string; name_en: string; area: string; stars: number;
@@ -42,12 +44,32 @@ function headline(pr: any[]) {
   const g = pr.filter((x) => x.rating_all), k = pr.filter((x) => x.rating_kr);
   return { rating_all: wavg(g, "rating_all", "count_all"), count_all: sum(g, "count_all"), rating_kr: wavg(k, "rating_kr", "count_kr"), count_kr: sum(k, "count_kr"), basis: "cross" as const };
 }
+// Supabase 없이도 수집 결과를 바로 볼 수 있게 pipeline/out/*.json(dry-run 결과)을 읽는다 (로컬 미리보기용)
+function localHotels(): Hotel[] {
+  const dir = path.join(process.cwd(), "pipeline", "out");
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.endsWith(".json")).flatMap((f) => {
+    try {
+      const j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf-8"));
+      if (!j.info?.name || !Array.isArray(j.results)) return [];
+      const pr: PlatformRating[] = j.results.map((r: any) => ({ platform: r.platform, rating_all: r.rating_all, count_all: r.count_all, rating_kr: r.rating_kr, count_kr: r.count_kr }));
+      const nat = j.results.find((r: any) => r.rating_all && r.rating_kr && r.count_kr >= 20 && r.nations?.length) ?? j.results.find((r: any) => r.nations?.length);
+      return [{
+        slug: j.info.slug, name_ko: j.name_ko || j.info.name, name_en: j.info.name, area: j.area || "오사카", stars: 0,
+        hero_image: j.info.images?.[0] ?? null, images: j.info.images ?? [],
+        affiliate_url: j.affiliate_url || j.results.find((r: any) => r.platform === "expedia")?.url || "https://www.expedia.com/",
+        korean_service: "unknown", summary_ko: j.summary_ko || "", ...headline(pr), platforms: pr,
+        nations: (nat?.nations ?? []).map((n: any) => ({ country: n.country, count: n.count, avg: Number(n.avg_rating) })), prices: [],
+      } as Hotel];
+    } catch { return []; }
+  });
+}
 export async function getHotels(): Promise<Hotel[]> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return SAMPLE;
+  if (!url || !key) { const l = localHotels(); return l.length ? l : SAMPLE; }
   const { data, error } = await createClient(url, key)
     .from("hotels").select("*, platform_ratings(*), nationality_stats(*), price_snapshots(*)").eq("published", true);
-  if (error || !data?.length) return SAMPLE;
+  if (error || !data?.length) { const l = localHotels(); return l.length ? l : SAMPLE; }
   return data.map((h: any) => ({
     ...h, ...headline(h.platform_ratings), platforms: h.platform_ratings,
     nations: h.nationality_stats.map((n: any) => ({ country: n.country, count: n.count, avg: Number(n.avg_rating) })),

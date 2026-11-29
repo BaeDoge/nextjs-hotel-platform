@@ -64,8 +64,10 @@ def main():
                 if a.debug: dump(page, out, key)
         ctx.close()
     summary = make_summary(results); print("소개 문장:", summary)
-    (out / f"{info['slug'] or 'hotel'}.json").write_text(json.dumps({"info": info, "results": results, "review_queue": queue, "name_ko": ko, "summary_ko": summary}, ensure_ascii=False, indent=2), encoding="utf-8")
-    if not a.dry_run: upload(a, info, ko, results, summary)
+    (out / f"{info['slug'] or 'hotel'}.json").write_text(json.dumps({"info": info, "results": results, "review_queue": queue, "name_ko": ko, "summary_ko": summary, "affiliate_url": a.expedia_url, "area": a.area}, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"저장: pipeline/out/{info['slug'] or 'hotel'}.json  (웹은 저장소 루트에서 npm run dev로 로컬 미리보기)")
+    if a.dry_run: print("--dry-run: Supabase 업로드는 하지 않았습니다. 사이트에 올리려면 --dry-run을 빼고 --publish로 실행하세요.")
+    else: upload(a, info, ko, results, summary)
 
 def upload(a, info, ko, results, summary):
     from supabase import create_client
