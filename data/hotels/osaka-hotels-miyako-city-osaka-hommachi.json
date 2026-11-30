@@ -1,0 +1,114 @@
+{
+ "slug": "osaka-hotels-miyako-city-osaka-hommachi",
+ "name_en": "Miyako City Osaka Hommachi",
+ "name_ko": "미야코 시티 오사카 혼마치",
+ "area": "오사카",
+ "affiliate_url": "https://expedia.com/affiliates/osaka-hotels-miyako-city-osaka-hommachi.pV0A6gZ",
+ "images": [
+  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/46b99033.jpg?impolicy=resizecrop&rw=1280&ra=fit",
+  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/49e3ccde.jpg?impolicy=resizecrop&rw=1280&ra=fit",
+  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/54bf73e3.jpg?impolicy=resizecrop&rw=1280&ra=fit",
+  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/2333f5b2.jpg?impolicy=resizecrop&rw=1280&ra=fit",
+  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/aed3211c.jpg?impolicy=resizecrop&rw=1280&ra=fit",
+  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/0f14af50.jpg?impolicy=resizecrop&rw=1280&ra=fit",
+  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/8d841af9.jpg?impolicy=resizecrop&rw=1280&ra=fit",
+  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/b8d29445.jpg?impolicy=resizecrop&rw=1280&ra=fit",
+  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/90614082.jpg?impolicy=resizecrop&rw=1280&ra=fit",
+  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/c720785e.jpg?impolicy=resizecrop&rw=1280&ra=fit"
+ ],
+ "summary_ko": "8개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Agoda 9.0점부터 Expedia 9.6점까지예요. 여기어때 투숙객 평점은 8.9점(7,539건)이에요. 야놀자 투숙객 평점은 9.4점(73건)이에요.",
+ "stars": null,
+ "facts": null,
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": null,
+   "rating_all": 9.6,
+   "count_all": 1352,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": null,
+   "kr_basis": null
+  },
+  {
+   "platform": "yeogi",
+   "url": null,
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": 8.9,
+   "count_kr": 7539,
+   "sample_all": null,
+   "sample_n": null,
+   "kr_basis": null
+  },
+  {
+   "platform": "booking",
+   "url": null,
+   "rating_all": 9.1,
+   "count_all": 5600,
+   "rating_kr": null,
+   "count_kr": 1,
+   "sample_all": null,
+   "sample_n": 300,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": null,
+   "rating_all": 9.5,
+   "count_all": 537,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": null,
+   "kr_basis": null
+  },
+  {
+   "platform": "yanolja",
+   "url": null,
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": 9.4,
+   "count_kr": 73,
+   "sample_all": null,
+   "sample_n": null,
+   "kr_basis": null
+  },
+  {
+   "platform": "agoda",
+   "url": null,
+   "rating_all": 9.0,
+   "count_all": 4641,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": null,
+   "kr_basis": null
+  },
+  {
+   "platform": "tripadvisor",
+   "url": null,
+   "rating_all": 9.0,
+   "count_all": 58,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": null,
+   "kr_basis": null
+  },
+  {
+   "platform": "google",
+   "url": null,
+   "rating_all": 9.2,
+   "count_all": 1334,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": null,
+   "kr_basis": null
+  }
+ ],
+ "nations": [],
+ "updated_at": "2026-11-28"
+}

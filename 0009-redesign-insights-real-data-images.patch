@@ -1,0 +1,1468 @@
+diff --git a/README.md b/README.md
+index 3ab6f7e..0639187 100644
+--- a/README.md
++++ b/README.md
+@@ -56,6 +56,19 @@ npm run dev
+    ```
+    `--publish`는 후기 수 기준을 무시하고 바로 게시합니다(테스트용). 빼면 기준을 통과한 숙소만 게시됩니다.
+ 
++### Vercel에 실제 숙소 올리기 (DB 없이)
++수집기가 사이트용 데이터와 사진까지 만들어 줍니다.
++```powershell
++cd pipeline
++uv run python collect.py --expedia-url <Expedia 제휴 링크>    # data/hotels/<숙소>.json + public/hotels/<숙소>/*.jpg 생성
++cd ..
++git add data public
++git commit -m "숙소 추가"
++git push                                                       # Vercel이 자동으로 다시 배포
++```
++- `pipeline/img_crawler.py`로 받던 방식을 쓰지 않아도 됩니다. 수집기가 이미 읽은 Expedia 이미지 주소를 바로 내려받습니다. (`--no-images`를 주면 원격 주소를 그대로 씁니다)
++- 사이트에는 Expedia 페이지에서 읽은 "한국인 체크리스트"(조식·욕조·세탁·금연·한국어 응대 등)와 가까운 역 정보가 함께 표시됩니다. 페이지 구조가 달라 못 읽으면 해당 카드는 숨겨지고, `--debug`로 `out/debug/expedia_text.txt`를 확인해 `pipeline/facts.py`를 고치면 됩니다.
++
+ ## 3. 명령어 옵션
+ 
+ | 옵션 | 의미 |
+@@ -66,6 +79,8 @@ npm run dev
+ | `--platforms yeogi,booking` | 일부 플랫폼만 수집 |
+ | `--limit 300` | Booking/Agoda 리뷰 표본 수 |
+ | `--headless` | 브라우저 창 없이 실행 (Expedia가 차단할 수 있음) |
++| `--no-images` | 사진을 내려받지 않고 Expedia 원격 주소를 사용 |
++| `--no-site-data` | `data/hotels/` 사이트용 JSON을 만들지 않음 |
+ | `--city`, `--area` | 도시 영문명(구글 지도 검색용) / 사이트에 표시할 지역명 |
+ 
+ ## 4. 연동 플랫폼 종류
+diff --git a/app/components.tsx b/app/components.tsx
+deleted file mode 100644
+index 97b8f77..0000000
+--- a/app/components.tsx
++++ /dev/null
+@@ -1,88 +0,0 @@
+-import type { Hotel, PlatformRating } from "@/lib/data";
+-const hue = (s: string) => [...s].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
+-export const Cover = ({ h }: { h: Hotel }) =>
+-  h.hero_image ? <img className="cover" src={h.hero_image} alt={h.name_ko} /> :
+-  <div className="cover" style={{ background: `linear-gradient(140deg,hsl(${hue(h.slug)} 35% 78%),hsl(${(hue(h.slug) + 40) % 360} 40% 38%))` }} />;
+-const KS = { yes: "한국어 응대 확인", partial: "한국어 일부 가능", unknown: "한국어 응대 미확인" };
+-export const Badge = ({ h }: { h: Hotel }) => <span className={`badge ${h.korean_service}`}>{KS[h.korean_service]}</span>;
+-export const Gap = ({ v }: { v: number | null }) => v === null ? <span className="gap none">-</span> : <span className={`gap ${v >= 0 ? "up" : "down"}`}>{v > 0 ? "+" : ""}{v.toFixed(1)}</span>;
+-
+-// 시그니처: 6~10점 눈금 위에 전체(속 빈 원)와 한국인(채운 마름모)을 겹쳐 놓고 둘 사이를 잇는다
+-export function GapMeter({ all, kr }: { all: number; kr: number }) {
+-  const x = (v: number) => 4 + ((Math.min(10, Math.max(6, v)) - 6) / 4) * 92;
+-  return (
+-    <svg className="meter" viewBox="0 0 100 14" role="img" aria-label={`전체 ${all.toFixed(1)}점, 한국인 ${kr.toFixed(1)}점`}>
+-      <line x1="4" x2="96" y1="7" y2="7" className="axis" />
+-      {[6, 7, 8, 9, 10].map((t) => <line key={t} x1={x(t)} x2={x(t)} y1="5" y2="9" className="axis" />)}
+-      <line x1={x(all)} x2={x(kr)} y1="7" y2="7" className="link" />
+-      <circle cx={x(all)} cy="7" r="2.6" className="all" />
+-      <rect x={x(kr) - 2.4} y="4.6" width="4.8" height="4.8" transform={`rotate(45 ${x(kr)} 7)`} className="kr" />
+-    </svg>
+-  );
+-}
+-export function NationBars({ nations }: { nations: Hotel["nations"] }) {
+-  const max = Math.max(...nations.map((n) => n.count));
+-  return (
+-    <ul className="nations">
+-      {[...nations].sort((a, b) => b.count - a.count).map((n) => (
+-        <li key={n.country} className={n.country === "대한민국" ? "me" : ""}>
+-          <span className="nm">{n.country}</span>
+-          <span className="bar"><i style={{ width: `${(n.count / max) * 100}%` }} /></span>
+-          <span className="ct">{n.count.toLocaleString()}건</span><span className="av">{n.avg.toFixed(1)}</span>
+-        </li>
+-      ))}
+-    </ul>
+-  );
+-}
+-export function PriceLine({ prices }: { prices: Hotel["prices"] }) {
+-  const v = prices.map((p) => p.krw), lo = Math.min(...v), hi = Math.max(...v);
+-  const pts = v.map((y, i) => `${(i / (v.length - 1)) * 300},${70 - ((y - lo) / (hi - lo || 1)) * 60}`).join(" ");
+-  const med = [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)], cur = v[v.length - 1];
+-  const pct = Math.round(((cur - med) / med) * 100);
+-  return (
+-    <div>
+-      <svg viewBox="0 0 300 80" className="price"><polyline points={pts} /><circle cx="300" cy={70 - ((cur - lo) / (hi - lo || 1)) * 60} r="4" /></svg>
+-      <p className="pnote">최근 30일 중앙값 {med.toLocaleString()}원, 지금 {cur.toLocaleString()}원 ({pct <= 0 ? `${-pct}% 저렴` : `${pct}% 비쌈`}, 세금·서비스료 포함 1박)</p>
+-    </div>
+-  );
+-}
+-
+-const NAME: Record<string, string> = { expedia: "Expedia", booking: "Booking.com", trip: "Trip.com", agoda: "Agoda", tripadvisor: "Tripadvisor", klook: "Klook",
+-  rakuten: "Rakuten Travel", jalan: "Jalan", myrealtrip: "마이리얼트립", google: "Google", yeogi: "여기어때", yanolja: "야놀자" };
+-// 플랫폼별 평점 보드: 한 눈금(10점 만점 환산) 위에 플랫폼마다 전체(원) / 한국인(마름모)을 놓는다
+-export function PlatformBoard({ items }: { items: PlatformRating[] }) {
+-  const rows = items.filter((p) => p.rating_all || p.rating_kr)
+-    .sort((a, b) => Number(b.rating_all ?? b.rating_kr) - Number(a.rating_all ?? a.rating_kr));
+-  if (!rows.length) return null;
+-  const vals = rows.flatMap((p) => [p.rating_all, p.rating_kr].filter(Boolean).map(Number));
+-  const lo = Math.min(6, Math.floor(Math.min(...vals))), X0 = 176, X1 = 600, H = 56, T = 34;
+-  const x = (v: number) => X0 + ((Math.min(10, Math.max(lo, v)) - lo) / (10 - lo)) * (X1 - X0);
+-  const ticks = Array.from({ length: 10 - lo + 1 }, (_, i) => lo + i);
+-  return (
+-    <div className="boardwrap">
+-      <svg className="board" viewBox={`0 0 660 ${T + rows.length * H + 6}`} role="img" aria-label="플랫폼별 평점 비교">
+-        {ticks.map((t) => (
+-          <g key={t}><line className="grid" x1={x(t)} x2={x(t)} y1={T - 8} y2={T + rows.length * H} /><text className="tick" x={x(t)} y={T - 14} textAnchor="middle">{t}</text></g>
+-        ))}
+-        {rows.map((p, i) => {
+-          const y = T + i * H + H / 2, a0 = p.rating_all ? Number(p.rating_all) : null, k = p.rating_kr && (!p.rating_all || (p.count_kr ?? 0) >= 20) ? Number(p.rating_kr) : null,
+-            a = k && p.sample_all ? Number(p.sample_all) : a0;   // 한국인 비교 행은 같은 표본의 전체 평균을 원으로 표시
+-          const n = p.sample_n || p.count_all;
+-          const cnt = a && k ? `같은 표본 ${n}건, 한국인 ${p.count_kr}건${a0 && p.sample_all ? ` (공식 ${a0.toFixed(1)})` : ""}` : a && p.count_kr ? `표본 ${n}건, 한국인 ${p.count_kr}건(부족)` : `${(p.count_all || p.count_kr || 0).toLocaleString()}건`;
+-          const rank = [a0 && p.pct_all != null ? `전체 상위 ${Math.max(1, 100 - p.pct_all)}%` : null, k && p.pct_kr != null ? `한국인 상위 ${Math.max(1, 100 - p.pct_kr)}%` : null].filter(Boolean).join(", ");
+-          return (
+-            <g key={p.platform}>
+-              <text className="pname" x={0} y={y - 9}>{NAME[p.platform] ?? p.platform}</text>
+-              <text className="pcnt" x={0} y={y + 8}>{cnt}</text>
+-              {rank && <text className="prank" x={0} y={y + 23}>{rank}</text>}
+-              {a && k && <line className="blink" x1={x(a)} x2={x(k)} y1={y} y2={y} />}
+-              {a && <><circle className="dot" cx={x(a)} cy={y} r="8" /><text className="val" x={x(a) + (k && k > a ? -14 : 14)} y={y + 5} textAnchor={k && k > a ? "end" : "start"}>{a.toFixed(1)}</text></>}
+-              {k && <><rect className="dia" x={x(k) - 7} y={y - 7} width="14" height="14" transform={`rotate(45 ${x(k)} ${y})`} /><text className="val k" x={x(k) + (a && a > k ? -14 : 14)} y={y + 5} textAnchor={a && a > k ? "end" : "start"}>{k.toFixed(1)}</text></>}
+-            </g>
+-          );
+-        })}
+-      </svg>
+-      <p className="legend"><span><i className="lg all" />전체 투숙객</span><span><i className="lg kr" />한국인 (한국 플랫폼 포함)</span></p>
+-    </div>
+-  );
+-}
+diff --git a/app/globals.css b/app/globals.css
+index 6c06de5..eb9ccd1 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -1,51 +1,118 @@
+-:root{--fog:#e8edf3;--ink:#0e1a36;--kr:#2447f5;--mute:#5d6882;--line:#c4cddb}
+-*{box-sizing:border-box}html{background:var(--fog)}
+-body{margin:0;color:var(--ink);font:400 16px/1.65 var(--sans),system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+-a{color:inherit;text-decoration:none}a:focus-visible{outline:3px solid var(--kr);outline-offset:3px}
+-.wrap{max-width:980px;margin:0 auto;padding:56px 20px 40px}
+-.hero h1{font:400 clamp(40px,8vw,84px)/1.05 var(--display),sans-serif;letter-spacing:-.02em;margin:0 0 18px}
+-.hero p{max-width:34em;color:var(--mute);margin:0 0 20px}
+-.legend{display:flex;gap:22px;font-size:14px;margin-bottom:36px}.lg{display:inline-block;width:11px;height:11px;margin-right:8px;vertical-align:-1px}
+-.lg.all{border:2px solid var(--ink);border-radius:50%}.lg.kr{background:var(--kr);transform:rotate(45deg) scale(.85)}
+-.row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) 84px;gap:16px 24px;align-items:center;padding:28px 0 32px;border-top:2px solid var(--ink)}.row .cover{grid-column:1/-1;aspect-ratio:16/9;max-height:560px}
+-.row:last-child{border-bottom:2px solid var(--ink)}
+-.cover{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:2px}
+-.info h2{font:700 19px/1.3 var(--sans);margin:0}.info p{margin:2px 0 8px;color:var(--mute);font-size:14px}
+-.badge{display:inline-block;font-size:13px;font-weight:700;padding:1px 9px;border:1.5px solid currentColor;border-radius:99px}
+-.badge.yes{color:var(--kr)}.badge.partial{color:var(--mute)}.badge.unknown{color:#8b94aa}
+-.meter{width:100%;height:auto;display:block;overflow:visible}.axis{stroke:var(--line);stroke-width:.5}
+-.link{stroke:var(--kr);stroke-width:1.2;opacity:.45}.all{fill:var(--fog);stroke:var(--ink);stroke-width:1.2}.kr{fill:var(--kr)}
+-.nums{margin:6px 0 0;font-size:13px;color:var(--mute)}
+-.gap{font:400 40px/1 var(--display),sans-serif;text-align:right}.gap.up{color:var(--kr)}.gap.down{color:var(--mute)}
+-.row:hover .info h2{text-decoration:underline;text-underline-offset:4px}
+-.detail .back{font-size:14px;color:var(--mute);display:inline-block;margin-bottom:18px}
+-.detail .cover{aspect-ratio:16/9;max-height:640px;margin-bottom:10px}.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:22px}.gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:2px;display:block}
+-.detail h1{font:400 clamp(32px,6vw,56px)/1.1 var(--display);margin:0}.sub{color:var(--mute);margin:6px 0 12px}
+-.sum{max-width:36em;margin:16px 0 0}
+-.detail section{margin-top:44px;padding-top:18px;border-top:2px solid var(--ink)}
+-.detail h2{font:700 20px/1.3 var(--sans);margin:0 0 14px}
+-.duo{display:flex;gap:18px;align-items:center;margin-bottom:10px}.duo .gap{font-size:56px}.duo p{margin:0}
+-.nations{list-style:none;margin:0;padding:0}
+-.nations li{display:grid;grid-template-columns:84px 1fr 72px 40px;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+-.bar i{display:block;height:10px;background:var(--ink);opacity:.35}
+-.nations .me{font-weight:700}.nations .me .bar i{background:var(--kr);opacity:1}
+-.ct,.av{text-align:right;color:var(--mute)}.av{color:var(--ink);font-weight:700}
+-.price{width:100%;height:auto}.price polyline{fill:none;stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}.price circle{fill:var(--kr)}
+-.pnote{font-size:14px;color:var(--mute);margin:8px 0 0}
+-.cta{display:inline-block;margin-top:44px;background:var(--kr);color:#fff;font-weight:700;padding:16px 28px;border-radius:2px}
+-.cta:hover{background:var(--ink)}
+-.foot{max-width:980px;margin:0 auto;padding:28px 20px 56px;font-size:13px;color:var(--mute)}
+-@media(max-width:720px){.row{grid-template-columns:1fr}.row .gap{text-align:left}}
+-.boardwrap{overflow-x:auto}.board{width:100%;min-width:560px;display:block}
+-.board .grid{stroke:var(--line);stroke-width:1}.board .tick{font:400 12px var(--sans);fill:var(--mute)}
+-.board .pname{font:700 15px var(--sans);fill:var(--ink)}.board .pcnt{font:400 12px var(--sans);fill:var(--mute)}
+-.board .val{font:700 14px var(--sans);fill:var(--ink)}.board .val.k{fill:var(--kr)}
+-.board .blink{stroke:var(--kr);stroke-width:2;opacity:.45}.board .dot{fill:var(--fog);stroke:var(--ink);stroke-width:2}.board .dia{fill:var(--kr)}
+-.boardwrap .legend{margin:10px 0 0}.basis{display:block;font:400 11px var(--sans);color:var(--mute);text-align:right}.gap.none{color:var(--line)}
+-.bar2{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin:8px 0 14px}
+-.tabs{display:flex;flex-wrap:wrap;gap:8px}.tabs a{padding:6px 14px;border:2px solid var(--ink);border-radius:99px;font-weight:700;font-size:14px}.tabs a.on{background:var(--ink);color:var(--fog)}
+-.search{display:flex;gap:8px}.search input{font:inherit;padding:6px 12px;border:2px solid var(--ink);background:transparent;border-radius:2px;min-width:200px}
+-.search button{font:700 14px var(--sans);padding:6px 14px;border:2px solid var(--ink);background:var(--ink);color:var(--fog);border-radius:2px;cursor:pointer}
+-.tier{font:700 12px var(--sans);padding:1px 8px;border-radius:99px;margin-left:8px;vertical-align:2px}.tier.good{background:var(--kr);color:#fff}.tier.bad{background:var(--ink);color:var(--fog)}
+-.pager{display:flex;gap:16px;justify-content:center;margin:28px 0 0;font-weight:700}.notice{color:var(--mute);font-size:14px;margin:0 0 14px}
+-.board .prank{font:700 11px var(--sans);fill:var(--kr)}.rankline{font-weight:700;color:var(--kr);margin:12px 0 0}
++:root{--bg:#070b17;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.09);--line:rgba(255,255,255,.12);--ink:#f3f5ff;--mute:#a3aed0;--dim:#6f7aa0;
++--kr:#6c8cff;--cyan:#4fd1ff;--good:#34e0a1;--warn:#ffb84d;--bad:#ff6b81;--grad:linear-gradient(120deg,#6c8cff,#a78bfa 50%,#ff7ac6);--r:24px;
++--font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
++*{box-sizing:border-box}html{scroll-behavior:smooth;background:var(--bg);color-scheme:dark}
++body{margin:0;color:var(--ink);font:400 16px/1.65 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden;
++background:radial-gradient(1100px 600px at 85% -10%,rgba(108,140,255,.22),transparent 60%),radial-gradient(900px 520px at -10% 8%,rgba(167,139,250,.16),transparent 60%),var(--bg)}
++a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer}img{max-width:100%}
++:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:8px}
++.aurora{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
++.aurora i{position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(90px);opacity:.26;animation:drift 22s ease-in-out infinite alternate}
++.aurora i:nth-child(1){background:#4d6bff;top:-18vmax;right:-10vmax}.aurora i:nth-child(2){background:#9b6bff;bottom:-22vmax;left:-14vmax;animation-delay:-8s}
++.aurora i:nth-child(3){background:#ff6bb5;top:30%;left:40%;width:30vmax;height:30vmax;opacity:.1;animation-delay:-14s}
++@keyframes drift{to{transform:translate3d(5vmax,4vmax,0) scale(1.12)}}@keyframes fade{from{opacity:0}}
++.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
++.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(18px) saturate(1.4);background:rgba(7,11,23,.62);border-bottom:1px solid var(--line)}
++.nav-in{max-width:1180px;margin:0 auto;height:64px;padding:0 24px;display:flex;align-items:center;justify-content:space-between}
++.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.03em}
++.logo{width:22px;height:22px;border-radius:7px;background:var(--grad);box-shadow:0 0 24px rgba(108,140,255,.7)}
++.nav nav{display:flex;gap:4px}.nav nav a{padding:8px 14px;border-radius:99px;color:var(--mute);font-weight:600;font-size:14px;transition:.2s}.nav nav a:hover{color:var(--ink);background:var(--card)}
++.btn{display:inline-flex;align-items:center;gap:8px;padding:14px 24px;border-radius:99px;font-weight:700;border:1px solid var(--line);transition:transform .2s,box-shadow .2s,background .2s}
++.btn.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 10px 40px -10px rgba(108,140,255,.8)}.btn.primary:hover{transform:translateY(-2px);box-shadow:0 16px 50px -10px rgba(167,139,250,.9)}
++.btn.ghost{background:var(--card)}.btn.ghost:hover{background:var(--card2)}
++.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding-top:72px;padding-bottom:56px}
++.eyebrow{display:inline-flex;gap:8px;align-items:center;padding:6px 14px;border:1px solid var(--line);background:var(--card);border-radius:99px;font-size:13px;font-weight:600;color:var(--mute)}
++.hero h1{font-size:clamp(44px,7vw,88px);line-height:1.04;letter-spacing:-.045em;font-weight:800;margin:22px 0 20px}
++.gt{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% 100%;animation:shine 6s linear infinite}@keyframes shine{to{background-position:-200% 0}}
++.lead{font-size:clamp(16px,1.6vw,19px);color:var(--mute);max-width:34em;margin:0}.lead b{color:var(--ink)}.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
++.hero-vis{position:relative}
++.feat{display:block;position:relative;aspect-ratio:4/5;max-height:560px;width:100%;border-radius:32px;overflow:hidden;border:1px solid var(--line);background:#111a38;box-shadow:0 40px 80px -30px rgba(0,0,0,.8);transform:rotate(1.5deg);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
++.feat:hover{transform:rotate(0) scale(1.01)}.feat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
++.feat-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,11,23,0) 35%,rgba(7,11,23,.92))}
++.feat-tag{position:absolute;left:20px;top:20px;padding:5px 12px;border-radius:99px;background:rgba(7,11,23,.6);backdrop-filter:blur(10px);border:1px solid var(--line);font-size:12px;font-weight:700}
++.feat-b{position:absolute;left:24px;right:24px;bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
++.feat-b h2{margin:0;font-size:26px;letter-spacing:-.03em;line-height:1.2}.feat-b p{margin:4px 0 0;color:var(--mute)}
++.feat.empty{display:grid;place-items:center;background:var(--card);color:var(--mute);text-align:center;transform:none}
++.float{position:absolute;display:flex;gap:8px;align-items:center;padding:10px 16px;border-radius:16px;background:rgba(20,28,56,.72);backdrop-filter:blur(14px);border:1px solid var(--line);font-weight:700;font-size:13px;animation:bob 5s ease-in-out infinite}
++.f1{left:-24px;top:18%}.f2{right:-18px;bottom:22%;animation-delay:-2.5s}@keyframes bob{50%{transform:translateY(-10px)}}
++.marquee{overflow:hidden;border-block:1px solid var(--line);padding:16px 0;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
++.track{display:flex;gap:56px;width:max-content;animation:scroll 40s linear infinite}.track span{color:var(--dim);font-weight:700;font-size:18px;letter-spacing:-.02em;white-space:nowrap}@keyframes scroll{to{transform:translateX(-50%)}}
++.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:48px 0 0}
++.stat{padding:22px 24px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}.stat b{display:block;font-size:clamp(28px,4vw,42px);letter-spacing:-.04em;font-weight:800;line-height:1.2}
++.stat small{font-size:.45em;color:var(--mute);margin-left:4px;font-weight:600}.stat span{color:var(--mute);font-size:14px}
++.sec{padding-top:80px}.sec-h h2{font-size:clamp(28px,4vw,42px);letter-spacing:-.04em;margin:0 0 8px}.sec-h p{color:var(--mute);margin:0 0 28px}
++.toolbar{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center}
++.seg{display:flex;gap:4px;padding:5px;border-radius:99px;background:var(--card);border:1px solid var(--line);overflow-x:auto;max-width:100%}
++.seg button{padding:9px 16px;border-radius:99px;border:0;background:transparent;color:var(--mute);font-weight:700;font-size:14px;white-space:nowrap;transition:.2s}
++.seg button.on{background:var(--ink);color:#0b1020}.seg button:disabled{opacity:.4;cursor:not-allowed}.seg em{font-style:normal;margin-left:6px;opacity:.7}
++.tools{display:flex;gap:10px;flex-wrap:wrap}
++.search{display:flex;gap:8px;align-items:center;padding:0 16px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mute)}
++.search input{background:transparent;border:0;outline:0;color:var(--ink);font:inherit;padding:12px 0;min-width:180px}.search:focus-within{border-color:var(--kr)}
++select{padding:12px 16px;border-radius:99px;background:#101833;color:var(--ink);border:1px solid var(--line);font:inherit}
++.notice{color:var(--dim);font-size:13px;margin:14px 2px 18px}.empty{text-align:center;color:var(--mute);padding:40px}.more{display:flex;justify-content:center;margin-top:28px}
++.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
++.card{display:block;border-radius:28px;background:var(--card);border:1px solid var(--line);overflow:hidden;position:relative;animation:rise .7s both cubic-bezier(.2,.8,.2,1);transition:transform .35s,border-color .35s,box-shadow .35s}
++.card:hover{transform:translateY(-8px);border-color:rgba(167,139,250,.5);box-shadow:0 30px 60px -25px rgba(108,140,255,.55)}@keyframes rise{from{opacity:0;transform:translateY(26px)}}
++.card-img{position:relative;aspect-ratio:4/3;overflow:hidden;background:#111a38}.card-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
++.card:hover .card-img img{transform:scale(1.07)}.ph{width:100%;height:100%;background:linear-gradient(135deg,#1b2650,#3a2a6b)}
++.card-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,11,23,.4),transparent 40%,rgba(7,11,23,.65))}
++.card-top{position:absolute;left:14px;top:14px;display:flex;gap:6px;flex-wrap:wrap}
++.card-ring{position:absolute;right:14px;bottom:12px;background:rgba(7,11,23,.7);backdrop-filter:blur(8px);border-radius:50%;padding:4px}
++.card-b{padding:18px 20px 20px}.card-b h3{margin:0;font-size:20px;letter-spacing:-.03em;line-height:1.3}.en{margin:2px 0 14px;color:var(--dim);font-size:13px}
++.cmp-r{display:grid;grid-template-columns:44px 1fr 54px;gap:10px;align-items:center;font-size:13px;color:var(--mute);margin:6px 0}.cmp-r b{text-align:right;color:var(--ink);font-size:13px}
++.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:rgba(255,255,255,.5)}.bar.kr i{background:var(--grad)}
++.card-f{display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}.card-f span{display:flex;gap:6px;align-items:center}
++.up{color:var(--good);font-weight:700}.down{color:var(--warn);font-weight:700}
++.chip{display:inline-flex;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;backdrop-filter:blur(8px);border:1px solid transparent}
++.chip.good{background:rgba(52,224,161,.18);color:var(--good);border-color:rgba(52,224,161,.4)}.chip.warn{background:rgba(255,184,77,.18);color:var(--warn);border-color:rgba(255,184,77,.4)}
++.chip.info{background:rgba(255,255,255,.14);color:#e6eaff}.chip.kr{background:var(--grad);color:#fff}.chip.plain{background:var(--card);color:var(--mute);border-color:var(--line)}
++.ring{position:relative;display:grid;place-items:center;flex:0 0 auto}.ring svg{position:absolute;inset:0}.ring-bg{fill:none;stroke:rgba(255,255,255,.1)}
++.ring-fg{fill:none;stroke-linecap:round;transition:stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1)}.ring-txt{position:relative;text-align:center;line-height:1}
++.ring-txt b{display:block;font-weight:800;letter-spacing:-.04em}.ring-txt small{display:block;color:var(--mute);font-size:11px;margin-top:4px;font-weight:600}
++.soon{opacity:.7;animation:none}.shimmer{aspect-ratio:4/3;background:linear-gradient(100deg,rgba(255,255,255,.04) 30%,rgba(255,255,255,.12) 50%,rgba(255,255,255,.04) 70%);background-size:200% 100%;animation:sh 1.6s infinite}
++@keyframes sh{to{background-position:-200% 0}}.sk{height:14px;border-radius:8px;background:rgba(255,255,255,.08);margin:10px 0}.w60{width:60%}.w40{width:40%}.soon-t{color:var(--dim);font-size:13px;margin:14px 0 0}
++.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.step{padding:26px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);height:100%}
++.step-i{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--grad);color:#fff;margin-bottom:16px}.step b{font-size:17px}.step p{color:var(--mute);margin:8px 0 0;font-size:14px}
++.reveal{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}.reveal.in{opacity:1;transform:none}
++.detail{padding-bottom:130px}.back{display:inline-flex;gap:6px;align-items:center;color:var(--mute);font-weight:600;font-size:14px;margin:28px 0 16px}.back:hover{color:var(--ink)}
++.gal{position:relative;display:grid;gap:10px;grid-template-columns:2fr 1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));height:min(54vw,520px);border-radius:30px;overflow:hidden}
++.gal-i{border:0;padding:0;background:#111a38;overflow:hidden;cursor:zoom-in}.gal-i img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .7s}.gal-i:hover img{transform:scale(1.06)}
++.gal-i.i0{grid-row:1/3}.gal.n1{grid-template-columns:1fr;grid-template-rows:1fr}.gal.n2{grid-template-columns:1fr 1fr;grid-template-rows:1fr}.gal.n2 .i0{grid-row:auto}
++.gal.n3,.gal.n4{grid-template-columns:2fr 1fr}.gal.n4 .i3{display:none}.gal-empty{padding:60px;text-align:center;border-radius:30px;background:var(--card);color:var(--mute)}
++.gal-all{position:absolute;right:16px;bottom:16px;padding:10px 18px;border-radius:99px;border:1px solid var(--line);background:rgba(7,11,23,.72);backdrop-filter:blur(12px);font-weight:700;font-size:13px}
++.lb{position:fixed;inset:0;z-index:100;background:rgba(4,7,16,.94);backdrop-filter:blur(8px);display:grid;place-items:center;animation:fade .25s}
++.lb-img{max-width:min(92vw,1200px);max-height:74vh;border-radius:16px;object-fit:contain}.lb-x,.lb-n{position:absolute;border:1px solid var(--line);background:var(--card);border-radius:50%;width:46px;height:46px;font-size:22px;display:grid;place-items:center}
++.lb-x{top:18px;right:22px}.lb-n{top:50%;transform:translateY(-50%)}.lb-n.prev{left:18px}.lb-n.next{right:18px}.lb-c{position:absolute;top:26px;left:26px;color:var(--mute);font-weight:600}
++.lb-strip{position:absolute;bottom:16px;display:flex;gap:8px;max-width:92vw;overflow-x:auto;padding:4px}.lb-strip button{border:2px solid transparent;border-radius:10px;padding:0;width:72px;height:52px;overflow:hidden;opacity:.55;flex:0 0 auto;background:none}
++.lb-strip button.on{border-color:var(--kr);opacity:1}.lb-strip img{width:100%;height:100%;object-fit:cover}
++.d-head{display:flex;justify-content:space-between;gap:32px;align-items:center;padding:36px 0 8px;flex-wrap:wrap}.d-head h1{font-size:clamp(30px,5vw,54px);letter-spacing:-.045em;margin:14px 0 4px;line-height:1.1}
++.sub{color:var(--dim);margin:0}.chips{display:flex;gap:8px;flex-wrap:wrap}.rankline{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--cyan);margin:16px 0 0}.sum{max-width:44em;color:var(--mute);margin:14px 0 0}.rings{display:flex;gap:22px;align-items:center}
++.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;margin-top:28px}.b7{grid-column:span 7}.b5{grid-column:span 5}.b12{grid-column:span 12}
++.panel{height:100%;padding:28px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);backdrop-filter:blur(14px)}
++.panel h2{display:flex;gap:10px;align-items:center;font-size:19px;letter-spacing:-.03em;margin:0 0 18px}.panel h3{font-size:15px;margin:0 0 12px;color:var(--mute)}
++.note{color:var(--dim);font-size:13px;margin:-6px 0 14px}.mute{color:var(--dim)}.sep{height:1px;background:var(--line);margin:22px 0}
++.ins{list-style:none;margin:0;padding:0;display:grid;gap:12px}.ins li{display:flex;gap:14px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
++.ins-i{flex:0 0 36px;height:36px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.1);color:#dfe5ff}
++.ins li.good .ins-i{background:rgba(52,224,161,.16);color:var(--good)}.ins li.warn .ins-i{background:rgba(255,184,77,.16);color:var(--warn)}
++.ins b{display:block}.ins p{margin:2px 0 0;color:var(--mute);font-size:14px}
++.duo{display:flex;gap:16px;align-items:center;margin-bottom:14px}.gap{font-size:46px;font-weight:800;letter-spacing:-.05em;line-height:1}.gap.up{color:var(--good)}.gap.down{color:var(--warn)}.duo p{margin:0;color:var(--mute);font-size:14px}
++.meter{width:100%;height:auto;overflow:visible;display:block}.m-axis{stroke:rgba(255,255,255,.2);stroke-width:.5}.m-tick{font-size:3.4px;fill:var(--dim)}.m-all{fill:#0b1020;stroke:#fff;stroke-width:1.2}
++.boardwrap{overflow-x:auto}.board{width:100%;min-width:560px;display:block}.board .gl{stroke:rgba(255,255,255,.1)}.tick{font:500 12px var(--font);fill:var(--dim)}
++.pname{font:700 15px var(--font);fill:var(--ink)}.pcnt{font:400 12px var(--font);fill:var(--mute)}.prank{font:700 11px var(--font);fill:#8fa6ff}.val{font:700 14px var(--font);fill:var(--ink)}.val.k{fill:#9db0ff}
++.dot{fill:#0b1020;stroke:#fff;stroke-width:2.5}.brow{animation:fade .6s both}.legend{display:flex;gap:22px;font-size:13px;color:var(--mute);margin:12px 0 0;flex-wrap:wrap}
++.lg{display:inline-block;width:11px;height:11px;margin-right:8px}.lg.all{border:2px solid #fff;border-radius:50%}.lg.kr{background:var(--grad);transform:rotate(45deg) scale(.85);border-radius:2px}
++.donut{display:flex;gap:26px;align-items:center;flex-wrap:wrap}.donut svg{width:170px;flex:0 0 auto}.slice{animation:fade .9s both}.d-big{font:800 26px var(--font);fill:var(--ink)}.d-sub{font:500 9px var(--font);fill:var(--mute)}
++.d-leg{list-style:none;margin:0;padding:0;flex:1;min-width:180px;display:grid;gap:8px}.d-leg li{display:grid;grid-template-columns:12px 1fr auto auto;gap:10px;align-items:center;font-size:14px}.d-leg i{width:12px;height:12px;border-radius:4px}.d-leg em{font-style:normal;color:var(--dim);font-size:12px}
++.trust-h{display:flex;justify-content:space-between;align-items:baseline}.trust-h b{font-size:22px}.trust-h span{color:var(--dim);font-size:13px}
++.trust-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0 14px}.trust-bar i{height:8px;border-radius:99px;background:rgba(255,255,255,.1)}.trust-bar i.on{background:var(--grad)}.trust ul{margin:0;padding-left:18px;color:var(--mute);font-size:13px}
++.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.chk{display:grid;gap:4px;justify-items:start;padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
++.chk small{color:var(--dim)}.chk.yes{border-color:rgba(52,224,161,.4);background:rgba(52,224,161,.08)}.chk.yes svg,.chk.yes small{color:var(--good)}.chk.no svg{color:var(--bad)}.chk.unk{opacity:.55}
++.loc{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.loc-i{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}.loc-i span{grid-column:2;color:var(--mute);font-size:13px}
++.price{width:100%;height:auto}.price polyline{fill:none;stroke:#8fa6ff;stroke-width:2.5;vector-effect:non-scaling-stroke}.price circle{fill:#ff7ac6}.pnote{font-size:14px;color:var(--mute);margin:8px 0 0}
++.cta-bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;display:flex;gap:18px;align-items:center;padding:10px 10px 10px 24px;border-radius:99px;background:rgba(14,20,42,.8);backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:0 20px 60px -20px #000;width:max-content;max-width:calc(100% - 24px)}
++.cta-bar b{display:block;font-size:14px}.cta-bar span{color:var(--mute);font-size:12px}
++.foot{max-width:1180px;margin:96px auto 0;padding:32px 24px 60px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}.foot b{color:var(--mute)}.foot p{margin:0 0 6px}
++@media(max-width:960px){.hero{grid-template-columns:1fr;padding-top:40px}.f1,.f2{display:none}.feat{max-height:420px;aspect-ratio:16/11;transform:none}.stats,.steps{grid-template-columns:repeat(2,1fr)}.b7,.b5{grid-column:span 12}}
++@media(max-width:720px){.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:300px;border-radius:22px}.gal-i{flex:0 0 86%;scroll-snap-align:center;border-radius:18px}.gal.n4 .i3{display:block}.gal-all{display:none}
++.panel{padding:20px}.cta-bar>div{display:none}.cta-bar{padding:8px}.steps{grid-template-columns:1fr}}
++@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
+diff --git a/app/hotels/[slug]/page.tsx b/app/hotels/[slug]/page.tsx
+index e5f46d4..1d3c607 100644
+--- a/app/hotels/[slug]/page.tsx
++++ b/app/hotels/[slug]/page.tsx
+@@ -1,41 +1,93 @@
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+-import { getHotels, gapOf } from "@/lib/data";
+-import { Cover, Badge, Gap, GapMeter, NationBars, PlatformBoard, PriceLine } from "../../components";
++import { getHotels } from "@/lib/data";
++import { CHECKLIST, buildInsights, gapOf } from "@/lib/insights";
++import { Gallery } from "../../ui/Gallery";
++import { Donut, GapMeter, PlatformBoard, PriceLine, TrustGauge } from "../../ui/Charts";
++import { HotelCard } from "../../ui/HotelCard";
++import { Icon } from "../../ui/Icon";
++import { Reveal, Ring } from "../../ui/motion";
++
+ export const revalidate = 3600;
++export async function generateStaticParams() { return (await getHotels()).map((h) => ({ slug: h.slug })); }
+ export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+   const { slug } = await params;
+   const h = (await getHotels()).find((x) => x.slug === slug);
+-  return h ? { title: `${h.name_ko} 한국인 평점·가격 흐름`, description: h.summary_ko } : {};
++  return h ? { title: `${h.name_ko} 한국인 평점 분석`, description: h.summary_ko } : {};
+ }
++
+ export default async function HotelPage({ params }: { params: Promise<{ slug: string }> }) {
+   const { slug } = await params;
+   const all = await getHotels();
+   const h = all.find((x) => x.slug === slug);
+   if (!h) notFound();
+-  const g = gapOf(h);
++  const { insights, trust, verdict } = buildInsights(h);
++  const g = gapOf(h), am = h.facts?.amenities, stations = h.facts?.stations ?? [];
++  const imgs = h.images?.length ? h.images : h.hero_image ? [h.hero_image] : [];
++  const related = all.filter((x) => x.slug !== h.slug).slice(0, 3);
+   const share = h.count_all ? Math.round((h.count_kr / h.count_all) * 100) : 0;
+   return (
+     <main className="wrap detail">
+-      <Link href="/" className="back">목록으로</Link>
+-      <Cover h={h} />
+-      {h.images && h.images.length > 1 && <div className="gallery">{h.images.slice(1, 5).map((u) => <img key={u} src={u} alt={h.name_ko} />)}</div>}
+-      <h1>{h.name_ko}</h1>
+-      <p className="sub">{h.name_en}, {h.area}{h.stars ? `, ${h.stars}성급` : ""}</p>
+-      <Badge h={h} />
+-      {h.kr_index != null && <p className="rankline">{h.area} 숙소 {all.length}곳 중 한국인 평가 상위 {Math.max(1, 100 - h.kr_index)}%</p>}
+-      <p className="sum">{h.summary_ko}</p>
+-      {h.platforms && h.platforms.length > 0 && <section><h2>플랫폼별 평점</h2>
+-        <p className="pnote">점수 기준이 사이트마다 달라서, 한국인 비교는 같은 플랫폼의 같은 표본 안에서만 하고 "상위 N%"는 같은 플랫폼의 다른 숙소와 비교한 값이에요.</p>
+-        <PlatformBoard items={h.platforms} /></section>}
+-      {g !== null && <section><h2>두 개의 시선</h2>
+-        <div className="duo"><Gap v={g} />
+-          <p>{h.basis === "same" ? `한국인 ${h.rating_kr.toFixed(1)}점, 전체 ${h.rating_all.toFixed(1)}점(같은 표본). 한국인 후기는 표본의 ${share}%예요.`
+-            : `한국 플랫폼 평균 ${h.rating_kr.toFixed(1)}점, 전 세계 플랫폼 평균 ${h.rating_all.toFixed(1)}점이에요. 플랫폼마다 점수 체계가 달라 참고용이에요.`}</p></div>
+-        <GapMeter all={h.rating_all} kr={h.rating_kr} /></section>}
+-      {h.nations.length > 0 && <section><h2>어느 나라 투숙객이 얼마나, 몇 점 줬나</h2><NationBars nations={h.nations} /></section>}
+-      {h.prices.length > 1 && <section><h2>가격 흐름</h2><PriceLine prices={h.prices} /></section>}
+-      <a className="cta" href={h.affiliate_url} target="_blank" rel="sponsored noopener noreferrer">Expedia에서 오늘 가격 보기</a>
++      <Link href="/#explore" className="back"><Icon name="back" size={16} /> 목록으로</Link>
++      <Reveal><Gallery images={imgs} alt={h.name_ko} /></Reveal>
++
++      <Reveal>
++        <section className="d-head">
++          <div>
++            <div className="chips"><span className={`chip ${verdict.tone}`}>{verdict.label}</span><span className="chip plain">{h.area}</span>{h.stars ? <span className="chip plain">{h.stars}성급</span> : null}{h.kr_tier === "good" && <span className="chip kr">한국인 호평</span>}</div>
++            <h1>{h.name_ko}</h1>
++            <p className="sub">{h.name_en}</p>
++            {h.kr_index != null && <p className="rankline"><Icon name="trophy" size={16} /> {h.area} 숙소 {all.length}곳 중 한국인 평가 상위 {Math.max(1, 100 - h.kr_index)}%</p>}
++            <p className="sum">{h.summary_ko}</p>
++          </div>
++          <div className="rings">
++            <Ring value={h.rating_kr} size={132} stroke={11} label="한국인" tone="kr" />
++            <Ring value={h.rating_all} size={104} stroke={9} label="전체" tone="all" />
++          </div>
++        </section>
++      </Reveal>
++
++      <div className="bento">
++        <Reveal className="b7"><section className="panel"><h2><Icon name="sparkle" size={18} /> 한국인 인사이트</h2>
++          <ul className="ins">{insights.map((it, i) => <li key={i} className={it.tone}><span className="ins-i"><Icon name={it.icon} size={18} /></span><div><b>{it.title}</b><p>{it.body}</p></div></li>)}</ul>
++          {insights.length === 0 && <p className="mute">분석할 데이터를 모으는 중이에요.</p>}
++        </section></Reveal>
++
++        <Reveal className="b5" delay={80}><section className="panel"><h2><Icon name="users" size={18} /> 한국인 vs 전체</h2>
++          {g !== null ? <>
++            <div className="duo"><span className={`gap ${g >= 0 ? "up" : "down"}`}>{g > 0 ? "+" : ""}{g.toFixed(1)}</span>
++              <p>{h.basis === "same" ? `한국인 ${h.rating_kr.toFixed(1)}점, 전체 ${h.rating_all.toFixed(1)}점 (같은 표본). 한국인 후기는 표본의 ${share}%예요.` : `한국 플랫폼 평균 ${h.rating_kr.toFixed(1)}점, 전 세계 플랫폼 평균 ${h.rating_all.toFixed(1)}점이에요. 플랫폼마다 점수 기준이 달라 참고용이에요.`}</p></div>
++            <GapMeter all={h.rating_all} kr={h.rating_kr} />
++          </> : <p className="mute">한국인 평점을 수집하고 있어요.</p>}
++          <div className="sep" />
++          <h3>분석 신뢰도</h3><TrustGauge t={trust} />
++        </section></Reveal>
++
++        {h.platforms && h.platforms.length > 0 && <Reveal className="b12"><section className="panel"><h2><Icon name="layers" size={18} /> 플랫폼별 평점</h2>
++          <p className="note">점수 기준이 사이트마다 달라서, 한국인 비교는 같은 플랫폼의 같은 표본 안에서만 하고 &quot;상위 N%&quot;는 같은 플랫폼의 다른 숙소와 비교한 값이에요.</p>
++          <PlatformBoard items={h.platforms} /></section></Reveal>}
++
++        {h.nations.length > 0 && <Reveal className="b5"><section className="panel"><h2><Icon name="globe" size={18} /> 어느 나라 투숙객이 묵었나</h2><Donut nations={h.nations} /></section></Reveal>}
++
++        {am && Object.keys(am).length > 0 && <Reveal className={h.nations.length > 0 ? "b7" : "b12"}><section className="panel"><h2><Icon name="check" size={18} /> 예약 전 체크리스트</h2>
++          <div className="checks">{CHECKLIST.map((c) => { const v = am[c.key]; return <div key={c.key} className={`chk ${v === true ? "yes" : v === false ? "no" : "unk"}`}><Icon name={c.icon} size={20} /><b>{c.label}</b><small>{v === true ? "있어요" : v === false ? "없어요" : "미확인"}</small></div>; })}</div>
++          <p className="note">Expedia 숙소 페이지에 표시된 정보 기준이에요. &quot;미확인&quot;은 없다는 뜻이 아니라 페이지에서 확인하지 못했다는 뜻이에요.</p>
++        </section></Reveal>}
++
++        {(stations.length > 0 || h.facts?.checkin || h.facts?.checkout) && <Reveal className="b12"><section className="panel"><h2><Icon name="train" size={18} /> 위치와 이용 안내</h2>
++          <div className="loc">
++            {stations.map((s) => <div key={s.name} className="loc-i"><Icon name="train" size={18} /><b>{s.name}</b><span>{s.detail}</span></div>)}
++            {h.facts?.checkin && <div className="loc-i"><Icon name="clock" size={18} /><b>체크인</b><span>{h.facts.checkin}</span></div>}
++            {h.facts?.checkout && <div className="loc-i"><Icon name="clock" size={18} /><b>체크아웃</b><span>{h.facts.checkout}</span></div>}
++          </div></section></Reveal>}
++
++        {h.prices.length > 1 && <Reveal className="b12"><section className="panel"><h2><Icon name="chart" size={18} /> 가격 흐름</h2><PriceLine prices={h.prices} /></section></Reveal>}
++      </div>
++
++      {related.length > 0 && <section className="sec"><Reveal><div className="sec-h"><h2>다른 숙소도 볼까요</h2></div></Reveal><div className="grid">{related.map((r, i) => <HotelCard key={r.slug} h={r} i={i} />)}</div></section>}
++
++      <div className="cta-bar"><div><b>{h.name_ko}</b><span>예약은 Expedia에서 이어져요</span></div>
++        <a className="btn primary" href={h.affiliate_url} target="_blank" rel="sponsored noopener noreferrer">Expedia에서 오늘 가격 보기 <Icon name="arrow" size={18} /></a></div>
+     </main>
+   );
+ }
+diff --git a/app/layout.tsx b/app/layout.tsx
+index 1330310..cf31849 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -1,18 +1,34 @@
+ import type { Metadata } from "next";
+-import { Black_Han_Sans, Noto_Sans_KR } from "next/font/google";
++import Link from "next/link";
+ import "./globals.css";
+-const display = Black_Han_Sans({ weight: "400", preload: false, variable: "--display" });
+-const sans = Noto_Sans_KR({ weight: ["400", "700"], preload: false, variable: "--sans" });
++
+ export const metadata: Metadata = {
+-  title: "오사카 호텔, 한국인은 몇 점 줬나",
+-  description: "전체 평점과 한국인 평점을 나란히 비교하고, 가격 흐름까지 보여주는 오사카 호텔 가이드",
++  title: { default: "Stay-at · 한국인을 위한 숙소 분석기", template: "%s · Stay-at" },
++  description: "여러 예약 사이트의 평점과 후기를 모아, 한국인 투숙객은 어떻게 평가했는지 한눈에 보여주는 숙소 분석기",
++  openGraph: { title: "Stay-at · 한국인을 위한 숙소 분석기", description: "한국인 기준으로 다시 읽는 숙소 평점과 후기", type: "website", locale: "ko_KR" },
+ };
++
+ export default function RootLayout({ children }: { children: React.ReactNode }) {
+   return (
+-    <html lang="ko" className={`${display.variable} ${sans.variable}`}>
++    <html lang="ko">
++      <head>
++        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />
++        <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
++        <noscript><style>{".reveal{opacity:1!important;transform:none!important}"}</style></noscript>
++      </head>
+       <body>
++        <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
++        <header className="nav">
++          <div className="nav-in">
++            <Link href="/" className="brand"><span className="logo" aria-hidden="true" />Stay-at</Link>
++            <nav aria-label="주요 메뉴"><Link href="/#explore">숙소 분석</Link><Link href="/#how">분석 방법</Link></nav>
++          </div>
++        </header>
+         {children}
+-        <footer className="foot">이 사이트는 제휴 링크를 통해 예약이 이루어지면 수수료를 받습니다. 표시 가격은 참고가이며 실제 결제 금액은 예약 사이트에서 확인하세요.</footer>
++        <footer className="foot">
++          <p><b>Stay-at</b> · 한국인을 위한 숙소 분석기</p>
++          <p>이 사이트는 제휴 링크를 통해 예약이 이루어지면 수수료를 받습니다. 표시 가격과 평점은 참고용이며, 실제 결제 금액과 최신 후기는 예약 사이트에서 확인하세요.</p>
++        </footer>
+       </body>
+     </html>
+   );
+diff --git a/app/page.tsx b/app/page.tsx
+index f11feb4..2a8963a 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,60 +1,64 @@
+ import Link from "next/link";
+-import { getHotels, gapOf, type Hotel } from "@/lib/data";
+-import { Cover, Badge, Gap, GapMeter } from "./components";
++import { getHotels } from "@/lib/data";
++import { Explorer } from "./ui/Explorer";
++import { CountUp, Reveal, Ring } from "./ui/motion";
++import { Icon } from "./ui/Icon";
++
+ export const revalidate = 3600;
+-const PER = 20;
+-const TABS = [["all", "전체"], ["good", "한국인이 좋아한 숙소"], ["bad", "한국인 평가가 낮은 숙소"]] as const;
++const PLATFORMS = ["Expedia", "Booking.com", "Trip.com", "Agoda", "Tripadvisor", "Google", "여기어때", "야놀자", "Rakuten Travel", "Klook"];
++const STEPS = [
++  { icon: "link", t: "링크 하나로 시작", d: "Expedia 숙소 링크만 넣으면 사진과 기본 정보를 가져와요." },
++  { icon: "layers", t: "여러 사이트에서 모아요", d: "Booking, Agoda, Trip.com, 여기어때 등 평점과 후기를 한곳에 모아요." },
++  { icon: "users", t: "한국인 기준으로 읽어요", d: "같은 사이트 안에서 한국인과 전체를 나눠, 점수 기준 차이를 걷어내요." },
++  { icon: "sparkle", t: "예약 전 체크 포인트", d: "한국어 응대, 조식, 욕조 같은 확인 항목과 인사이트를 정리해드려요." },
++];
+ 
+-function Row({ h }: { h: Hotel }) {
+-  const g = gapOf(h);
++export default async function Home() {
++  const hotels = await getHotels();
++  const feat = [...hotels].sort((a, b) => (b.kr_index ?? -1) - (a.kr_index ?? -1) || b.rating_kr - a.rating_kr)[0];
++  const pl = new Set(hotels.flatMap((h) => (h.platforms ?? []).filter((p) => p.rating_all || p.rating_kr).map((p) => p.platform))).size;
++  const reviews = hotels.reduce((s, h) => s + (h.platforms ?? []).reduce((a, p) => a + (p.count_all ?? 0) + (p.rating_all ? 0 : p.count_kr ?? 0), 0), 0);
++  const krReviews = hotels.reduce((s, h) => s + (h.platforms ?? []).reduce((a, p) => a + (p.count_kr ?? 0), 0), 0);
++  const stats: [number, string, string][] = [[hotels.length, "분석한 숙소", "곳"], [reviews, "모은 후기", "건"], [krReviews, "한국인 후기", "건"], [pl, "연동한 플랫폼", "곳"]];
+   return (
+-    <Link href={`/hotels/${h.slug}`} className="row">
+-      <Cover h={h} />
+-      <div className="info">
+-        <h2>{h.name_ko}{h.kr_tier === "good" && <span className="tier good">한국인 호평</span>}{h.kr_tier === "bad" && <span className="tier bad">한국인 평가 낮음</span>}</h2>
+-        <p>{h.area}{h.stars ? `, ${h.stars}성급` : ""}</p><Badge h={h} />
+-      </div>
+-      <div className="mid">
+-        {g !== null ? <><GapMeter all={h.rating_all} kr={h.rating_kr} />
+-          <p className="nums">전체 {h.rating_all.toFixed(1)} ({h.count_all.toLocaleString()}건) / 한국인 {h.rating_kr.toFixed(1)} ({h.count_kr.toLocaleString()}건)</p></>
+-          : <p className="nums">한국인 평점을 수집하고 있어요</p>}
+-      </div>
+-      <div><Gap v={g} />{h.basis === "cross" && g !== null && <span className="basis">플랫폼 평균 비교</span>}</div>
+-    </Link>
+-  );
+-}
++    <main>
++      <section className="hero wrap">
++        <div className="hero-copy">
++          <span className="eyebrow"><Icon name="sparkle" size={14} /> Stay-at · 숙소 분석기</span>
++          <h1>한국인을 위한<br /><span className="gt">숙소 분석기</span></h1>
++          <p className="lead">여러 예약 사이트의 평점과 후기를 한곳에 모아, <b>한국인은 어떻게 평가했는지</b>와 예약 전에 확인할 점을 한눈에 보여드려요.</p>
++          <div className="hero-cta"><Link href="#explore" className="btn primary">숙소 분석 보기 <Icon name="arrow" size={18} /></Link><Link href="#how" className="btn ghost">어떻게 분석하나요</Link></div>
++        </div>
++        <div className="hero-vis">
++          {feat ? (
++            <Link href={`/hotels/${feat.slug}`} className="feat">
++              {feat.hero_image && <img src={feat.hero_image} alt={`${feat.name_ko} 사진`} referrerPolicy="no-referrer" />}
++              <div className="feat-shade" />
++              <span className="feat-tag">분석 예시</span>
++              <div className="feat-b">
++                <div><h2>{feat.name_ko}</h2><p>{feat.area}{feat.verdict ? ` · ${feat.verdict.label}` : ""}</p></div>
++                <Ring value={feat.rating_kr || feat.rating_all} size={84} stroke={8} label={feat.rating_kr ? "한국인" : "전체"} tone={feat.rating_kr ? "kr" : "all"} />
++              </div>
++            </Link>
++          ) : <div className="feat empty"><p>첫 숙소를 분석하면<br />여기에 나타나요</p></div>}
++          <div className="float f1"><Icon name="users" size={16} /> 한국인 vs 전체</div>
++          <div className="float f2"><Icon name="chart" size={16} /> 플랫폼별 점수</div>
++        </div>
++      </section>
+ 
+-export default async function Home({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; page?: string }> }) {
+-  const { view = "all", q = "", page = "1" } = await searchParams;
+-  const all = await getHotels();
+-  const tiered = all.some((h) => h.kr_tier);
+-  const count = (t: string) => all.filter((h) => h.kr_tier === t).length;
+-  const needle = q.trim().toLowerCase();
+-  let list = all.filter((h) => !needle || `${h.name_ko} ${h.name_en} ${h.area}`.toLowerCase().includes(needle));
+-  if (view === "good" || view === "bad") list = list.filter((h) => h.kr_tier === view);
+-  list = [...list].sort((a, b) => view === "bad" ? (a.kr_index ?? 999) - (b.kr_index ?? 999)
+-    : tiered ? (b.kr_index ?? -1) - (a.kr_index ?? -1) : (gapOf(b) ?? -99) - (gapOf(a) ?? -99));
+-  const pages = Math.max(1, Math.ceil(list.length / PER)), cur = Math.min(Math.max(1, Number(page) || 1), pages);
+-  const href = (v: string, p = 1) => `/?${new URLSearchParams({ ...(needle ? { q } : {}), view: v, page: String(p) })}`;
+-  return (
+-    <main className="wrap">
+-      <header className="hero">
+-        <h1>오사카 호텔,<br />한국인은 몇 점 줬나</h1>
+-        <p>플랫폼마다 점수 기준이 달라서, 같은 플랫폼 안에서 한국인과 전체를 나눠 보고 다른 숙소와 비교한 순위로 보여드려요.</p>
+-        <div className="legend"><span><i className="lg all" />전체 평점</span><span><i className="lg kr" />한국인 평점</span></div>
+-      </header>
+-      <div className="bar2">
+-        <nav className="tabs" aria-label="보기 방식">
+-          {TABS.map(([v, label]) => <Link key={v} href={href(v)} className={view === v ? "on" : ""}>{label}{v !== "all" && tiered ? ` ${count(v)}` : ""}</Link>)}
+-        </nav>
+-        <form action="/" method="get" className="search"><input name="q" defaultValue={q} placeholder="숙소 이름 검색" aria-label="숙소 이름 검색" /><input type="hidden" name="view" value={view} /><button type="submit">검색</button></form>
+-      </div>
+-      <p className="notice">숙소 {all.length}곳{list.length !== all.length ? `, 현재 ${list.length}곳` : ""}{!tiered ? " · 숙소가 8곳 이상 모이면 \"좋아한/낮은\" 분류가 켜져요." : ""}</p>
+-      <section aria-label="호텔 목록">{list.slice((cur - 1) * PER, cur * PER).map((h) => <Row key={h.slug} h={h} />)}</section>
+-      {list.length === 0 && <p className="notice">조건에 맞는 숙소가 없어요.</p>}
+-      {pages > 1 && <nav className="pager" aria-label="페이지">
+-        {cur > 1 && <Link href={href(view, cur - 1)}>이전</Link>}<span>{cur} / {pages}</span>{cur < pages && <Link href={href(view, cur + 1)}>다음</Link>}
+-      </nav>}
++      <div className="marquee" aria-hidden="true"><div className="track">{[...PLATFORMS, ...PLATFORMS].map((p, i) => <span key={i}>{p}</span>)}</div></div>
++
++      <Reveal className="wrap"><div className="stats">{stats.map(([v, l, u]) => <div key={l} className="stat"><b><CountUp value={v} /><small>{u}</small></b><span>{l}</span></div>)}</div></Reveal>
++
++      <section id="explore" className="wrap sec">
++        <Reveal><div className="sec-h"><h2>숙소 분석</h2><p>한국인 평가와 전체 평가를 같은 플랫폼 안에서 비교했어요.</p></div></Reveal>
++        <Explorer hotels={hotels} />
++      </section>
++
++      <section id="how" className="wrap sec">
++        <Reveal><div className="sec-h"><h2>이렇게 분석해요</h2><p>사이트마다 점수 기준이 달라서, 숫자를 그대로 섞지 않아요.</p></div></Reveal>
++        <div className="steps">{STEPS.map((s, i) => <Reveal key={s.t} delay={i * 90}><div className="step"><span className="step-i"><Icon name={s.icon} size={22} /></span><b>{s.t}</b><p>{s.d}</p></div></Reveal>)}</div>
++      </section>
+     </main>
+   );
+ }
+diff --git a/app/ui/Charts.tsx b/app/ui/Charts.tsx
+new file mode 100644
+index 0000000..44ac409
+--- /dev/null
++++ b/app/ui/Charts.tsx
+@@ -0,0 +1,103 @@
++import type { Hotel, PlatformRating } from "@/lib/data";
++import { koCountry, isKr, pname, type Trust } from "@/lib/insights";
++
++// 전체(원) vs 한국인(마름모)을 한 눈금에: 같은 표본 안에서만 비교
++export function GapMeter({ all, kr }: { all: number; kr: number }) {
++  const x = (v: number) => 4 + ((Math.min(10, Math.max(6, v)) - 6) / 4) * 92;
++  return (
++    <svg className="meter" viewBox="0 0 100 16" role="img" aria-label={`전체 ${all.toFixed(1)}점, 한국인 ${kr.toFixed(1)}점`}>
++      <defs><linearGradient id="gm" x1="0" x2="1"><stop offset="0" stopColor="#6c8cff" /><stop offset="1" stopColor="#ff7ac6" /></linearGradient></defs>
++      <line x1="4" x2="96" y1="8" y2="8" className="m-axis" />
++      {[6, 7, 8, 9, 10].map((t) => <g key={t}><line x1={x(t)} x2={x(t)} y1="6" y2="10" className="m-axis" /><text x={x(t)} y="15.5" textAnchor="middle" className="m-tick">{t}</text></g>)}
++      <line x1={x(all)} x2={x(kr)} y1="8" y2="8" stroke="url(#gm)" strokeWidth="2" strokeLinecap="round" />
++      <circle cx={x(all)} cy="8" r="2.8" className="m-all" />
++      <rect x={x(kr) - 2.5} y="5.5" width="5" height="5" rx="1" transform={`rotate(45 ${x(kr)} 8)`} fill="url(#gm)" />
++    </svg>
++  );
++}
++
++// 플랫폼별 평점 보드
++export function PlatformBoard({ items }: { items: PlatformRating[] }) {
++  const rows = items.filter((p) => p.rating_all || p.rating_kr).sort((a, b) => Number(b.rating_all ?? b.rating_kr) - Number(a.rating_all ?? a.rating_kr));
++  if (!rows.length) return null;
++  const vals = rows.flatMap((p) => [p.rating_all, p.rating_kr].filter(Boolean).map(Number));
++  const lo = Math.min(6, Math.floor(Math.min(...vals))), X0 = 190, X1 = 610, H = 58, T = 36;
++  const x = (v: number) => X0 + ((Math.min(10, Math.max(lo, v)) - lo) / (10 - lo)) * (X1 - X0);
++  const ticks = Array.from({ length: 10 - lo + 1 }, (_, i) => lo + i);
++  return (
++    <div className="boardwrap">
++      <svg className="board" viewBox={`0 0 660 ${T + rows.length * H + 6}`} role="img" aria-label="플랫폼별 평점 비교">
++        <defs><linearGradient id="bk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6c8cff" /><stop offset="1" stopColor="#ff7ac6" /></linearGradient></defs>
++        {ticks.map((t) => <g key={t}><line className="gl" x1={x(t)} x2={x(t)} y1={T - 8} y2={T + rows.length * H} /><text className="tick" x={x(t)} y={T - 14} textAnchor="middle">{t}</text></g>)}
++        {rows.map((p, i) => {
++          const y = T + i * H + H / 2, a0 = p.rating_all ? Number(p.rating_all) : null;
++          const k = p.rating_kr && (!p.rating_all || (p.count_kr ?? 0) >= 20) ? Number(p.rating_kr) : null, a = k && p.sample_all ? Number(p.sample_all) : a0;
++          const n = p.sample_n || p.count_all;
++          const cnt = a && k ? `같은 표본 ${n}건, 한국인 ${p.count_kr}건${a0 && p.sample_all ? ` (공식 ${a0.toFixed(1)})` : ""}` : a && p.count_kr ? `표본 ${n}건, 한국인 ${p.count_kr}건(부족)` : `${(p.count_all || p.count_kr || 0).toLocaleString()}건`;
++          const rank = [a0 && p.pct_all != null ? `전체 상위 ${Math.max(1, 100 - p.pct_all)}%` : null, k && p.pct_kr != null ? `한국인 상위 ${Math.max(1, 100 - p.pct_kr)}%` : null].filter(Boolean).join(", ");
++          return (
++            <g key={p.platform} className="brow" style={{ animationDelay: `${i * 70}ms` }}>
++              <text className="pname" x={0} y={y - 9}>{pname(p.platform)}</text>
++              <text className="pcnt" x={0} y={y + 8}>{cnt}</text>
++              {rank && <text className="prank" x={0} y={y + 23}>{rank}</text>}
++              {a && k && <line stroke="url(#bk)" strokeWidth="3" strokeLinecap="round" opacity=".55" x1={x(a)} x2={x(k)} y1={y} y2={y} />}
++              {a && <><circle className="dot" cx={x(a)} cy={y} r="9" /><text className="val" x={x(a) + (k && k > a ? -15 : 15)} y={y + 5} textAnchor={k && k > a ? "end" : "start"}>{a.toFixed(1)}</text></>}
++              {k && <><rect fill="url(#bk)" x={x(k) - 8} y={y - 8} width="16" height="16" rx="3" transform={`rotate(45 ${x(k)} ${y})`} /><text className="val k" x={x(k) + (a && a > k ? -15 : 15)} y={y + 5} textAnchor={a && a > k ? "end" : "start"}>{k.toFixed(1)}</text></>}
++            </g>
++          );
++        })}
++      </svg>
++      <p className="legend"><span><i className="lg all" />전체 투숙객</span><span><i className="lg kr" />한국인 (한국 플랫폼 포함)</span></p>
++    </div>
++  );
++}
++
++// 투숙객 국적 도넛
++const COLORS = ["#4fd1ff", "#a78bfa", "#ffb84d", "#ff7ac6", "#34e0a1", "#6f7aa0"];
++export function Donut({ nations }: { nations: Hotel["nations"] }) {
++  const tot = nations.reduce((s, n) => s + n.count, 0);
++  if (!tot) return null;
++  const sorted = [...nations].sort((a, b) => b.count - a.count), top = sorted.slice(0, 5), rest = sorted.slice(5);
++  const items = [...top.map((n) => ({ name: koCountry(n.country), count: n.count, avg: n.avg, kr: isKr(n.country) })), ...(rest.length ? [{ name: "기타", count: rest.reduce((s, n) => s + n.count, 0), avg: 0, kr: false }] : [])];
++  const R = 54, C = 2 * Math.PI * R, krShare = Math.round((nations.filter((n) => isKr(n.country)).reduce((s, n) => s + n.count, 0) / tot) * 100);
++  let acc = 0, ci = 0;
++  return (
++    <div className="donut">
++      <svg viewBox="0 0 140 140" role="img" aria-label="투숙객 국적 분포">
++        <circle cx="70" cy="70" r={R} fill="none" stroke="rgba(255,255,255,.07)" strokeWidth="16" />
++        {items.map((it, i) => {
++          const len = (it.count / tot) * C, color = it.kr ? "url(#bk2)" : COLORS[ci++ % COLORS.length], off = -acc; acc += len;
++          return <circle key={it.name} className="slice" cx="70" cy="70" r={R} fill="none" stroke={color} strokeWidth="16" strokeDasharray={`${Math.max(0, len - 2)} ${C}`} strokeDashoffset={off} transform="rotate(-90 70 70)" style={{ animationDelay: `${i * 90}ms` }} />;
++        })}
++        <defs><linearGradient id="bk2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6c8cff" /><stop offset="1" stopColor="#ff7ac6" /></linearGradient></defs>
++        <text x="70" y="68" textAnchor="middle" className="d-big">{krShare}%</text><text x="70" y="84" textAnchor="middle" className="d-sub">한국인</text>
++      </svg>
++      <ul className="d-leg">
++        {(() => { let c2 = 0; return items.map((it) => <li key={it.name}><i style={{ background: it.kr ? "linear-gradient(135deg,#6c8cff,#ff7ac6)" : COLORS[c2++ % COLORS.length] }} /><span>{it.name}</span><b>{Math.round((it.count / tot) * 100)}%</b>{it.avg > 0 && <em>{it.avg.toFixed(1)}점</em>}</li>); })()}
++      </ul>
++    </div>
++  );
++}
++
++export function TrustGauge({ t }: { t: Trust }) {
++  const on = Math.round(t.score / 20);
++  return (
++    <div className="trust">
++      <div className="trust-h"><b>{t.level}</b><span>{t.score}/100</span></div>
++      <div className="trust-bar" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i < on ? "on" : ""} style={{ transitionDelay: `${i * 90}ms` }} />)}</div>
++      <ul>{t.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
++    </div>
++  );
++}
++
++export function PriceLine({ prices }: { prices: Hotel["prices"] }) {
++  const v = prices.map((p) => p.krw), lo = Math.min(...v), hi = Math.max(...v);
++  const pts = v.map((y, i) => `${(i / (v.length - 1)) * 300},${70 - ((y - lo) / (hi - lo || 1)) * 60}`).join(" ");
++  const med = [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)], cur = v[v.length - 1], pct = Math.round(((cur - med) / med) * 100);
++  return (
++    <div>
++      <svg viewBox="0 0 300 80" className="price"><polyline points={pts} /><circle cx="300" cy={70 - ((cur - lo) / (hi - lo || 1)) * 60} r="4" /></svg>
++      <p className="pnote">최근 30일 중앙값 {med.toLocaleString()}원, 지금 {cur.toLocaleString()}원 ({pct <= 0 ? `${-pct}% 저렴` : `${pct}% 비쌈`}, 세금·서비스료 포함 1박)</p>
++    </div>
++  );
++}
+diff --git a/app/ui/Explorer.tsx b/app/ui/Explorer.tsx
+new file mode 100644
+index 0000000..a4a90f5
+--- /dev/null
++++ b/app/ui/Explorer.tsx
+@@ -0,0 +1,57 @@
++"use client";
++import { useMemo, useState } from "react";
++import type { Hotel } from "@/lib/data";
++import { gapOf } from "@/lib/insights";
++import { HotelCard } from "./HotelCard";
++import { Icon } from "./Icon";
++
++type View = "all" | "good" | "bad";
++type Sort = "kr" | "gap" | "reviews" | "name";
++const TABS: [View, string][] = [["all", "전체"], ["good", "한국인이 좋아한 숙소"], ["bad", "한국인 평가가 낮은 숙소"]];
++const total = (h: Hotel) => (h.platforms ?? []).reduce((s, p) => s + (p.count_all ?? 0) + (p.count_kr ?? 0), 0);
++
++export function Explorer({ hotels }: { hotels: Hotel[] }) {
++  const [view, setView] = useState<View>("all");
++  const [q, setQ] = useState("");
++  const [sort, setSort] = useState<Sort>("kr");
++  const [shown, setShown] = useState(12);
++  const tiered = hotels.some((h) => h.kr_tier);
++  const n = (t: string) => hotels.filter((h) => h.kr_tier === t).length;
++  const list = useMemo(() => {
++    const k = q.trim().toLowerCase();
++    let l = hotels.filter((h) => (!k || `${h.name_ko} ${h.name_en} ${h.area}`.toLowerCase().includes(k)) && (view === "all" || h.kr_tier === view));
++    const score = (h: Hotel) => (h.kr_index ?? -1) * 100 + (h.rating_kr || 0);
++    l = [...l].sort((a, b) => sort === "name" ? a.name_ko.localeCompare(b.name_ko, "ko") : sort === "gap" ? (gapOf(b) ?? -9) - (gapOf(a) ?? -9)
++      : sort === "reviews" ? total(b) - total(a) : view === "bad" ? score(a) - score(b) : score(b) - score(a));
++    return l;
++  }, [hotels, q, view, sort]);
++  const soon = hotels.length < 6 ? 3 - Math.min(hotels.length, 2) : 0;
++  return (
++    <div>
++      <div className="toolbar">
++        <div className="seg" role="tablist" aria-label="보기 방식">
++          {TABS.map(([v, label]) => (
++            <button key={v} role="tab" aria-selected={view === v} className={view === v ? "on" : ""} disabled={v !== "all" && !tiered} onClick={() => { setView(v); setShown(12); }}>
++              {label}{v !== "all" && tiered ? <em>{n(v)}</em> : null}
++            </button>
++          ))}
++        </div>
++        <div className="tools">
++          <label className="search"><Icon name="search" size={18} /><input value={q} onChange={(e) => { setQ(e.target.value); setShown(12); }} placeholder="숙소 이름으로 검색" aria-label="숙소 이름 검색" /></label>
++          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="정렬">
++            <option value="kr">한국인 평가 높은 순</option><option value="gap">한국인이 더 후한 순</option><option value="reviews">후기 많은 순</option><option value="name">이름 순</option>
++          </select>
++        </div>
++      </div>
++      <p className="notice">숙소 {hotels.length}곳{list.length !== hotels.length ? ` 중 ${list.length}곳` : ""}{!tiered ? " · 8곳 이상 모이면 \"한국인이 좋아한/평가가 낮은\" 분류가 켜져요" : ""}</p>
++      <div className="grid">
++        {list.slice(0, shown).map((h, i) => <HotelCard key={h.slug} h={h} i={i} />)}
++        {view === "all" && !q && Array.from({ length: soon }).map((_, i) => (
++          <div key={i} className="card soon" aria-hidden="true"><div className="card-img shimmer" /><div className="card-b"><div className="sk w60" /><div className="sk w40" /><p className="soon-t">다음 숙소를 분석하고 있어요</p></div></div>
++        ))}
++      </div>
++      {list.length === 0 && <p className="empty">조건에 맞는 숙소가 없어요. 다른 검색어를 써보세요.</p>}
++      {shown < list.length && <div className="more"><button className="btn ghost" onClick={() => setShown((s) => s + 12)}>숙소 더 보기 ({list.length - shown}곳)</button></div>}
++    </div>
++  );
++}
+diff --git a/app/ui/Gallery.tsx b/app/ui/Gallery.tsx
+new file mode 100644
+index 0000000..7dc762b
+--- /dev/null
++++ b/app/ui/Gallery.tsx
+@@ -0,0 +1,44 @@
++"use client";
++import { useEffect, useState } from "react";
++
++export function Gallery({ images, alt }: { images: string[]; alt: string }) {
++  const [open, setOpen] = useState<number | null>(null);
++  useEffect(() => {
++    if (open === null) return;
++    const n = images.length;
++    const onKey = (e: KeyboardEvent) => {
++      if (e.key === "Escape") setOpen(null);
++      if (e.key === "ArrowRight") setOpen((i) => (i === null ? i : (i + 1) % n));
++      if (e.key === "ArrowLeft") setOpen((i) => (i === null ? i : (i - 1 + n) % n));
++    };
++    document.body.style.overflow = "hidden";
++    window.addEventListener("keydown", onKey);
++    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
++  }, [open, images.length]);
++  if (!images.length) return <div className="gal-empty">사진을 준비하고 있어요</div>;
++  const n = images.length;
++  return (
++    <>
++      <div className={`gal n${Math.min(n, 5)}`}>
++        {images.slice(0, 5).map((u, i) => (
++          <button key={u} className={`gal-i i${i}`} onClick={() => setOpen(i)} aria-label={`사진 ${i + 1} 크게 보기`}>
++            <img src={u} alt={`${alt} 사진 ${i + 1}`} referrerPolicy="no-referrer" loading={i === 0 ? "eager" : "lazy"} decoding="async" />
++          </button>
++        ))}
++        <button className="gal-all" onClick={() => setOpen(0)}>사진 {n}장 모두 보기</button>
++      </div>
++      {open !== null && (
++        <div className="lb" role="dialog" aria-modal="true" aria-label="사진 크게 보기" onClick={() => setOpen(null)}>
++          <button className="lb-x" onClick={() => setOpen(null)} aria-label="닫기">✕</button>
++          <button className="lb-n prev" onClick={(e) => { e.stopPropagation(); setOpen((open - 1 + n) % n); }} aria-label="이전 사진">‹</button>
++          <img className="lb-img" src={images[open]} alt={`${alt} 사진 ${open + 1}`} referrerPolicy="no-referrer" onClick={(e) => e.stopPropagation()} />
++          <button className="lb-n next" onClick={(e) => { e.stopPropagation(); setOpen((open + 1) % n); }} aria-label="다음 사진">›</button>
++          <div className="lb-strip" onClick={(e) => e.stopPropagation()}>
++            {images.map((u, i) => <button key={u} className={i === open ? "on" : ""} onClick={() => setOpen(i)} aria-label={`사진 ${i + 1}`}><img src={u} alt="" referrerPolicy="no-referrer" loading="lazy" /></button>)}
++          </div>
++          <div className="lb-c">{open + 1} / {n}</div>
++        </div>
++      )}
++    </>
++  );
++}
+diff --git a/app/ui/HotelCard.tsx b/app/ui/HotelCard.tsx
+new file mode 100644
+index 0000000..2e8664c
+--- /dev/null
++++ b/app/ui/HotelCard.tsx
+@@ -0,0 +1,35 @@
++import Link from "next/link";
++import type { Hotel } from "@/lib/data";
++import { gapOf } from "@/lib/insights";
++import { Ring } from "./motion";
++import { Icon } from "./Icon";
++
++export function HotelCard({ h, i = 0 }: { h: Hotel; i?: number }) {
++  const g = gapOf(h), np = (h.platforms ?? []).filter((p) => p.rating_all || p.rating_kr).length;
++  return (
++    <Link href={`/hotels/${h.slug}`} className="card" style={{ animationDelay: `${Math.min(i, 10) * 70}ms` }}>
++      <div className="card-img">
++        {h.hero_image ? <img src={h.hero_image} alt={`${h.name_ko} 대표 사진`} referrerPolicy="no-referrer" loading={i < 3 ? "eager" : "lazy"} decoding="async" /> : <div className="ph" />}
++        <div className="card-shade" />
++        <div className="card-top">
++          {h.verdict && <span className={`chip ${h.verdict.tone}`}>{h.verdict.label}</span>}
++          {h.kr_tier === "good" && <span className="chip kr">한국인 호평</span>}
++          {h.kr_tier === "bad" && <span className="chip warn">평가 낮음</span>}
++        </div>
++        <div className="card-ring"><Ring value={h.rating_kr || h.rating_all} size={66} stroke={6} tone={h.rating_kr ? "kr" : "all"} /></div>
++      </div>
++      <div className="card-b">
++        <h3>{h.name_ko}</h3>
++        <p className="en">{h.name_en} · {h.area}{h.stars ? ` · ${h.stars}성급` : ""}</p>
++        <div className="cmp">
++          <div className="cmp-r"><span>한국인</span><div className="bar kr"><i style={{ width: `${Math.min(100, h.rating_kr * 10)}%` }} /></div><b>{h.rating_kr ? h.rating_kr.toFixed(1) : "수집 중"}</b></div>
++          <div className="cmp-r"><span>전체</span><div className="bar"><i style={{ width: `${Math.min(100, h.rating_all * 10)}%` }} /></div><b>{h.rating_all ? h.rating_all.toFixed(1) : "-"}</b></div>
++        </div>
++        <div className="card-f">
++          <span><Icon name="layers" size={14} /> 플랫폼 {np}곳 분석</span>
++          {g !== null && <span className={g >= 0 ? "up" : "down"}>{g > 0 ? "+" : ""}{g.toFixed(1)}</span>}
++        </div>
++      </div>
++    </Link>
++  );
++}
+diff --git a/app/ui/Icon.tsx b/app/ui/Icon.tsx
+new file mode 100644
+index 0000000..236c996
+--- /dev/null
++++ b/app/ui/Icon.tsx
+@@ -0,0 +1,25 @@
++const P: Record<string, string> = {
++  check: "M20 6 9 17l-5-5", alert: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3ZM12 9v4M12 17h.01",
++  info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-4M12 8h.01", search: "m21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z",
++  arrow: "M5 12h14M12 5l7 7-7 7", back: "M19 12H5M12 19l-7-7 7-7", sparkle: "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3ZM19 3v4M21 5h-4",
++  users: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
++  globe: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z",
++  flag: "M4 22V4M4 4h13l-2 4 2 4H4", trophy: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3",
++  chart: "M3 3v18h18M7 14l4-4 3 3 5-6", language: "M5 8h7M8.5 5v3M6 8c0 3 3 6 6 6M11 8c0 3-3 6-6 6M13 21l4-10 4 10M14.5 18h5",
++  coffee: "M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8ZM6 1v3M10 1v3M14 1v3",
++  bath: "M4 12V5a2 2 0 0 1 3.5-1.3M2 12h20v3a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4v-3ZM7 19l-1 2M17 19l1 2",
++  washer: "M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6ZM3 8h18M12 20a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z",
++  ban: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM4.9 4.9l14.2 14.2", clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 6v6l4 2",
++  luggage: "M6 7h12v13H6zM9 7V4h6v3M9 11v5M15 11v5", wifi: "M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01",
++  snow: "M2 12h20M12 2v20M20 16l-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4", elevator: "M5 3h14v18H5zM9 10l3-3 3 3M9 14l3 3 3-3",
++  fridge: "M5 2h14v20H5zM5 10h14M9 6v1M9 14v3", train: "M4 11V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v4M4 11h16v5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-5ZM8 19l-2 3M16 19l2 3M8.5 15h.01M15.5 15h.01",
++  link: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
++  layers: "m12 2 10 5-10 5L2 7l10-5ZM2 12l10 5 10-5M2 17l10 5 10-5", eye: "M2 12s4-8 10-8 10 8 10 8-4 8-10 8S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
++};
++export function Icon({ name, size = 20, className = "" }: { name: string; size?: number; className?: string }) {
++  return (
++    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
++      <path d={P[name] ?? P.info} />
++    </svg>
++  );
++}
+diff --git a/app/ui/motion.tsx b/app/ui/motion.tsx
+new file mode 100644
+index 0000000..960c76d
+--- /dev/null
++++ b/app/ui/motion.tsx
+@@ -0,0 +1,66 @@
++"use client";
++import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
++
++const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
++
++// 화면에 들어오면 부드럽게 나타난다
++export function Reveal({ children, delay = 0, className = "" }: { children: ReactNode; delay?: number; className?: string }) {
++  const ref = useRef<HTMLDivElement>(null);
++  const [on, setOn] = useState(false);
++  useEffect(() => {
++    const el = ref.current;
++    if (!el) return;
++    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOn(true); io.disconnect(); } }, { threshold: 0.12 });
++    io.observe(el);
++    return () => io.disconnect();
++  }, []);
++  return <div ref={ref} className={`reveal ${on ? "in" : ""} ${className}`} style={{ transitionDelay: `${delay}ms` } as CSSProperties}>{children}</div>;
++}
++
++// 숫자가 올라가는 애니메이션
++export function CountUp({ value, decimals = 0, duration = 1100, suffix = "" }: { value: number; decimals?: number; duration?: number; suffix?: string }) {
++  const ref = useRef<HTMLSpanElement>(null);
++  const [v, setV] = useState(value);
++  useEffect(() => {
++    const el = ref.current;
++    if (!el || reduced()) return;
++    setV(0);
++    let raf = 0;
++    const io = new IntersectionObserver(([e]) => {
++      if (!e.isIntersecting) return;
++      io.disconnect();
++      const t0 = performance.now();
++      const tick = (t: number) => { const p = Math.min(1, (t - t0) / duration); setV(value * (1 - Math.pow(1 - p, 3))); if (p < 1) raf = requestAnimationFrame(tick); };
++      raf = requestAnimationFrame(tick);
++    });
++    io.observe(el);
++    return () => { io.disconnect(); cancelAnimationFrame(raf); };
++  }, [value, duration]);
++  return <span ref={ref}>{v.toLocaleString("ko-KR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}{suffix}</span>;
++}
++
++// 원형 점수 게이지 (보이면 채워진다)
++export function Ring({ value, max = 10, size = 120, stroke = 10, label, tone = "kr" }: { value: number; max?: number; size?: number; stroke?: number; label?: string; tone?: "kr" | "all" }) {
++  const ref = useRef<HTMLDivElement>(null);
++  const [on, setOn] = useState(false);
++  const gid = "g" + useId().replace(/:/g, "");
++  useEffect(() => {
++    const el = ref.current;
++    if (!el) return;
++    if (reduced()) { setOn(true); return; }
++    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOn(true); io.disconnect(); } }, { threshold: 0.3 });
++    io.observe(el);
++    return () => io.disconnect();
++  }, []);
++  const r = (size - stroke) / 2, c = 2 * Math.PI * r, pct = Math.max(0, Math.min(1, value / max));
++  return (
++    <div ref={ref} className={`ring ${tone}`} style={{ width: size, height: size }}>
++      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
++        <defs><linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">{tone === "kr" ? <><stop offset="0" stopColor="#6c8cff" /><stop offset="1" stopColor="#ff7ac6" /></> : <><stop offset="0" stopColor="#e9edff" /><stop offset="1" stopColor="#8d99c4" /></>}</linearGradient></defs>
++        <circle className="ring-bg" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} />
++        <circle className="ring-fg" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} stroke={`url(#${gid})`} strokeDasharray={c} strokeDashoffset={on ? c * (1 - pct) : c} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
++      </svg>
++      <div className="ring-txt"><b style={{ fontSize: size * 0.27 }}>{value > 0 ? <CountUp value={value} decimals={1} /> : "-"}</b>{label && <small>{label}</small>}</div>
++    </div>
++  );
++}
+diff --git a/data/hotels/osaka-hotels-miyako-city-osaka-hommachi.json b/data/hotels/osaka-hotels-miyako-city-osaka-hommachi.json
+new file mode 100644
+index 0000000..19278cd
+--- /dev/null
++++ b/data/hotels/osaka-hotels-miyako-city-osaka-hommachi.json
+@@ -0,0 +1,114 @@
++{
++ "slug": "osaka-hotels-miyako-city-osaka-hommachi",
++ "name_en": "Miyako City Osaka Hommachi",
++ "name_ko": "미야코 시티 오사카 혼마치",
++ "area": "오사카",
++ "affiliate_url": "https://expedia.com/affiliates/osaka-hotels-miyako-city-osaka-hommachi.pV0A6gZ",
++ "images": [
++  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/46b99033.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/49e3ccde.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/54bf73e3.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/2333f5b2.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/aed3211c.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/0f14af50.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/8d841af9.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/b8d29445.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/90614082.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/43000000/42620000/42618100/42618035/c720785e.jpg?impolicy=resizecrop&rw=1280&ra=fit"
++ ],
++ "summary_ko": "8개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Agoda 9.0점부터 Expedia 9.6점까지예요. 여기어때 투숙객 평점은 8.9점(7,539건)이에요. 야놀자 투숙객 평점은 9.4점(73건)이에요.",
++ "stars": null,
++ "facts": null,
++ "platforms": [
++  {
++   "platform": "expedia",
++   "url": null,
++   "rating_all": 9.6,
++   "count_all": 1352,
++   "rating_kr": null,
++   "count_kr": 0,
++   "sample_all": null,
++   "sample_n": null,
++   "kr_basis": null
++  },
++  {
++   "platform": "yeogi",
++   "url": null,
++   "rating_all": null,
++   "count_all": 0,
++   "rating_kr": 8.9,
++   "count_kr": 7539,
++   "sample_all": null,
++   "sample_n": null,
++   "kr_basis": null
++  },
++  {
++   "platform": "booking",
++   "url": null,
++   "rating_all": 9.1,
++   "count_all": 5600,
++   "rating_kr": null,
++   "count_kr": 1,
++   "sample_all": null,
++   "sample_n": 300,
++   "kr_basis": "country"
++  },
++  {
++   "platform": "trip",
++   "url": null,
++   "rating_all": 9.5,
++   "count_all": 537,
++   "rating_kr": null,
++   "count_kr": 0,
++   "sample_all": null,
++   "sample_n": null,
++   "kr_basis": null
++  },
++  {
++   "platform": "yanolja",
++   "url": null,
++   "rating_all": null,
++   "count_all": 0,
++   "rating_kr": 9.4,
++   "count_kr": 73,
++   "sample_all": null,
++   "sample_n": null,
++   "kr_basis": null
++  },
++  {
++   "platform": "agoda",
++   "url": null,
++   "rating_all": 9.0,
++   "count_all": 4641,
++   "rating_kr": null,
++   "count_kr": 0,
++   "sample_all": null,
++   "sample_n": null,
++   "kr_basis": null
++  },
++  {
++   "platform": "tripadvisor",
++   "url": null,
++   "rating_all": 9.0,
++   "count_all": 58,
++   "rating_kr": null,
++   "count_kr": 0,
++   "sample_all": null,
++   "sample_n": null,
++   "kr_basis": null
++  },
++  {
++   "platform": "google",
++   "url": null,
++   "rating_all": 9.2,
++   "count_all": 1334,
++   "rating_kr": null,
++   "count_kr": 0,
++   "sample_all": null,
++   "sample_n": null,
++   "kr_basis": null
++  }
++ ],
++ "nations": [],
++ "updated_at": "2026-11-28"
++}
+\ No newline at end of file
+diff --git a/lib/data.ts b/lib/data.ts
+index a7cc8a4..ac6a900 100644
+--- a/lib/data.ts
++++ b/lib/data.ts
+@@ -1,38 +1,24 @@
+ import { createClient } from "@supabase/supabase-js";
++import { cache } from "react";
+ import fs from "node:fs";
+ import path from "node:path";
++import { buildInsights, gapOf } from "./insights";
++
++export { gapOf };
+ export type PlatformRating = { platform: string; rating_all: number | null; count_all: number | null; rating_kr: number | null; count_kr: number | null;
+   sample_all?: number | null; sample_n?: number | null; kr_basis?: string | null; pct_all?: number | null; pct_kr?: number | null };
++export type Facts = { amenities?: Record<string, boolean>; stations?: { name: string; detail: string }[]; checkin?: string | null; checkout?: string | null; stars?: number | null };
+ export type Hotel = {
+-  slug: string; name_ko: string; name_en: string; area: string; stars: number;
+-  hero_image: string | null; images?: string[]; platforms?: PlatformRating[]; basis?: "same" | "cross"; kr_index?: number | null; kr_tier?: "good" | "bad" | "mid" | null; affiliate_url: string;
++  slug: string; name_ko: string; name_en: string; area: string; stars: number | null;
++  hero_image: string | null; images?: string[]; affiliate_url: string;
+   korean_service: "yes" | "partial" | "unknown"; summary_ko: string;
+   rating_all: number; count_all: number; rating_kr: number; count_kr: number;
+   nations: { country: string; count: number; avg: number }[];
+   prices: { d: string; krw: number }[];
++  platforms?: PlatformRating[]; basis?: "same" | "cross"; kr_index?: number | null; kr_tier?: "good" | "bad" | "mid" | null;
++  facts?: Facts | null; updated_at?: string | null; verdict?: { tone: "good" | "warn" | "info"; label: string };
+ };
+-const mk = (base: number, amp: number) =>
+-  Array.from({ length: 30 }, (_, i) => ({ d: `D-${29 - i}`, krw: Math.round(base + Math.sin(i / 3) * amp + (i % 7 === 5 ? amp : 0)) }));
+-// 샘플 데이터(가상). Supabase 연결 전 화면 확인용
+-export const SAMPLE: Hotel[] = [
+-  { slug: "sample-namba-river", name_ko: "난바 리버 호텔 (샘플)", name_en: "Namba River Hotel", area: "난바", stars: 4, hero_image: null,
+-    affiliate_url: "https://www.expedia.com/", korean_service: "yes", summary_ko: "역에서 도보 3분, 방음 후기가 좋아요. 욕실이 좁다는 의견이 있어요.",
+-    rating_all: 8.3, count_all: 2140, rating_kr: 8.9, count_kr: 512, basis: "same",
+-    platforms: [{ platform: "expedia", rating_all: 8.6, count_all: 1200, rating_kr: null, count_kr: 0 }, { platform: "booking", rating_all: 8.3, count_all: 300, rating_kr: 8.9, count_kr: 62 },
+-      { platform: "trip", rating_all: 8.1, count_all: 540, rating_kr: null, count_kr: 0 }, { platform: "yeogi", rating_all: null, count_all: 0, rating_kr: 9.0, count_kr: 812 }],
+-    nations: [{ country: "대한민국", count: 512, avg: 8.9 }, { country: "중국", count: 640, avg: 8.1 }, { country: "미국", count: 310, avg: 8.4 }, { country: "대만", count: 280, avg: 8.2 }, { country: "호주", count: 150, avg: 8.5 }],
+-    prices: mk(142000, 14000) },
+-  { slug: "sample-umeda-hill", name_ko: "우메다 힐 호텔 (샘플)", name_en: "Umeda Hill Hotel", area: "우메다", stars: 3, hero_image: null,
+-    affiliate_url: "https://www.expedia.com/", korean_service: "partial", summary_ko: "조식 평가가 높고 객실이 넓은 편이에요. 한국어 안내는 일부만 가능해요.",
+-    rating_all: 8.6, count_all: 980, rating_kr: 8.2, count_kr: 140,
+-    nations: [{ country: "미국", count: 300, avg: 8.8 }, { country: "대한민국", count: 140, avg: 8.2 }, { country: "중국", count: 260, avg: 8.5 }, { country: "영국", count: 120, avg: 8.9 }],
+-    prices: mk(118000, 9000) },
+-  { slug: "sample-shinsaibashi-inn", name_ko: "신사이바시 인 (샘플)", name_en: "Shinsaibashi Inn", area: "신사이바시", stars: 3, hero_image: null,
+-    affiliate_url: "https://www.expedia.com/", korean_service: "unknown", summary_ko: "쇼핑가 한복판이라 늦게까지 소음이 있다는 후기가 있어요.",
+-    rating_all: 8.0, count_all: 1500, rating_kr: 8.1, count_kr: 330,
+-    nations: [{ country: "중국", count: 520, avg: 7.9 }, { country: "대한민국", count: 330, avg: 8.1 }, { country: "대만", count: 300, avg: 8.0 }],
+-    prices: mk(96000, 8000) },
+-];
++
+ const wavg = (rows: any[], r: string, c: string) => {
+   const n = rows.reduce((s, x) => s + (x[c] ?? 0), 0);
+   return n ? rows.reduce((s, x) => s + (x[r] ?? 0) * (x[c] ?? 0), 0) / n : 0;
+@@ -71,37 +57,46 @@ function withStanding(hotels: Hotel[]): Hotel[] {
+   return hs.map((h) => ({ ...h, kr_tier: h.kr_index == null ? null : h.kr_index >= hi ? "good" : h.kr_index <= lo ? "bad" : "mid" }) as Hotel);
+ }
+ 
+-// Supabase 없이도 수집 결과를 바로 볼 수 있게 pipeline/out/*.json(dry-run 결과)을 읽는다 (로컬 미리보기용)
+-function localHotels(): Hotel[] {
+-  const dir = path.join(process.cwd(), "pipeline", "out");
+-  if (!fs.existsSync(dir)) return [];
+-  return fs.readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "batch_state.json").flatMap((f) => {
+-    try {
+-      const j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf-8"));
+-      if (!j.info?.name || !Array.isArray(j.results)) return [];
+-      const pr: PlatformRating[] = j.results.map((r: any) => ({ platform: r.platform, rating_all: r.rating_all, count_all: r.count_all, rating_kr: r.rating_kr, count_kr: r.count_kr, sample_all: r.sample_all, sample_n: r.sample_n, kr_basis: r.kr_basis }));
+-      const nat = j.results.find((r: any) => r.sample_all && r.rating_kr && r.count_kr >= 20 && r.nations?.length) ?? j.results.find((r: any) => r.nations?.length);
+-      return [{
+-        slug: j.info.slug, name_ko: j.name_ko || j.info.name, name_en: j.info.name, area: j.area || "오사카", stars: 0,
+-        hero_image: j.info.images?.[0] ?? null, images: j.info.images ?? [],
+-        affiliate_url: j.affiliate_url || j.results.find((r: any) => r.platform === "expedia")?.url || "https://www.expedia.com/",
+-        korean_service: "unknown", summary_ko: j.summary_ko || "", ...headline(pr), platforms: pr,
+-        nations: (nat?.nations ?? []).map((n: any) => ({ country: n.country, count: n.count, avg: Number(n.avg_rating) })), prices: [],
+-      } as Hotel];
+-    } catch { return []; }
++// data/hotels/*.json(사이트용) 또는 pipeline/out/*.json(수집 원본)을 읽는다. 두 형식 모두 지원.
++function fromJson(j: any): Hotel | null {
++  const info = j.info ?? {}, name = j.name_en ?? info.name, slug = j.slug ?? info.slug;
++  if (!name || !slug) return null;
++  const src: any[] = j.platforms ?? j.results ?? [];
++  const pr: PlatformRating[] = src.map((r) => ({ platform: r.platform, rating_all: r.rating_all ?? null, count_all: r.count_all ?? null, rating_kr: r.rating_kr ?? null, count_kr: r.count_kr ?? null,
++    sample_all: r.sample_all ?? null, sample_n: r.sample_n ?? null, kr_basis: r.kr_basis ?? null }));
++  const nat = src.find((r) => r.sample_all && r.rating_kr && r.count_kr >= 20 && r.nations?.length) ?? src.find((r) => r.nations?.length);
++  const images: string[] = (j.images ?? info.images_final ?? info.images ?? []).slice(0, 10);
++  return {
++    slug, name_ko: j.name_ko || name, name_en: name, area: j.area || "오사카", stars: j.stars ?? j.facts?.stars ?? null,
++    hero_image: images[0] ?? null, images, affiliate_url: j.affiliate_url || src.find((r) => r.platform === "expedia")?.url || "https://www.expedia.com/",
++    korean_service: j.facts?.amenities?.korean_staff ? "yes" : "unknown", summary_ko: j.summary_ko || "", ...headline(pr), platforms: pr,
++    nations: (j.nations ?? nat?.nations ?? []).map((n: any) => ({ country: n.country, count: n.count, avg: Number(n.avg_rating ?? n.avg) })),
++    prices: j.prices ?? [], facts: j.facts ?? info.facts ?? null, updated_at: j.updated_at ?? null,
++  };
++}
++function readDir(dir: string): Hotel[] {
++  const d = path.join(process.cwd(), ...dir.split("/"));
++  if (!fs.existsSync(d)) return [];
++  return fs.readdirSync(d).filter((f) => f.endsWith(".json") && f !== "batch_state.json").flatMap((f) => {
++    try { const h = fromJson(JSON.parse(fs.readFileSync(path.join(d, f), "utf-8"))); return h ? [h] : []; } catch { return []; }
+   });
+ }
++function localHotels(): Hotel[] {
++  const m = new Map<string, Hotel>();
++  for (const h of [...readDir("pipeline/out"), ...readDir("data/hotels")]) m.set(h.slug, h);   // data/hotels가 우선
++  return [...m.values()];
++}
+ async function loadHotels(): Promise<Hotel[]> {
+   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+-  if (!url || !key) { const l = localHotels(); return l.length ? l : SAMPLE; }
+-  const { data, error } = await createClient(url, key)
+-    .from("hotels").select("*, platform_ratings(*), nationality_stats(*), price_snapshots(*)").eq("published", true);
+-  if (error || !data?.length) { const l = localHotels(); return l.length ? l : SAMPLE; }
+-  return data.map((h: any) => ({
+-    ...h, ...headline(h.platform_ratings), platforms: h.platform_ratings,
+-    nations: h.nationality_stats.map((n: any) => ({ country: n.country, count: n.count, avg: Number(n.avg_rating) })),
+-    prices: h.price_snapshots.sort((a: any, b: any) => a.captured_at.localeCompare(b.captured_at)).map((p: any) => ({ d: p.captured_at, krw: p.price_krw })),
+-  }));
++  if (url && key) {
++    const { data, error } = await createClient(url, key)
++      .from("hotels").select("*, platform_ratings(*), nationality_stats(*), price_snapshots(*)").eq("published", true);
++    if (!error && data?.length) return data.map((h: any) => ({
++      ...h, ...headline(h.platform_ratings), platforms: h.platform_ratings,
++      nations: h.nationality_stats.map((n: any) => ({ country: n.country, count: n.count, avg: Number(n.avg_rating) })),
++      prices: h.price_snapshots.sort((a: any, b: any) => a.captured_at.localeCompare(b.captured_at)).map((p: any) => ({ d: p.captured_at, krw: p.price_krw })),
++    }));
++  }
++  return localHotels();
+ }
+-export async function getHotels(): Promise<Hotel[]> { return withStanding(await loadHotels()); }
+-export const gapOf = (h: Hotel): number | null => (h.rating_kr > 0 && h.rating_all > 0 ? +(h.rating_kr - h.rating_all).toFixed(1) : null);
++export const getHotels = cache(async (): Promise<Hotel[]> => withStanding(await loadHotels()).map((h) => ({ ...h, verdict: buildInsights(h).verdict })));
+diff --git a/lib/insights.ts b/lib/insights.ts
+new file mode 100644
+index 0000000..e04eb1c
+--- /dev/null
++++ b/lib/insights.ts
+@@ -0,0 +1,92 @@
++import type { Hotel } from "./data";
++
++export type Tone = "good" | "warn" | "info";
++export type Insight = { tone: Tone; icon: string; title: string; body: string };
++export type Trust = { score: number; level: "높음" | "보통" | "낮음"; reasons: string[] };
++
++export const PLATFORM_NAME: Record<string, string> = { expedia: "Expedia", booking: "Booking.com", trip: "Trip.com", agoda: "Agoda", tripadvisor: "Tripadvisor", klook: "Klook",
++  rakuten: "Rakuten Travel", jalan: "Jalan", ikyu: "Ikyu", myrealtrip: "마이리얼트립", google: "Google", yeogi: "여기어때", yanolja: "야놀자" };
++export const pname = (p: string) => PLATFORM_NAME[p] ?? p;
++const CO: Record<string, string> = { Japan: "일본", China: "중국", Taiwan: "대만", "Hong Kong": "홍콩", "United States": "미국", Australia: "호주", "South Korea": "한국", Thailand: "태국",
++  Singapore: "싱가포르", Malaysia: "말레이시아", Philippines: "필리핀", "United Kingdom": "영국", Canada: "캐나다", Vietnam: "베트남", France: "프랑스", Germany: "독일", Indonesia: "인도네시아" };
++export const koCountry = (c: string) => CO[c] ?? c;
++export const isKr = (c: string) => ["South Korea", "Korea", "Korea, Republic of", "Republic of Korea", "대한민국", "한국"].includes(c);
++export const gapOf = (h: Hotel): number | null => (h.rating_kr > 0 && h.rating_all > 0 ? +(h.rating_kr - h.rating_all).toFixed(1) : null);
++
++// 한국인이 예약 전에 자주 확인하는 항목 (Expedia 숙소 페이지에 표시된 정보 기준)
++export const CHECKLIST = [
++  { key: "korean_staff", label: "한국어 응대", icon: "language" }, { key: "breakfast", label: "조식", icon: "coffee" },
++  { key: "bathtub", label: "욕조", icon: "bath" }, { key: "washer", label: "세탁", icon: "washer" },
++  { key: "nosmoking", label: "금연", icon: "ban" }, { key: "front24", label: "24시간 프런트", icon: "clock" },
++  { key: "luggage", label: "짐 보관", icon: "luggage" }, { key: "wifi", label: "무료 Wi-Fi", icon: "wifi" },
++  { key: "aircon", label: "에어컨", icon: "snow" }, { key: "elevator", label: "엘리베이터", icon: "elevator" }, { key: "fridge", label: "냉장고", icon: "fridge" },
++] as const;
++
++const f1 = (n: number) => n.toFixed(1);
++
++export function buildInsights(h: Hotel): { verdict: { tone: Tone; label: string }; insights: Insight[]; trust: Trust } {
++  const pr = h.platforms ?? [];
++  const ins: Insight[] = [];
++  let pts = 0, hasKr = false;
++
++  const pair = pr.filter((p) => p.rating_kr && p.sample_all && (p.count_kr ?? 0) >= 20).sort((a, b) => (b.count_kr ?? 0) - (a.count_kr ?? 0))[0];
++  if (pair) {
++    hasKr = true;
++    const k = Number(pair.rating_kr), a = Number(pair.sample_all), g = k - a, body = `${pname(pair.platform)}의 같은 표본에서 한국인 ${f1(k)}점, 전체 ${f1(a)}점이에요.`;
++    if (g >= 0.3) { pts += 2; ins.push({ tone: "good", icon: "sparkle", title: "한국인이 더 후하게 평가했어요", body }); }
++    else if (g <= -0.3) { pts -= 2; ins.push({ tone: "warn", icon: "alert", title: "한국인이 더 엄격하게 평가했어요", body }); }
++    else ins.push({ tone: "info", icon: "users", title: "한국인과 전체 평가가 비슷해요", body });
++  }
++  const kp = pr.filter((p) => p.rating_kr && !p.rating_all);
++  for (const p of kp.slice(0, 2)) {
++    hasKr = true;
++    const v = Number(p.rating_kr), pct = p.pct_kr;
++    const tone: Tone = pct != null ? (pct >= 75 ? "good" : pct <= 25 ? "warn" : "info") : v >= 9 ? "good" : v <= 8 ? "warn" : "info";
++    pts += tone === "good" ? 1 : tone === "warn" ? -1 : 0;
++    ins.push({ tone, icon: "flag", title: `${pname(p.platform)} 한국인 평점 ${f1(v)}점`,
++      body: `한국 투숙객 ${(p.count_kr ?? 0).toLocaleString()}명이 남긴 평가${pct != null ? `예요. 같은 플랫폼의 다른 숙소 중 상위 ${Math.max(1, 100 - pct)}%` : ""}예요.` });
++  }
++  if (h.kr_index != null) {
++    hasKr = true;
++    const top = Math.max(1, 100 - h.kr_index);
++    if (h.kr_index >= 75) { pts += 1; ins.push({ tone: "good", icon: "trophy", title: `한국인 평가 상위 ${top}%`, body: `${h.area}에서 분석한 숙소 중 한국인 평가가 높은 편이에요.` }); }
++    else if (h.kr_index <= 25) { pts -= 1; ins.push({ tone: "warn", icon: "alert", title: "한국인 평가가 낮은 편이에요", body: `${h.area}에서 분석한 숙소 중 한국인 평가가 하위 ${100 - top}% 안에 들어요.` }); }
++  }
++  const rated = pr.filter((p) => p.rating_all).map((p) => ({ p: p.platform, v: Number(p.rating_all) }));
++  if (rated.length >= 3) {
++    const lo = rated.reduce((a, b) => (b.v < a.v ? b : a)), hi = rated.reduce((a, b) => (b.v > a.v ? b : a)), sp = hi.v - lo.v;
++    const body = `${pname(lo.p)} ${f1(lo.v)}점부터 ${pname(hi.p)} ${f1(hi.v)}점까지, 차이는 ${f1(sp)}점이에요.`;
++    if (sp <= 0.6) ins.push({ tone: "good", icon: "check", title: "사이트마다 평가가 일관돼요", body });
++    else if (sp >= 1.2) ins.push({ tone: "warn", icon: "alert", title: "사이트마다 평가가 갈려요", body: body + " (점수 기준 차이도 포함돼요)" });
++  }
++  const vol = Math.max(0, ...pr.map((p) => p.count_all ?? 0));
++  if (vol >= 1000) ins.push({ tone: "good", icon: "chart", title: `후기가 ${vol.toLocaleString()}건이나 쌓였어요`, body: "후기가 많아서 평점이 쉽게 흔들리지 않아요." });
++  else if (vol > 0 && vol < 100) { pts -= 1; ins.push({ tone: "warn", icon: "chart", title: "후기가 아직 적어요", body: `가장 많은 플랫폼에도 ${vol}건뿐이라 평점이 달라질 수 있어요.` }); }
++  for (const p of pr) if ((p.sample_n ?? 0) >= 50 && (p.count_kr ?? 0) < 20)
++    ins.push({ tone: "info", icon: "users", title: `${pname(p.platform)}에는 한국인 후기가 거의 없어요`, body: `표본 ${p.sample_n}건 중 ${p.count_kr ?? 0}건뿐이라 이 플랫폼의 한국인 평점은 계산하지 않았어요.` });
++  if (h.nations?.length) {
++    const tot = h.nations.reduce((s, n) => s + n.count, 0);
++    if (tot > 0) {
++      const top = [...h.nations].sort((a, b) => b.count - a.count)[0];
++      const share = Math.round((h.nations.filter((n) => isKr(n.country)).reduce((s, n) => s + n.count, 0) / tot) * 100);
++      ins.push(share >= 15 ? { tone: "good", icon: "globe", title: `투숙객의 ${share}%가 한국인이에요`, body: "한국 여행자가 많이 찾는 숙소예요." }
++        : { tone: "info", icon: "globe", title: `가장 많이 묵는 나라는 ${koCountry(top.country)}예요`, body: `표본의 ${Math.round((top.count / tot) * 100)}%를 차지하고, 한국인은 ${share}%예요.` });
++    }
++  }
++  const am = h.facts?.amenities;
++  if (am && "korean_staff" in am) ins.push(am.korean_staff ? { tone: "good", icon: "language", title: "한국어 응대가 가능해요", body: "숙소 정보에 한국어가 지원 언어로 표시돼 있어요." }
++    : { tone: "info", icon: "language", title: "한국어 응대 정보는 없어요", body: "지원 언어에 한국어가 없어요. 번역 앱을 준비하면 좋아요." });
++
++  const verdict: { tone: Tone; label: string } = !hasKr ? { tone: "info", label: "분석 중" } : pts >= 2 ? { tone: "good", label: "한국인 추천" } : pts <= -1 ? { tone: "warn", label: "확인 필요" } : { tone: "info", label: "무난해요" };
++
++  const n = rated.length + kp.length;
++  let t = n >= 6 ? 40 : n >= 3 ? 28 : 12;
++  const reasons = [`${n}개 플랫폼에서 평점을 모았어요`];
++  t += vol >= 1000 ? 25 : vol >= 300 ? 15 : 6; reasons.push(`가장 큰 플랫폼의 후기 ${vol.toLocaleString()}건`);
++  if (pair) { t += 25; reasons.push(`같은 플랫폼에서 한국인 후기 ${pair.count_kr}건을 비교했어요`); }
++  else if (kp.some((p) => (p.count_kr ?? 0) >= 50)) { t += 15; reasons.push("한국 예약 플랫폼의 후기를 반영했어요"); }
++  else reasons.push("한국인 후기가 충분하지 않아요");
++  if (h.nations?.length) { t += 10; reasons.push("투숙객 국적 분포를 확인했어요"); }
++  t = Math.min(100, t);
++  return { verdict, insights: ins, trust: { score: t, level: t >= 70 ? "높음" : t >= 45 ? "보통" : "낮음", reasons } };
++}
+diff --git a/pipeline/collect.py b/pipeline/collect.py
+index 246c760..115d346 100644
+--- a/pipeline/collect.py
++++ b/pipeline/collect.py
+@@ -1,11 +1,13 @@
+ """호텔 1개 수집 → JSON 저장(+ Supabase 업로드). 목록 수집은 discover.py, 대량 실행은 batch.py.
+   uv run python collect.py --expedia-url <링크> --dry-run      # 수집만 (pipeline/out/*.json)
+   uv run python collect.py --expedia-url <링크> --publish      # 업로드 + 사이트 반영"""
+-import argparse, base64, json, os, pathlib, re, urllib.parse as up, urllib.request
++import argparse, base64, datetime as dt, json, os, pathlib, re, urllib.parse as up, urllib.request
+ from dotenv import load_dotenv
+ from playwright.sync_api import sync_playwright
+ import sources
+ from content import make_summary
++from facts import extract_facts
++from images import download_images
+ from sources import PLATFORMS, candidates, ko_from_title, korean_name, resolve_expedia, sample_expedia, verify_candidates
+ 
+ HANGUL = re.compile(r"[\uac00-\ud7a3]")
+@@ -20,6 +22,8 @@ def add_common(ap):
+     ap.add_argument("--dry-run", action="store_true", help="업로드하지 않고 JSON만 저장")
+     ap.add_argument("--publish", action="store_true", help="품질 게이트(후기 수 기준)를 무시하고 게시 (테스트용)")
+     ap.add_argument("--debug", action="store_true", help="실패 시 HTML/스크린샷을 out/debug에 저장")
++    ap.add_argument("--no-images", action="store_true", help="이미지를 내려받지 않고 Expedia 원격 URL만 사용")
++    ap.add_argument("--no-site-data", action="store_true", help="data/hotels/<slug>.json(사이트용 데이터)을 만들지 않음")
+ 
+ def open_ctx(p, headless):
+     opts = dict(headless=headless, locale="en-US", args=["--disable-blink-features=AutomationControlled"])
+@@ -37,7 +41,7 @@ def collect_one(page, url, a, affiliate_url=None):
+     (OUT / "debug").mkdir(parents=True, exist_ok=True); sources.DEBUG_DIR = OUT / "debug" if a.debug else None
+     if not is_affiliate(aff): print("  ! 제휴 링크가 아닙니다: 이 링크로 예약돼도 수익이 발생하지 않아요. (CSV의 affiliate_url 또는 discover.py --affiliate-from 사용)")
+     info = resolve_expedia(page, url)
+-    print("Expedia:", {k: v for k, v in info.items() if k not in ("images", "final_url")}, f"이미지 {len(info['images'])}장")
++    print("Expedia:", {k: v for k, v in info.items() if k not in ("images", "final_url", "page_text")}, f"이미지 {len(info['images'])}장")
+     if a.debug and (info["blocked"] or info["error"] or not info["rating"]): dump(page, "expedia")
+     if info["blocked"]: print("  ! Expedia가 자동 접속을 차단했습니다. 호텔명은 URL에서 얻었으니 계속 진행하지만 평점/이미지는 비어 있습니다.")
+     if not info["name"]: print("호텔명을 얻지 못해 건너뜁니다. out/debug/expedia.* 를 확인하세요."); return None
+@@ -65,9 +69,24 @@ def collect_one(page, url, a, affiliate_url=None):
+         except Exception as e:
+             print(f"[{key}] 오류: {e}")
+             if a.debug: dump(page, key)
++    page_text = info.pop("page_text", "")
++    facts = extract_facts(page_text)
++    if a.debug and page_text: (OUT / "debug" / "expedia_text.txt").write_text(page_text[:30000], encoding="utf-8")
++    print(f"facts: 편의시설 {len(facts['amenities'])}개, 가까운 역 {len(facts['stations'])}곳, 체크인 {facts['checkin']}, 체크아웃 {facts['checkout']}, 성급 {facts['stars']}")
++    images = info["images"][:10] if a.no_images else (download_images(info["images"], info["slug"], 10) or info["images"][:10])
++    print(f"이미지 {len(images)}장 {'(원격 URL)' if a.no_images or (images and images[0].startswith('http')) else '→ public/hotels/' + info['slug'] + '/'}")
++    info["images_final"], info["facts"] = images, facts
+     summary = make_summary(results); print("소개 문장:", summary)
+     payload = {"info": info, "results": results, "review_queue": queue, "name_ko": ko, "summary_ko": summary, "affiliate_url": aff, "area": a.area}
+     (OUT / f"{info['slug'] or 'hotel'}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
++    if not a.no_site_data:   # 사이트가 읽는 데이터: 커밋하면 Vercel에 반영된다
++        site = pathlib.Path("..") / "data" / "hotels"; site.mkdir(parents=True, exist_ok=True)
++        keep = ("platform", "url", "rating_all", "count_all", "rating_kr", "count_kr", "sample_all", "sample_n", "kr_basis")
++        nat = next((r for r in results if r.get("sample_all") and r.get("rating_kr") and r["count_kr"] >= 20 and r.get("nations")), None) or next((r for r in results if r.get("nations")), None)
++        sd = {"slug": info["slug"], "name_en": info["name"], "name_ko": ko or info["name"], "area": a.area, "affiliate_url": aff, "images": images, "summary_ko": summary,
++              "stars": facts.get("stars"), "facts": facts, "platforms": [{k: r.get(k) for k in keep} for r in results], "nations": (nat or {}).get("nations", []), "updated_at": dt.date.today().isoformat()}
++        (site / f"{info['slug']}.json").write_text(json.dumps(sd, ensure_ascii=False, indent=1), encoding="utf-8")
++        print(f"사이트 데이터: data/hotels/{info['slug']}.json  → 저장소 루트에서 git add data public && git commit && git push 하면 Vercel에 반영돼요")
+     print(f"저장: pipeline/out/{info['slug'] or 'hotel'}.json  (웹은 저장소 루트에서 npm run dev로 로컬 미리보기)")
+     if a.dry_run: print("--dry-run: Supabase 업로드는 하지 않았습니다. 사이트에 올리려면 --dry-run을 빼고 --publish로 실행하세요.")
+     else:
+@@ -97,7 +116,7 @@ def upload(a, aff, info, ko, results, summary):
+     published = a.publish or bool(pair and pair["sample_n"] >= 100)   # 품질 게이트: 표본 100건·한국인 20건 이상
+     nat = pair or next((r for r in results if r.get("nations")), None)
+     h = sb.table("hotels").upsert({"slug": info["slug"], "name_ko": ko or info["name"], "name_en": info["name"], "area": a.area, "affiliate_url": aff,
+-        "images": info["images"][:8], "hero_image": info["images"][0] if info["images"] else None, "summary_ko": summary, "published": published}, on_conflict="slug").execute().data[0]
++        "images": (info.get("images_final") or info["images"][:8]), "hero_image": (info.get("images_final") or info["images"][:1] or [None])[0], "facts": info.get("facts"), "stars": (info.get("facts") or {}).get("stars"), "summary_ko": summary, "published": published}, on_conflict="slug").execute().data[0]
+     for r in results:
+         sb.table("platform_ratings").upsert({"hotel_id": h["id"], "platform": r["platform"], "url": r["url"], "rating_all": r["rating_all"], "count_all": r["count_all"],
+             "rating_kr": r["rating_kr"], "count_kr": r["count_kr"], "sample_all": r.get("sample_all"), "sample_n": r.get("sample_n"), "kr_basis": r.get("kr_basis")}).execute()
+diff --git a/pipeline/facts.py b/pipeline/facts.py
+new file mode 100644
+index 0000000..3d09c56
+--- /dev/null
++++ b/pipeline/facts.py
+@@ -0,0 +1,34 @@
++"""Expedia 숙소 페이지 텍스트에서 한국인이 자주 확인하는 정보를 뽑는다. 페이지 구조가 바뀌면 이 정규식만 고치면 된다.
++없는 정보는 False가 아니라 '미확인'(키 없음)으로 둔다: 페이지에 안 보인다고 숙소에 없다는 뜻은 아니기 때문이다."""
++import re
++
++AMENITIES = {
++    "breakfast": r"\bbreakfast\b", "bathtub": r"bathtub|soaking tub|bath tub", "washer": r"washing machine|\blaundry\b|\bwasher\b",
++    "nosmoking": r"non-?smoking|smoke-?free", "front24": r"24-hour front desk|24-hour reception|24 hour front desk", "luggage": r"luggage storage|baggage storage|luggage drop",
++    "wifi": r"free wi-?fi|free internet|complimentary wi-?fi", "aircon": r"air conditioning|air-conditioned", "elevator": r"\belevator\b|\blift\b", "fridge": r"refrigerator|mini-?fridge|minibar",
++}
++DIST = re.compile(r"(\d+(?:\.\d+)?\s?(?:km|mi|m|miles?)\b|\d+\s?min(?:ute)?s?(?:\s?walk)?)", re.I)
++TIME = r"(\d{1,2}(?::\d{2})?\s?(?:am|pm)|\d{1,2}:\d{2})"
++
++def _stations(lines):
++    out, seen = [], set()
++    for i, ln in enumerate(lines):
++        s = ln.strip()
++        if not re.search(r"\b(?:Station|Airport|Stn)\b", s) or len(s) > 90: continue
++        m = DIST.search(s)
++        name = DIST.sub("", s).strip(" -–—:·|()")
++        if not m and i + 1 < len(lines): m = DIST.search(lines[i + 1])
++        if m and name and name.lower() not in seen:
++            seen.add(name.lower()); out.append({"name": name, "detail": m.group(1)})
++        if len(out) >= 5: break
++    return out
++
++def extract_facts(text: str) -> dict:
++    t, low = text or "", (text or "").lower()
++    am = {k: True for k, pat in AMENITIES.items() if re.search(pat, low)}
++    m = re.search(r"languages? spoken[:\s]*([^\n]{3,120})", t, re.I)
++    if m: am["korean_staff"] = "korean" in m.group(1).lower()      # 지원 언어 목록이 있을 때만 판단
++    ci = re.search(r"check-?in[^\n]{0,40}?" + TIME, low)
++    co = re.search(r"check-?out[^\n]{0,40}?" + TIME, low)
++    st = re.search(r"\b([1-5])(?:\.0)?[- ]star\b", low[:6000])
++    return {"amenities": am, "stations": _stations(t.splitlines()), "checkin": ci and ci.group(1), "checkout": co and co.group(1), "stars": int(st.group(1)) if st else None}
+diff --git a/pipeline/images.py b/pipeline/images.py
+new file mode 100644
+index 0000000..adb639a
+--- /dev/null
++++ b/pipeline/images.py
+@@ -0,0 +1,17 @@
++"""Expedia 이미지 URL을 사이트 폴더(public/hotels/<slug>/)로 내려받는다. 브라우저 없이 HTTP로 받는다."""
++import pathlib, re, urllib.request
++
++UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
++
++def download_images(urls, slug, n=10, width=1280, dest=pathlib.Path("..") / "public" / "hotels"):
++    out = dest / slug; out.mkdir(parents=True, exist_ok=True); saved = []
++    for u in urls:
++        if len(saved) >= n: break
++        f = out / f"{len(saved) + 1:02d}.jpg"
++        try:
++            if not f.exists() or f.stat().st_size < 5000:
++                req = urllib.request.Request(re.sub(r"rw=\d+", f"rw={width}", u), headers={"User-Agent": UA, "Referer": "https://www.expedia.com/"})
++                f.write_bytes(urllib.request.urlopen(req, timeout=30).read())
++            saved.append(f"/hotels/{slug}/{f.name}")
++        except Exception as e: print("  이미지 실패:", u[-40:], e)
++    return saved
+diff --git a/pipeline/sources.py b/pipeline/sources.py
+index 54e5201..e0a6092 100644
+--- a/pipeline/sources.py
++++ b/pipeline/sources.py
+@@ -71,6 +71,7 @@ def resolve_expedia(page, url: str) -> dict:
+         info["final_url"] = page.url
+         html, text = page.content(), page.inner_text("body")
+         info["blocked"] = any(h in page.title().lower() or h in text[:800].lower() for h in BLOCK_HINTS)
++        info["page_text"] = "" if info["blocked"] else text[:60000]   # 편의시설/주변 역 등 추출용 (JSON에는 저장하지 않음)
+         if not info["name"]: info["expedia_id"], info["slug"], info["name"] = name_from_url(page.url)
+         if not info["blocked"]:
+             h1 = page.query_selector("h1")
+diff --git a/supabase/migrations/0006_facts.sql b/supabase/migrations/0006_facts.sql
+new file mode 100644
+index 0000000..f59a094
+--- /dev/null
++++ b/supabase/migrations/0006_facts.sql
+@@ -0,0 +1 @@
++alter table hotels add column if not exists facts jsonb;
+diff --git a/supabase/schema.sql b/supabase/schema.sql
+index 3d2398c..ba62d87 100644
+--- a/supabase/schema.sql
++++ b/supabase/schema.sql
+@@ -3,6 +3,7 @@ create table hotels (
+   slug text unique not null,
+   name_ko text not null, name_en text, area text, stars int,
+   hero_image text, images text[] default '{}',
++  facts jsonb,
+   affiliate_url text not null,                 -- Expedia Creator 딥링크
+   korean_service text default 'unknown' check (korean_service in ('yes','partial','unknown')),
+   summary_ko text,

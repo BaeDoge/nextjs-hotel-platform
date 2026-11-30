@@ -1,11 +1,13 @@
 """호텔 1개 수집 → JSON 저장(+ Supabase 업로드). 목록 수집은 discover.py, 대량 실행은 batch.py.
   uv run python collect.py --expedia-url <링크> --dry-run      # 수집만 (pipeline/out/*.json)
   uv run python collect.py --expedia-url <링크> --publish      # 업로드 + 사이트 반영"""
-import argparse, base64, json, os, pathlib, re, urllib.parse as up, urllib.request
+import argparse, base64, datetime as dt, json, os, pathlib, re, urllib.parse as up, urllib.request
 from dotenv import load_dotenv
 from playwright.sync_api import sync_playwright
 import sources
 from content import make_summary
+from facts import extract_facts
+from images import download_images
 from sources import PLATFORMS, candidates, ko_from_title, korean_name, resolve_expedia, sample_expedia, verify_candidates
 
 HANGUL = re.compile(r"[\uac00-\ud7a3]")
@@ -20,6 +22,8 @@ def add_common(ap):
     ap.add_argument("--dry-run", action="store_true", help="업로드하지 않고 JSON만 저장")
     ap.add_argument("--publish", action="store_true", help="품질 게이트(후기 수 기준)를 무시하고 게시 (테스트용)")
     ap.add_argument("--debug", action="store_true", help="실패 시 HTML/스크린샷을 out/debug에 저장")
+    ap.add_argument("--no-images", action="store_true", help="이미지를 내려받지 않고 Expedia 원격 URL만 사용")
+    ap.add_argument("--no-site-data", action="store_true", help="data/hotels/<slug>.json(사이트용 데이터)을 만들지 않음")
 
 def open_ctx(p, headless):
     opts = dict(headless=headless, locale="en-US", args=["--disable-blink-features=AutomationControlled"])
@@ -37,7 +41,7 @@ def collect_one(page, url, a, affiliate_url=None):
     (OUT / "debug").mkdir(parents=True, exist_ok=True); sources.DEBUG_DIR = OUT / "debug" if a.debug else None
     if not is_affiliate(aff): print("  ! 제휴 링크가 아닙니다: 이 링크로 예약돼도 수익이 발생하지 않아요. (CSV의 affiliate_url 또는 discover.py --affiliate-from 사용)")
     info = resolve_expedia(page, url)
-    print("Expedia:", {k: v for k, v in info.items() if k not in ("images", "final_url")}, f"이미지 {len(info['images'])}장")
+    print("Expedia:", {k: v for k, v in info.items() if k not in ("images", "final_url", "page_text")}, f"이미지 {len(info['images'])}장")
     if a.debug and (info["blocked"] or info["error"] or not info["rating"]): dump(page, "expedia")
     if info["blocked"]: print("  ! Expedia가 자동 접속을 차단했습니다. 호텔명은 URL에서 얻었으니 계속 진행하지만 평점/이미지는 비어 있습니다.")
     if not info["name"]: print("호텔명을 얻지 못해 건너뜁니다. out/debug/expedia.* 를 확인하세요."); return None
@@ -65,9 +69,24 @@ def collect_one(page, url, a, affiliate_url=None):
         except Exception as e:
             print(f"[{key}] 오류: {e}")
             if a.debug: dump(page, key)
+    page_text = info.pop("page_text", "")
+    facts = extract_facts(page_text)
+    if a.debug and page_text: (OUT / "debug" / "expedia_text.txt").write_text(page_text[:30000], encoding="utf-8")
+    print(f"facts: 편의시설 {len(facts['amenities'])}개, 가까운 역 {len(facts['stations'])}곳, 체크인 {facts['checkin']}, 체크아웃 {facts['checkout']}, 성급 {facts['stars']}")
+    images = info["images"][:10] if a.no_images else (download_images(info["images"], info["slug"], 10) or info["images"][:10])
+    print(f"이미지 {len(images)}장 {'(원격 URL)' if a.no_images or (images and images[0].startswith('http')) else '→ public/hotels/' + info['slug'] + '/'}")
+    info["images_final"], info["facts"] = images, facts
     summary = make_summary(results); print("소개 문장:", summary)
     payload = {"info": info, "results": results, "review_queue": queue, "name_ko": ko, "summary_ko": summary, "affiliate_url": aff, "area": a.area}
     (OUT / f"{info['slug'] or 'hotel'}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    if not a.no_site_data:   # 사이트가 읽는 데이터: 커밋하면 Vercel에 반영된다
+        site = pathlib.Path("..") / "data" / "hotels"; site.mkdir(parents=True, exist_ok=True)
+        keep = ("platform", "url", "rating_all", "count_all", "rating_kr", "count_kr", "sample_all", "sample_n", "kr_basis")
+        nat = next((r for r in results if r.get("sample_all") and r.get("rating_kr") and r["count_kr"] >= 20 and r.get("nations")), None) or next((r for r in results if r.get("nations")), None)
+        sd = {"slug": info["slug"], "name_en": info["name"], "name_ko": ko or info["name"], "area": a.area, "affiliate_url": aff, "images": images, "summary_ko": summary,
+              "stars": facts.get("stars"), "facts": facts, "platforms": [{k: r.get(k) for k in keep} for r in results], "nations": (nat or {}).get("nations", []), "updated_at": dt.date.today().isoformat()}
+        (site / f"{info['slug']}.json").write_text(json.dumps(sd, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"사이트 데이터: data/hotels/{info['slug']}.json  → 저장소 루트에서 git add data public && git commit && git push 하면 Vercel에 반영돼요")
     print(f"저장: pipeline/out/{info['slug'] or 'hotel'}.json  (웹은 저장소 루트에서 npm run dev로 로컬 미리보기)")
     if a.dry_run: print("--dry-run: Supabase 업로드는 하지 않았습니다. 사이트에 올리려면 --dry-run을 빼고 --publish로 실행하세요.")
     else:
@@ -97,7 +116,7 @@ def upload(a, aff, info, ko, results, summary):
     published = a.publish or bool(pair and pair["sample_n"] >= 100)   # 품질 게이트: 표본 100건·한국인 20건 이상
     nat = pair or next((r for r in results if r.get("nations")), None)
     h = sb.table("hotels").upsert({"slug": info["slug"], "name_ko": ko or info["name"], "name_en": info["name"], "area": a.area, "affiliate_url": aff,
-        "images": info["images"][:8], "hero_image": info["images"][0] if info["images"] else None, "summary_ko": summary, "published": published}, on_conflict="slug").execute().data[0]
+        "images": (info.get("images_final") or info["images"][:8]), "hero_image": (info.get("images_final") or info["images"][:1] or [None])[0], "facts": info.get("facts"), "stars": (info.get("facts") or {}).get("stars"), "summary_ko": summary, "published": published}, on_conflict="slug").execute().data[0]
     for r in results:
         sb.table("platform_ratings").upsert({"hotel_id": h["id"], "platform": r["platform"], "url": r["url"], "rating_all": r["rating_all"], "count_all": r["count_all"],
             "rating_kr": r["rating_kr"], "count_kr": r["count_kr"], "sample_all": r.get("sample_all"), "sample_n": r.get("sample_n"), "kr_basis": r.get("kr_basis")}).execute()

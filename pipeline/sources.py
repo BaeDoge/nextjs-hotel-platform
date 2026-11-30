@@ -71,6 +71,7 @@ def resolve_expedia(page, url: str) -> dict:
         info["final_url"] = page.url
         html, text = page.content(), page.inner_text("body")
         info["blocked"] = any(h in page.title().lower() or h in text[:800].lower() for h in BLOCK_HINTS)
+        info["page_text"] = "" if info["blocked"] else text[:60000]   # 편의시설/주변 역 등 추출용 (JSON에는 저장하지 않음)
         if not info["name"]: info["expedia_id"], info["slug"], info["name"] = name_from_url(page.url)
         if not info["blocked"]:
             h1 = page.query_selector("h1")

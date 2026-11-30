@@ -56,6 +56,19 @@ npm run dev
    ```
    `--publish`는 후기 수 기준을 무시하고 바로 게시합니다(테스트용). 빼면 기준을 통과한 숙소만 게시됩니다.
 
+### Vercel에 실제 숙소 올리기 (DB 없이)
+수집기가 사이트용 데이터와 사진까지 만들어 줍니다.
+```powershell
+cd pipeline
+uv run python collect.py --expedia-url <Expedia 제휴 링크>    # data/hotels/<숙소>.json + public/hotels/<숙소>/*.jpg 생성
+cd ..
+git add data public
+git commit -m "숙소 추가"
+git push                                                       # Vercel이 자동으로 다시 배포
+```
+- `pipeline/img_crawler.py`로 받던 방식을 쓰지 않아도 됩니다. 수집기가 이미 읽은 Expedia 이미지 주소를 바로 내려받습니다. (`--no-images`를 주면 원격 주소를 그대로 씁니다)
+- 사이트에는 Expedia 페이지에서 읽은 "한국인 체크리스트"(조식·욕조·세탁·금연·한국어 응대 등)와 가까운 역 정보가 함께 표시됩니다. 페이지 구조가 달라 못 읽으면 해당 카드는 숨겨지고, `--debug`로 `out/debug/expedia_text.txt`를 확인해 `pipeline/facts.py`를 고치면 됩니다.
+
 ## 3. 명령어 옵션
 
 | 옵션 | 의미 |
@@ -66,6 +79,8 @@ npm run dev
 | `--platforms yeogi,booking` | 일부 플랫폼만 수집 |
 | `--limit 300` | Booking/Agoda 리뷰 표본 수 |
 | `--headless` | 브라우저 창 없이 실행 (Expedia가 차단할 수 있음) |
+| `--no-images` | 사진을 내려받지 않고 Expedia 원격 주소를 사용 |
+| `--no-site-data` | `data/hotels/` 사이트용 JSON을 만들지 않음 |
 | `--city`, `--area` | 도시 영문명(구글 지도 검색용) / 사이트에 표시할 지역명 |
 
 ## 4. 연동 플랫폼 종류
