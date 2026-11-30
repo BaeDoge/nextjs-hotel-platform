@@ -1,0 +1,394 @@
+{
+ "slug": "osaka-hotels-hotel-intergate-osaka-umeda",
+ "name_en": "Hotel Intergate Osaka Umeda",
+ "name_ko": "호텔 인터게이트 오사카 우메다",
+ "area": "오사카",
+ "affiliate_url": "https://expedia.com/affiliates/osaka-hotels-hotel-intergate-osaka-umeda.OePC6Py",
+ "images": [
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/db9c9ffb.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/944d2909.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/8ca928a2.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/abf7f2ef.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/a17608dd.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/5d880887.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/8bf30ecb.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/99dceb06.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/e86a0768.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/594f8256.jpg?impolicy=resizecrop&rw=1600&ra=fit"
+ ],
+ "summary_ko": "8개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Tripadvisor 7.8점부터 Trip.com 9.2점까지예요. 여기어때 투숙객 평점은 8.9점(17,897건)이에요. 야놀자 투숙객 평점은 8.8점(40건)이에요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "nosmoking": true,
+   "wifi": true,
+   "aircon": true,
+   "elevator": true
+  },
+  "stations": [
+   {
+    "name": "Place, Osaka Station City",
+    "detail": "4 min walk"
+   },
+   {
+    "name": "Airport, Osaka (KIX-Kansai Intl.",
+    "detail": "60 min"
+   }
+  ],
+  "checkin": "3:00 pm",
+  "checkout": "11:00 am",
+  "stars": null
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://expedia.com/affiliates/osaka-hotels-hotel-intergate-osaka-umeda.OePC6Py",
+   "rating_all": 9.2,
+   "count_all": 1332,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "yeogi",
+   "url": "https://www.yeogi.com/overseas-accommodations/32373",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": 8.9,
+   "count_kr": 17897,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/jp/intergate-osaka-umeda.html",
+   "rating_all": 8.8,
+   "count_all": 4749,
+   "rating_kr": null,
+   "count_kr": 1,
+   "sample_all": 9.19,
+   "sample_n": 300,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/osaka-hotel-detail-63326122/hotel-intergate-osaka-umeda/",
+   "rating_all": 9.2,
+   "count_all": 1996,
+   "rating_kr": null,
+   "count_kr": 10,
+   "sample_all": 9.22,
+   "sample_n": 308,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "yanolja",
+   "url": "https://nol.yanolja.com/stay/overseas/TDP-62001",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": 8.8,
+   "count_kr": 40,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/hotel-intergate-osaka-umeda/hotel/osaka-jp.html",
+   "rating_all": 8.8,
+   "count_all": 12436,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g298566-d23243380-Reviews-Hotel_Intergate_Osaka_Umeda-Osaka_Osaka_Prefecture_Kinki.html",
+   "rating_all": 7.8,
+   "count_all": 53,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "klook",
+   "url": "https://www.klook.com/en-US/hotels/detail/734078-hotel-intergate-osaka-umeda/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "rakuten",
+   "url": "https://travel.rakuten.com/usa/en-us/hotel_info_item/cnt_japan/sub_osaka/cty_osaka_city/10123456845989/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "ikyu",
+   "url": "https://www.ikyu.com/ko-kr/00082140/review/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "google",
+   "url": "https://www.google.com/maps/place/Hotel+Intergate+Osaka+Umeda/@34.6981353,135.493225,17z/data=!4m9!3m8!1s0x6000e7d8ca57be0f:0xce60d22fbb7cef61!5m2!4m1!1i2!8m2!3d34.6981353!4d135.493225!16s%2Fg%2F11h5mnwr16?hl=en&entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D",
+   "rating_all": 8.6,
+   "count_all": 1446,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "Singapore",
+   "count": 22,
+   "avg_rating": 8.95
+  },
+  {
+   "country": "United States",
+   "count": 47,
+   "avg_rating": 9.21
+  },
+  {
+   "country": "Romania",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Malaysia",
+   "count": 7,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Israel",
+   "count": 6,
+   "avg_rating": 9.17
+  },
+  {
+   "country": "Australia",
+   "count": 74,
+   "avg_rating": 9.26
+  },
+  {
+   "country": "United Kingdom",
+   "count": 36,
+   "avg_rating": 9.22
+  },
+  {
+   "country": "Canada",
+   "count": 12,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "New Zealand",
+   "count": 5,
+   "avg_rating": 9.2
+  },
+  {
+   "country": "Netherlands",
+   "count": 4,
+   "avg_rating": 9.25
+  },
+  {
+   "country": "Greece",
+   "count": 3,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "France",
+   "count": 5,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "United Arab Emirates",
+   "count": 3,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "Italy",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Japan",
+   "count": 5,
+   "avg_rating": 9.2
+  },
+  {
+   "country": "Taiwan",
+   "count": 4,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Austria",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Thailand",
+   "count": 3,
+   "avg_rating": 8.67
+  },
+  {
+   "country": "Russian Federation",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Portugal",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Spain",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Lithuania",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Philippines",
+   "count": 5,
+   "avg_rating": 8.8
+  },
+  {
+   "country": "Brazil",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Germany",
+   "count": 6,
+   "avg_rating": 9.83
+  },
+  {
+   "country": "Denmark",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "South Africa",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Hong Kong",
+   "count": 13,
+   "avg_rating": 8.85
+  },
+  {
+   "country": "Vietnam",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Türkiye",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "India",
+   "count": 3,
+   "avg_rating": 8.67
+  },
+  {
+   "country": "Luxembourg",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Ireland",
+   "count": 4,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Poland",
+   "count": 3,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Sri Lanka",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Switzerland",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Bangladesh",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Finland",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Indonesia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Latvia",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Macao",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "South Korea",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Bulgaria",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Czechia",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Guatemala",
+   "count": 1,
+   "avg_rating": 9.0
+  }
+ ],
+ "updated_at": "2026-11-30"
+}
