@@ -1,0 +1,356 @@
+{
+ "slug": "osaka-hotels-monday-apart-premium-osaka-namba-west",
+ "name_en": "MONday Apart Premium Osaka Namba WEST",
+ "name_ko": "먼데이 아파트 프리미엄 오사카 남바 웨스트",
+ "area": "오사카",
+ "affiliate_url": "https://www.expedia.com/Osaka-Hotels-MONday-Apart-Premium-Osaka-Namba-WEST.h109276309.Hotel-Information",
+ "images": [
+  "https://images.trvl-media.com/lodging/110000000/109280000/109276400/109276309/edef6639.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/110000000/109280000/109276400/109276309/9725a5ec.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/110000000/109280000/109276400/109276309/1bb64dac.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/110000000/109280000/109276400/109276309/3828ced4.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/110000000/109280000/109276400/109276309/d7d40985.jpg?impolicy=resizecrop&rw=1600&ra=fit"
+ ],
+ "summary_ko": "7개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Booking.com 9.0점부터 Google 9.6점까지예요. 야놀자 투숙객 평점은 9.4점(15건)이에요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "nosmoking": true,
+   "front24": true,
+   "wifi": true,
+   "aircon": true,
+   "elevator": true,
+   "fridge": true
+  },
+  "stations": [],
+  "checkin": "3:00 pm",
+  "checkout": "10:00 am",
+  "stars": null
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://www.expedia.com/Osaka-Hotels-MONday-Apart-Premium-Osaka-Namba-WEST.h109276309.Hotel-Information",
+   "rating_all": 9.6,
+   "count_all": 354,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "yeogi",
+   "url": "https://www.yeogi.com/overseas-accommodations/3027082",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/jp/monday-apart-premium-da-ban-nan-bo-west.html",
+   "rating_all": 9.0,
+   "count_all": 171,
+   "rating_kr": null,
+   "count_kr": 3,
+   "sample_all": 9.03,
+   "sample_n": 171,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/osaka-hotel-detail-123836362/monday-apart-premium-osaka-namba-west/",
+   "rating_all": 9.4,
+   "count_all": 77,
+   "rating_kr": null,
+   "count_kr": 5,
+   "sample_all": 9.42,
+   "sample_n": 68,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "yanolja",
+   "url": "https://nol.yanolja.com/stay/overseas/TDP-112537",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": 9.4,
+   "count_kr": 15,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/monday-apart-premium-osaka-namba-west/hotel/osaka-jp.html",
+   "rating_all": 9.1,
+   "count_all": 224,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g298566-d20000530-Reviews-Monday_Apart_Premium_Osaka_Namba_West-Osaka_Osaka_Prefecture_Kinki.html",
+   "rating_all": 9.2,
+   "count_all": 38,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "klook",
+   "url": "https://www.klook.com/en-US/hotels/detail/1728007-monday-apart-premium-osaka-namba-west/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "rakuten",
+   "url": "https://travel.rakuten.com/usa/en-us/hotel_info_item/cnt_japan/sub_osaka/cty_osaka_city/10123457039977",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "ikyu",
+   "url": "https://www.ikyu.com/ko-kr/00919696/review/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "google",
+   "url": "https://www.google.com/maps/place/MONday+Apart+Premium+OSAKA+NAMBA+WEST/@34.6606139,135.4971515,17z/data=!4m9!3m8!1s0x6000e7be6802fadf:0xdb426c4848bb8903!5m2!4m1!1i2!8m2!3d34.6606139!4d135.4971515!16s%2Fg%2F11y8kg63sk?hl=en&entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D",
+   "rating_all": 9.6,
+   "count_all": 172,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "United States",
+   "count": 17,
+   "avg_rating": 8.88
+  },
+  {
+   "country": "Canada",
+   "count": 4,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Australia",
+   "count": 36,
+   "avg_rating": 9.25
+  },
+  {
+   "country": "Oman",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Singapore",
+   "count": 5,
+   "avg_rating": 9.2
+  },
+  {
+   "country": "Slovakia",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "New Zealand",
+   "count": 3,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "Netherlands",
+   "count": 3,
+   "avg_rating": 8.67
+  },
+  {
+   "country": "Philippines",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "United Kingdom",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Taiwan",
+   "count": 16,
+   "avg_rating": 9.19
+  },
+  {
+   "country": "Germany",
+   "count": 4,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Switzerland",
+   "count": 3,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Hong Kong",
+   "count": 3,
+   "avg_rating": 8.33
+  },
+  {
+   "country": "United Arab Emirates",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "India",
+   "count": 3,
+   "avg_rating": 8.67
+  },
+  {
+   "country": "South Africa",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Poland",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Japan",
+   "count": 25,
+   "avg_rating": 8.92
+  },
+  {
+   "country": "Chile",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Mexico",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Israel",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Italy",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Portugal",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Brazil",
+   "count": 3,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "Denmark",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Russian Federation",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "China",
+   "count": 3,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Malta",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "South Korea",
+   "count": 3,
+   "avg_rating": 8.33
+  },
+  {
+   "country": "Spain",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "France",
+   "count": 7,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Bhutan",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Qatar",
+   "count": 1,
+   "avg_rating": 6.0
+  },
+  {
+   "country": "Norway",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Thailand",
+   "count": 3,
+   "avg_rating": 9.33
+  },
+  {
+   "country": "Sweden",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Saudi Arabia",
+   "count": 2,
+   "avg_rating": 7.5
+  },
+  {
+   "country": "Indonesia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Austria",
+   "count": 1,
+   "avg_rating": 9.0
+  }
+ ],
+ "updated_at": "2026-12-01"
+}

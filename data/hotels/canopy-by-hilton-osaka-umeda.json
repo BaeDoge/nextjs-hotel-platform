@@ -1,0 +1,362 @@
+{
+ "slug": "canopy-by-hilton-osaka-umeda",
+ "name_en": "Canopy By Hilton Osaka Umeda",
+ "name_ko": "Canopy By Hilton Osaka Umeda",
+ "area": "오사카",
+ "affiliate_url": "https://www.expedia.com/Canopy-By-Hilton-Osaka-Umeda.h103395600.Hotel-Information",
+ "images": [
+  "https://images.trvl-media.com/lodging/104000000/103400000/103395600/103395600/ee838e3c.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/104000000/103400000/103395600/103395600/279089c9.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/104000000/103400000/103395600/103395600/3bc5e009.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/104000000/103400000/103395600/103395600/6a494847.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/104000000/103400000/103395600/103395600/21dbc605.jpg?impolicy=resizecrop&rw=1600&ra=fit"
+ ],
+ "summary_ko": "5개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Agoda 8.8점부터 Tripadvisor 9.6점까지예요.",
+ "stars": 5,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "washer": true,
+   "nosmoking": true,
+   "front24": true,
+   "luggage": true,
+   "aircon": true
+  },
+  "stations": [],
+  "checkin": "3:00 pm",
+  "checkout": "11:00 am",
+  "stars": 5
+ },
+ "platforms": [
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/jp/canopy-by-hilton-osaka-umeda.html",
+   "rating_all": 9.1,
+   "count_all": 377,
+   "rating_kr": null,
+   "count_kr": 5,
+   "sample_all": 9.03,
+   "sample_n": 300,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/osaka-hotel-detail-120734892/canopy-by-hilton-osaka-umeda/",
+   "rating_all": 9.3,
+   "count_all": 642,
+   "rating_kr": null,
+   "count_kr": 7,
+   "sample_all": 9.0,
+   "sample_n": 304,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/canopy-by-hilton-osaka-umeda/hotel/osaka-jp.html",
+   "rating_all": 8.8,
+   "count_all": 412,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g298566-d27951898-Reviews-Canopy_by_Hilton_Osaka_Umeda-Osaka_Osaka_Prefecture_Kinki.html",
+   "rating_all": 9.6,
+   "count_all": 87,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "klook",
+   "url": "https://www.klook.com/en-AE/hotels/detail/1531890-canopy-by-hilton-osaka-umeda/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "rakuten",
+   "url": "https://travel.rakuten.com/usa/en-us/hotel_info_item/cnt_japan/sub_osaka/cty_osaka_city/10123457033005",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "google",
+   "url": "https://www.google.com/maps/place/Canopy+by+Hilton+Osaka+Umeda/@34.7057149,135.4933388,17z/data=!3m1!5s0x6000e68f4701ab2d:0x974e2d4e41ccb48c!4m9!3m8!1s0x6000e7bcafe47a79:0xda85c4540f5312b8!5m2!4m1!1i2!8m2!3d34.7057149!4d135.4933388!16s%2Fg%2F11kt1zdpd1?hl=en&entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D",
+   "rating_all": 9.2,
+   "count_all": 761,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "United Kingdom",
+   "count": 11,
+   "avg_rating": 9.18
+  },
+  {
+   "country": "United Arab Emirates",
+   "count": 21,
+   "avg_rating": 9.48
+  },
+  {
+   "country": "Singapore",
+   "count": 16,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Canada",
+   "count": 4,
+   "avg_rating": 8.75
+  },
+  {
+   "country": "United States",
+   "count": 21,
+   "avg_rating": 7.86
+  },
+  {
+   "country": "France",
+   "count": 9,
+   "avg_rating": 9.11
+  },
+  {
+   "country": "Australia",
+   "count": 37,
+   "avg_rating": 9.57
+  },
+  {
+   "country": "Israel",
+   "count": 13,
+   "avg_rating": 8.77
+  },
+  {
+   "country": "Saudi Arabia",
+   "count": 11,
+   "avg_rating": 8.91
+  },
+  {
+   "country": "Malaysia",
+   "count": 2,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Greece",
+   "count": 4,
+   "avg_rating": 9.25
+  },
+  {
+   "country": "Oman",
+   "count": 5,
+   "avg_rating": 9.6
+  },
+  {
+   "country": "Poland",
+   "count": 3,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "Türkiye",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Germany",
+   "count": 6,
+   "avg_rating": 8.33
+  },
+  {
+   "country": "Austria",
+   "count": 5,
+   "avg_rating": 9.2
+  },
+  {
+   "country": "Sweden",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Brazil",
+   "count": 6,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "Mauritius",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Thailand",
+   "count": 4,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "New Zealand",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Bahrain",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "South Africa",
+   "count": 2,
+   "avg_rating": 7.5
+  },
+  {
+   "country": "Hong Kong",
+   "count": 9,
+   "avg_rating": 8.22
+  },
+  {
+   "country": "Mexico",
+   "count": 6,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Kuwait",
+   "count": 4,
+   "avg_rating": 7.75
+  },
+  {
+   "country": "India",
+   "count": 5,
+   "avg_rating": 9.4
+  },
+  {
+   "country": "Romania",
+   "count": 4,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Japan",
+   "count": 20,
+   "avg_rating": 8.95
+  },
+  {
+   "country": "Belgium",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Indonesia",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Taiwan",
+   "count": 12,
+   "avg_rating": 9.08
+  },
+  {
+   "country": "Switzerland",
+   "count": 5,
+   "avg_rating": 8.8
+  },
+  {
+   "country": "Italy",
+   "count": 7,
+   "avg_rating": 8.57
+  },
+  {
+   "country": "Finland",
+   "count": 3,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Ukraine",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Vietnam",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Spain",
+   "count": 4,
+   "avg_rating": 7.5
+  },
+  {
+   "country": "Netherlands",
+   "count": 4,
+   "avg_rating": 9.25
+  },
+  {
+   "country": "China",
+   "count": 8,
+   "avg_rating": 8.88
+  },
+  {
+   "country": "Venezuela",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Chile",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Denmark",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Guadeloupe",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Russian Federation",
+   "count": 2,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Qatar",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Serbia",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Czechia",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "South Korea",
+   "count": 5,
+   "avg_rating": 9.2
+  },
+  {
+   "country": "Philippines",
+   "count": 1,
+   "avg_rating": 8.0
+  }
+ ],
+ "updated_at": "2026-12-01"
+}

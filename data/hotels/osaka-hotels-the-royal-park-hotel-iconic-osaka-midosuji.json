@@ -1,0 +1,415 @@
+{
+ "slug": "osaka-hotels-the-royal-park-hotel-iconic-osaka-midosuji",
+ "name_en": "The Royal Park Hotel Iconic Osaka Midosuji",
+ "name_ko": "더 로얄 파크 호텔 아이코닉 오사카 미도스지",
+ "area": "오사카",
+ "affiliate_url": "https://www.expedia.com/Osaka-Hotels-The-Royal-Park-Hotel-Iconic-Osaka-Midosuji.h39192278.Hotel-Information",
+ "images": [
+  "https://images.trvl-media.com/lodging/40000000/39200000/39192300/39192278/07be1c25.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/40000000/39200000/39192300/39192278/9d4272df.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/40000000/39200000/39192300/39192278/7339b24a.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/40000000/39200000/39192300/39192278/2c4d8a15.jpg?impolicy=resizecrop&rw=1600&ra=fit"
+ ],
+ "summary_ko": "8개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Tripadvisor 8.6점부터 Expedia 9.4점까지예요. 여기어때 투숙객 평점은 8.9점(17,905건)이에요. 야놀자 투숙객 평점은 9.2점(14건)이에요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "washer": true,
+   "front24": true,
+   "luggage": true,
+   "wifi": true,
+   "aircon": true
+  },
+  "stations": [],
+  "checkin": "3:00 pm",
+  "checkout": "11:00 am",
+  "stars": null
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://www.expedia.com/Osaka-Hotels-The-Royal-Park-Hotel-Iconic-Osaka-Midosuji.h39192278.Hotel-Information",
+   "rating_all": 9.4,
+   "count_all": 1855,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "yeogi",
+   "url": "https://www.yeogi.com/overseas-accommodations/14414",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": 8.9,
+   "count_kr": 17905,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/jp/the-royal-park-hotel-iconic-osaka-midosuji.html",
+   "rating_all": 9.0,
+   "count_all": 6330,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": 9.42,
+   "sample_n": 300,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/osaka-hotel-detail-48903776/the-royal-park-hotel-iconic-osaka-midosuji",
+   "rating_all": 9.3,
+   "count_all": 1948,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": 9.15,
+   "sample_n": 307,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "yanolja",
+   "url": "https://nol.yanolja.com/stay/overseas/TDP-68494",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": 9.2,
+   "count_kr": 14,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/the-royal-park-hotel-iconic-osaka-midosuji/hotel/osaka-jp.html",
+   "rating_all": 8.9,
+   "count_all": 6859,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g14127623-d19886354-Reviews-The_Royal_Park_Hotel_Iconic_Osaka_Midosuji-Chuo_Osaka_Osaka_Prefecture_Kinki.html",
+   "rating_all": 8.6,
+   "count_all": 113,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "klook",
+   "url": "https://www.klook.com/en-SG/hotels/detail/393169-the-royal-park-hotel-iconic-osaka-midosuji/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "rakuten",
+   "url": "https://travel.rakuten.com/mys/en-us/hotel_info_item/cnt_japan/sub_osaka/cty_osaka_city/10123456871970/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "ikyu",
+   "url": "https://www.ikyu.com/ko-kr/00002707/review/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "google",
+   "url": "https://www.google.com/maps/place/The+Royal+Park+Hotel+Iconic+Osaka-Midosuji/@34.6871315,135.5002261,17z/data=!3m1!5s0x6000e6e3940e4fe9:0x33a95a7d95175319!4m9!3m8!1s0x6000e73c37fe5847:0x4d5a43ffe354de2c!5m2!4m1!1i2!8m2!3d34.6871315!4d135.5002261!16s%2Fg%2F11flt09q1c?hl=en&entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D",
+   "rating_all": 8.8,
+   "count_all": 1628,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "Spain",
+   "count": 3,
+   "avg_rating": 9.33
+  },
+  {
+   "country": "Japan",
+   "count": 3,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "Australia",
+   "count": 84,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Lithuania",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Romania",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Israel",
+   "count": 13,
+   "avg_rating": 9.38
+  },
+  {
+   "country": "Canada",
+   "count": 9,
+   "avg_rating": 9.44
+  },
+  {
+   "country": "United States",
+   "count": 40,
+   "avg_rating": 9.68
+  },
+  {
+   "country": "Ireland",
+   "count": 6,
+   "avg_rating": 9.33
+  },
+  {
+   "country": "United Kingdom",
+   "count": 46,
+   "avg_rating": 9.24
+  },
+  {
+   "country": "India",
+   "count": 4,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Germany",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Pakistan",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Luxembourg",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Hong Kong",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Sweden",
+   "count": 4,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Netherlands",
+   "count": 5,
+   "avg_rating": 9.6
+  },
+  {
+   "country": "Morocco",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "United Arab Emirates",
+   "count": 10,
+   "avg_rating": 9.3
+  },
+  {
+   "country": "Portugal",
+   "count": 3,
+   "avg_rating": 8.33
+  },
+  {
+   "country": "Singapore",
+   "count": 4,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "China",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Latvia",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Switzerland",
+   "count": 5,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Mexico",
+   "count": 3,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Kuwait",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Thailand",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Türkiye",
+   "count": 3,
+   "avg_rating": 9.33
+  },
+  {
+   "country": "Mauritius",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Slovenia",
+   "count": 2,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Tanzania",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "France",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Belgium",
+   "count": 3,
+   "avg_rating": 8.33
+  },
+  {
+   "country": "Austria",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Italy",
+   "count": 4,
+   "avg_rating": 9.75
+  },
+  {
+   "country": "Greece",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Malaysia",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Cyprus",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "South Africa",
+   "count": 3,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Norway",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Iraq",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Russian Federation",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Denmark",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Fiji",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Saudi Arabia",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Finland",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "New Zealand",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Qatar",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Brazil",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Puerto Rico",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Uzbekistan",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Croatia",
+   "count": 1,
+   "avg_rating": 9.0
+  }
+ ],
+ "updated_at": "2026-12-01"
+}

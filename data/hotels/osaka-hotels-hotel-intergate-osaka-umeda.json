@@ -5,22 +5,23 @@
  "area": "오사카",
  "affiliate_url": "https://expedia.com/affiliates/osaka-hotels-hotel-intergate-osaka-umeda.OePC6Py",
  "images": [
-  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/db9c9ffb.jpg?impolicy=resizecrop&rw=1600&ra=fit",
-  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/944d2909.jpg?impolicy=resizecrop&rw=1600&ra=fit",
-  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/8ca928a2.jpg?impolicy=resizecrop&rw=1600&ra=fit",
   "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/abf7f2ef.jpg?impolicy=resizecrop&rw=1600&ra=fit",
   "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/a17608dd.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/944d2909.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/b5991006.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/27ab2f49.jpg?impolicy=resizecrop&rw=1600&ra=fit",
   "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/5d880887.jpg?impolicy=resizecrop&rw=1600&ra=fit",
   "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/8bf30ecb.jpg?impolicy=resizecrop&rw=1600&ra=fit",
-  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/99dceb06.jpg?impolicy=resizecrop&rw=1600&ra=fit",
   "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/e86a0768.jpg?impolicy=resizecrop&rw=1600&ra=fit",
-  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/594f8256.jpg?impolicy=resizecrop&rw=1600&ra=fit"
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/594f8256.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/210a0492.jpg?impolicy=resizecrop&rw=1600&ra=fit"
  ],
- "summary_ko": "8개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Tripadvisor 7.8점부터 Trip.com 9.2점까지예요. 여기어때 투숙객 평점은 8.9점(17,897건)이에요. 야놀자 투숙객 평점은 8.8점(40건)이에요.",
+ "summary_ko": "8개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Tripadvisor 7.8점부터 Trip.com 9.2점까지예요. 여기어때 투숙객 평점은 8.9점(17,905건)이에요. 야놀자 투숙객 평점은 8.8점(40건)이에요.",
  "stars": null,
  "facts": {
   "amenities": {
    "breakfast": true,
+   "washer": true,
    "nosmoking": true,
    "wifi": true,
    "aircon": true,
@@ -45,7 +46,7 @@
    "platform": "expedia",
    "url": "https://expedia.com/affiliates/osaka-hotels-hotel-intergate-osaka-umeda.OePC6Py",
    "rating_all": 9.2,
-   "count_all": 1332,
+   "count_all": 1337,
    "rating_kr": null,
    "count_kr": 0,
    "sample_all": null,
@@ -58,7 +59,7 @@
    "rating_all": null,
    "count_all": 0,
    "rating_kr": 8.9,
-   "count_kr": 17897,
+   "count_kr": 17905,
    "sample_all": null,
    "sample_n": 0,
    "kr_basis": ""
@@ -67,7 +68,7 @@
    "platform": "booking",
    "url": "https://www.booking.com/hotel/jp/intergate-osaka-umeda.html",
    "rating_all": 8.8,
-   "count_all": 4749,
+   "count_all": 4747,
    "rating_kr": null,
    "count_kr": 1,
    "sample_all": 9.19,
@@ -78,7 +79,7 @@
    "platform": "trip",
    "url": "https://www.trip.com/hotels/osaka-hotel-detail-63326122/hotel-intergate-osaka-umeda/",
    "rating_all": 9.2,
-   "count_all": 1996,
+   "count_all": 1997,
    "rating_kr": null,
    "count_kr": 10,
    "sample_all": 9.22,
@@ -111,7 +112,7 @@
    "platform": "tripadvisor",
    "url": "https://www.tripadvisor.com/Hotel_Review-g298566-d23243380-Reviews-Hotel_Intergate_Osaka_Umeda-Osaka_Osaka_Prefecture_Kinki.html",
    "rating_all": 7.8,
-   "count_all": 53,
+   "count_all": 54,
    "rating_kr": null,
    "count_kr": 0,
    "sample_all": null,
@@ -155,7 +156,7 @@
    "platform": "google",
    "url": "https://www.google.com/maps/place/Hotel+Intergate+Osaka+Umeda/@34.6981353,135.493225,17z/data=!4m9!3m8!1s0x6000e7d8ca57be0f:0xce60d22fbb7cef61!5m2!4m1!1i2!8m2!3d34.6981353!4d135.493225!16s%2Fg%2F11h5mnwr16?hl=en&entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D",
    "rating_all": 8.6,
-   "count_all": 1446,
+   "count_all": 1448,
    "rating_kr": null,
    "count_kr": 0,
    "sample_all": null,
@@ -165,14 +166,14 @@
  ],
  "nations": [
   {
+   "country": "United States",
+   "count": 48,
+   "avg_rating": 9.23
+  },
+  {
    "country": "Singapore",
    "count": 22,
    "avg_rating": 8.95
-  },
-  {
-   "country": "United States",
-   "count": 47,
-   "avg_rating": 9.21
   },
   {
    "country": "Romania",
@@ -376,8 +377,8 @@
   },
   {
    "country": "Bulgaria",
-   "count": 2,
-   "avg_rating": 9.5
+   "count": 1,
+   "avg_rating": 9.0
   },
   {
    "country": "Czechia",
@@ -390,5 +391,5 @@
    "avg_rating": 9.0
   }
  ],
- "updated_at": "2026-11-30"
+ "updated_at": "2026-12-01"
 }

@@ -1,0 +1,380 @@
+{
+ "slug": "osaka-hotels-citadines-namba-osaka",
+ "name_en": "Citadines Namba Osaka",
+ "name_ko": "Citadines Namba Osaka 사진",
+ "area": "오사카",
+ "affiliate_url": "https://expedia.com/affiliates/osaka-hotels-citadines-namba-osaka.hc6Sfa8",
+ "images": [
+  "https://images.trvl-media.com/lodging/45000000/44460000/44458700/44458626/7994e0de.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/45000000/44460000/44458700/44458626/e3718a10.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/45000000/44460000/44458700/44458626/ca361f65.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/45000000/44460000/44458700/44458626/d8c28e82.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/45000000/44460000/44458700/44458626/6c2a865d.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/45000000/44460000/44458700/44458626/156983bb.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/45000000/44460000/44458700/44458626/8b002cf0.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/45000000/44460000/44458700/44458626/8a776f56.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/45000000/44460000/44458700/44458626/a16f77f5.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/45000000/44460000/44458700/44458626/e5549faa.jpg?impolicy=resizecrop&rw=1600&ra=fit"
+ ],
+ "summary_ko": "6개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Tripadvisor 9.0점부터 Expedia 9.6점까지예요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "washer": true,
+   "nosmoking": true,
+   "wifi": true,
+   "aircon": true,
+   "elevator": true
+  },
+  "stations": [
+   {
+    "name": "Airport, Osaka (KIX-Kansai Intl.",
+    "detail": "56 min"
+   }
+  ],
+  "checkin": "3:00 pm",
+  "checkout": "11:00 am",
+  "stars": null
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://expedia.com/affiliates/osaka-hotels-citadines-namba-osaka.hc6Sfa8",
+   "rating_all": 9.6,
+   "count_all": 1815,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/jp/citadines-namba-osaka.html",
+   "rating_all": 9.1,
+   "count_all": 3213,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": 9.39,
+   "sample_n": 300,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/osaka-hotel-detail-52647143/citadines-namba-osaka/",
+   "rating_all": 9.4,
+   "count_all": 1693,
+   "rating_kr": null,
+   "count_kr": 4,
+   "sample_all": 9.54,
+   "sample_n": 307,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "yanolja",
+   "url": "https://nol.yanolja.com/stay/overseas/749950",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/citadines-namba-osaka/hotel/osaka-jp.html",
+   "rating_all": 9.1,
+   "count_all": 5144,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g298566-d19546706-Reviews-Citadines_Namba_Osaka-Osaka_Osaka_Prefecture_Kinki.html",
+   "rating_all": 9.0,
+   "count_all": 108,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "klook",
+   "url": "https://www.klook.com/en-GB/hotels/detail/422190-citadines-namba-osaka/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "rakuten",
+   "url": "https://travel.rakuten.com/usa/en-us/hotel_info_item/cnt_japan/sub_osaka/cty_osaka_city/10123456881028/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "ikyu",
+   "url": "https://www.ikyu.com/ko-kr/00002810/review/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "google",
+   "url": "https://www.google.com/maps/search/Citadines%20Namba%20Osaka%20Osaka?hl=en",
+   "rating_all": 9.4,
+   "count_all": 1530,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "Australia",
+   "count": 72,
+   "avg_rating": 9.39
+  },
+  {
+   "country": "United States",
+   "count": 56,
+   "avg_rating": 9.54
+  },
+  {
+   "country": "United Kingdom",
+   "count": 29,
+   "avg_rating": 9.45
+  },
+  {
+   "country": "Canada",
+   "count": 10,
+   "avg_rating": 9.6
+  },
+  {
+   "country": "India",
+   "count": 12,
+   "avg_rating": 9.25
+  },
+  {
+   "country": "Switzerland",
+   "count": 5,
+   "avg_rating": 9.6
+  },
+  {
+   "country": "Singapore",
+   "count": 21,
+   "avg_rating": 9.1
+  },
+  {
+   "country": "Israel",
+   "count": 18,
+   "avg_rating": 9.22
+  },
+  {
+   "country": "New Zealand",
+   "count": 5,
+   "avg_rating": 9.6
+  },
+  {
+   "country": "South Africa",
+   "count": 5,
+   "avg_rating": 9.8
+  },
+  {
+   "country": "Indonesia",
+   "count": 4,
+   "avg_rating": 9.25
+  },
+  {
+   "country": "Poland",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Ireland",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Mexico",
+   "count": 4,
+   "avg_rating": 9.25
+  },
+  {
+   "country": "Iceland",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Philippines",
+   "count": 3,
+   "avg_rating": 8.33
+  },
+  {
+   "country": "Netherlands",
+   "count": 3,
+   "avg_rating": 9.33
+  },
+  {
+   "country": "Türkiye",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "United Arab Emirates",
+   "count": 4,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Sweden",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Malaysia",
+   "count": 5,
+   "avg_rating": 9.4
+  },
+  {
+   "country": "Trinidad and Tobago",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Hong Kong",
+   "count": 4,
+   "avg_rating": 9.75
+  },
+  {
+   "country": "Greece",
+   "count": 3,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Japan",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Latvia",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Italy",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Thailand",
+   "count": 3,
+   "avg_rating": 9.33
+  },
+  {
+   "country": "Saudi Arabia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "France",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Egypt",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Finland",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Romania",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Vietnam",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Spain",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Luxembourg",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Cyprus",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Austria",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Portugal",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Peru",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Colombia",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Lithuania",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "French Polynesia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "China",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Brazil",
+   "count": 1,
+   "avg_rating": 10.0
+  }
+ ],
+ "updated_at": "2026-12-01"
+}
