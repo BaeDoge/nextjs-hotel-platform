@@ -1,0 +1,1724 @@
+diff --git a/.env.example b/.env.example
+index 9fc42e7..dedacda 100644
+--- a/.env.example
++++ b/.env.example
+@@ -2,3 +2,6 @@ NEXT_PUBLIC_SUPABASE_URL=
+ NEXT_PUBLIC_SUPABASE_ANON_KEY=
+ NEXT_PUBLIC_SITE_URL=https://your-domain.com
+ REVALIDATE_SECRET=
++NEXT_PUBLIC_SITE_URL=https://your-domain.com
++NEXT_PUBLIC_GOOGLE_VERIFICATION=
++NEXT_PUBLIC_NAVER_VERIFICATION=
+diff --git a/README.md b/README.md
+index 0639187..8328a1a 100644
+--- a/README.md
++++ b/README.md
+@@ -69,6 +69,33 @@ git push                                                       # Vercel이 자
+ - `pipeline/img_crawler.py`로 받던 방식을 쓰지 않아도 됩니다. 수집기가 이미 읽은 Expedia 이미지 주소를 바로 내려받습니다. (`--no-images`를 주면 원격 주소를 그대로 씁니다)
+ - 사이트에는 Expedia 페이지에서 읽은 "한국인 체크리스트"(조식·욕조·세탁·금연·한국어 응대 등)와 가까운 역 정보가 함께 표시됩니다. 페이지 구조가 달라 못 읽으면 해당 카드는 숨겨지고, `--debug`로 `out/debug/expedia_text.txt`를 확인해 `pipeline/facts.py`를 고치면 됩니다.
+ 
++### 한국인 후기 분석: 네이버 API 키 받기 (무료)
++이 사이트의 핵심은 사이트별 점수가 아니라 **한국인이 쓴 후기의 만족/불만족과 핵심 키워드**입니다. 한국어 후기를 가장 안정적으로 모으는 길이 네이버 검색 API(블로그·카페)입니다.
++1. https://developers.naver.com/apps/#/register 에서 애플리케이션을 등록합니다. (사용 API: **검색**, 환경: WEB 설정, 서비스 URL은 `http://localhost`)
++2. Client ID / Client Secret을 `pipeline/.env`에 넣습니다.
++   ```
++   NAVER_CLIENT_ID=...
++   NAVER_CLIENT_SECRET=...
++   ```
++3. 수집하면 한국어 호텔명(여기어때·야놀자 제목에서 자동 확보)으로 후기를 모아 분석합니다. 여기어때 후기 텍스트와 Trip.com 한국어 후기도 함께 합쳐집니다.
++- 분석은 키워드 사전 기반이라 **경향**을 보여줍니다. 후기 원문은 저장하지 않고 집계(만족 비율, 항목별 긍/부정, 키워드)만 저장합니다.
++- 블로그·카페 글은 광고성 표현이 있는 글을 걸렀지만 긍정 쪽으로 치우칠 수 있습니다. 화면에도 출처별 건수를 함께 표시합니다.
++
++### 봇 차단 대응
++- 캡차를 자동으로 풀거나 브라우저 지문을 위장하는 방식은 쓰지 않습니다. 약관 문제와 유지 비용이 크고, 막히면 대신 아래 방법으로 줄입니다.
++- **직접 연 Chrome에 붙기**: `pipeline/utils/chrome.bat`으로 연 Chrome에 `--cdp http://localhost:9222`(chrome.bat의 포트에 맞추세요)로 붙으면 실제 사용자 프로필이라 의심을 덜 받습니다.
++- **직접 해결하기**: `--pause-on-block`을 주면 차단 화면에서 멈추고, 브라우저에서 직접 확인한 뒤 Enter를 누르면 이어갑니다.
++- **자동 제외**: 같은 플랫폼이 연속 3번 실패하면 7일간 건너뜁니다(`out/platform_health.json`).
++- 기본 실행에서 뺀 곳: Klook, Ikyu, Jalan, 마이리얼트립(평점을 못 읽거나 검색 실패). 필요하면 `--platforms klook,ikyu`처럼 직접 지정하세요.
++
++### 검색 노출(SEO) 설정
++사이트는 숙소마다 제목·설명·canonical·Open Graph·구조화 데이터(Hotel, BreadcrumbList)와 `sitemap.xml`, `robots.txt`를 자동으로 만듭니다.
++1. Vercel 환경변수 `NEXT_PUBLIC_SITE_URL`에 실제 도메인을 넣습니다. (예: `https://stay-at.kr`) 독자 도메인을 연결하세요.
++2. **Google Search Console**에서 사이트를 등록하고, HTML 태그 인증의 `content` 값을 `NEXT_PUBLIC_GOOGLE_VERIFICATION`에 넣습니다.
++3. **네이버 서치어드바이저**에서 사이트를 등록하고, HTML 태그 인증의 `content` 값을 `NEXT_PUBLIC_NAVER_VERIFICATION`에 넣습니다.
++4. 두 곳 모두 `https://내도메인/sitemap.xml`을 제출합니다. 숙소를 추가해 배포하면 사이트맵이 자동으로 갱신됩니다.
++5. 숙소 페이지 제목은 "<호텔명> 후기 · 한국인 평점 분석" 형태라 "호텔명 + 후기" 검색에 맞춰져 있습니다.
++
+ ## 3. 명령어 옵션
+ 
+ | 옵션 | 의미 |
+@@ -81,6 +108,12 @@ git push                                                       # Vercel이 자
+ | `--headless` | 브라우저 창 없이 실행 (Expedia가 차단할 수 있음) |
+ | `--no-images` | 사진을 내려받지 않고 Expedia 원격 주소를 사용 |
+ | `--no-site-data` | `data/hotels/` 사이트용 JSON을 만들지 않음 |
++| `--platforms kr` | 한국 플랫폼만 수집 (프리셋: `default`, `all`, `kr`) |
++| `--cdp http://localhost:9222` | `pipeline/utils/chrome.bat`으로 연 Chrome에 붙어서 수집 (봇 의심 감소) |
++| `--pause-on-block` | 봇 차단 화면이 보이면 멈추고, 직접 해결한 뒤 Enter로 이어감 |
++| `--ignore-health` | 연속 실패로 자동 제외된 플랫폼도 실행 |
++| `--no-nearby` | 주변 역/편의시설(OpenStreetMap) 조회를 건너뜀 |
++| `--ko-limit 300` | 네이버 후기 최대 수 |
+ | `--city`, `--area` | 도시 영문명(구글 지도 검색용) / 사이트에 표시할 지역명 |
+ 
+ ## 4. 연동 플랫폼 종류
+@@ -108,6 +141,8 @@ git push                                                       # Vercel이 자
+ 3. 사이트 간 비교는 점수 자체가 아니라 **같은 플랫폼의 다른 숙소와 비교한 상대 순위("상위 N%")**로 합니다. 숙소가 8곳 이상 모여야 계산됩니다.
+ 4. 한국인 후기가 20건 미만이면 평점을 계산하지 않습니다.
+ 
++**한국 플랫폼(실험)**: 트리플, 호텔패스, 인터파크 투어를 추가했습니다. 아직 실제 페이지 구조를 확인하지 못해, 안 읽히면 자동으로 제외됩니다.
++
+ **일부러 넣지 않은 곳**
+ - Hotels.com · Orbitz · Travelocity · ebookers: Expedia와 같은 숙소 ID와 같은 후기 풀을 씁니다. 넣으면 같은 평점이 중복됩니다.
+ - Kayak · Trivago · HotelsCombined: 다른 사이트의 점수를 모아 보여주는 메타검색이라 독립된 데이터가 아닙니다.
+diff --git a/app/globals.css b/app/globals.css
+index eb9ccd1..d367245 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -116,3 +116,21 @@ select{padding:12px 16px;border-radius:99px;background:#101833;color:var(--ink);
+ @media(max-width:720px){.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:300px;border-radius:22px}.gal-i{flex:0 0 86%;scroll-snap-align:center;border-radius:18px}.gal.n4 .i3{display:block}.gal-all{display:none}
+ .panel{padding:20px}.cta-bar>div{display:none}.cta-bar{padding:8px}.steps{grid-template-columns:1fr}}
+ @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
++.h1s{display:block;font-size:.38em;font-weight:600;letter-spacing:-.02em;color:var(--mute);margin-top:6px}
++.big-sat{font-size:clamp(20px,3vw,28px);margin:0 0 16px;letter-spacing:-.03em}.big-sat b{font-weight:800}.big-sat .gt{font-size:1.25em}
++.sat-bar{display:flex;height:16px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.08)}.sat-bar i{display:block;height:100%;transition:width 1s cubic-bezier(.2,.8,.2,1)}.sat-bar.sm{height:10px}
++.sat-bar .g,.asp-bar .g,.sat-leg .g{background:var(--good)}.sat-bar .n,.asp-bar .n,.sat-leg .n{background:rgba(255,255,255,.28)}.sat-bar .b,.asp-bar .b,.sat-leg .b{background:var(--warn)}
++.sat-leg{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--mute)}.sat-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.sat-leg b{color:var(--ink)}
++.cmp-t{margin:8px 0 0;font-size:13px;color:var(--mute)}.cmp-t b{color:var(--good)}.mt{margin-top:22px}.panel h3 small{font-weight:400;color:var(--dim)}
++.asp{list-style:none;margin:0;padding:0;display:grid;gap:10px}.asp li{display:grid;grid-template-columns:110px 1fr 48px;gap:12px;align-items:center;font-size:14px}.asp-l{color:var(--ink);font-weight:600}
++.asp-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.06)}.asp-bar i{display:block;height:100%}.asp em{font-style:normal;color:var(--dim);font-size:12px;text-align:right}
++.kw{display:grid;gap:18px}.kwl{display:flex;flex-wrap:wrap;gap:8px}.kwc{display:inline-flex;align-items:baseline;gap:3px;padding:6px 12px;border-radius:99px;font-weight:700;border:1px solid var(--line)}
++.kwc sup{font-size:10px;font-weight:600;opacity:.7}.kwc.pos{background:rgba(52,224,161,.12);color:var(--good);border-color:rgba(52,224,161,.3)}.kwc.neg{background:rgba(255,184,77,.12);color:var(--warn);border-color:rgba(255,184,77,.3)}
++.map{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line)}.map iframe{display:block;width:100%;height:340px;border:0;filter:saturate(.9) contrast(1.02)}
++.map-link{position:absolute;right:12px;bottom:12px;padding:10px 16px;font-size:13px;background:rgba(7,11,23,.82);backdrop-filter:blur(10px)}
++.near{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}.near li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}.near span{grid-column:2;color:var(--mute);font-size:13px}
++.nchips{display:flex;flex-wrap:wrap;gap:8px}.nchip{padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid var(--line);color:var(--dim)}.nchip.on{color:var(--good);border-color:rgba(52,224,161,.4);background:rgba(52,224,161,.08)}.nchip small{opacity:.7;font-weight:400}
++.panel.dim{background:rgba(255,255,255,.03)}.board .avg{stroke:#ffd27a;stroke-width:2;stroke-dasharray:3 3;opacity:.9}.pavg{font:600 11px var(--font);fill:#ffd27a}.pavg .pn{fill:var(--dim);font-weight:400}.lg.avg{width:2px;height:12px;background:#ffd27a;margin:0 9px 0 4px}
++.faq{display:grid;gap:10px}.faq details{border-radius:18px;background:var(--card);border:1px solid var(--line);padding:4px 20px}.faq summary{cursor:pointer;font-weight:700;padding:14px 0;list-style:none}.faq summary::-webkit-details-marker{display:none}
++.faq summary::after{content:"+";float:right;color:var(--dim);transition:transform .2s}.faq details[open] summary::after{transform:rotate(45deg)}.faq p{margin:0 0 16px;color:var(--mute)}
++@media(max-width:720px){.asp li{grid-template-columns:86px 1fr 40px}}
+diff --git a/app/hotels/[slug]/page.tsx b/app/hotels/[slug]/page.tsx
+index 1d3c607..b7388cb 100644
+--- a/app/hotels/[slug]/page.tsx
++++ b/app/hotels/[slug]/page.tsx
+@@ -1,19 +1,31 @@
++import type { Metadata } from "next";
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+ import { getHotels } from "@/lib/data";
+-import { CHECKLIST, buildInsights, gapOf } from "@/lib/insights";
++import { CHECKLIST, buildInsights, gapOf, satisfaction } from "@/lib/insights";
++import { SITE_URL, abs } from "@/lib/site";
+ import { Gallery } from "../../ui/Gallery";
+-import { Donut, GapMeter, PlatformBoard, PriceLine, TrustGauge } from "../../ui/Charts";
++import { AspectBars, Donut, GapMeter, KeywordChips, PlatformBoard, PriceLine, SatisfactionBar, TrustGauge } from "../../ui/Charts";
+ import { HotelCard } from "../../ui/HotelCard";
+ import { Icon } from "../../ui/Icon";
++import { MapEmbed } from "../../ui/MapEmbed";
+ import { Reveal, Ring } from "../../ui/motion";
+ 
+ export const revalidate = 3600;
+ export async function generateStaticParams() { return (await getHotels()).map((h) => ({ slug: h.slug })); }
+-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
++
++export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+   const { slug } = await params;
+   const h = (await getHotels()).find((x) => x.slug === slug);
+-  return h ? { title: `${h.name_ko} 한국인 평점 분석`, description: h.summary_ko } : {};
++  if (!h) return {};
++  const sat = satisfaction(h);
++  const description = (sat ? `${h.name_ko} 한국인 후기 ${h.analysis?.n_used}건 분석: ${sat.satisfied}%가 만족했어요. ` : "") + h.summary_ko;
++  const img = h.images?.[0] ?? h.hero_image;
++  return {
++    title: `${h.name_ko} 후기 · 한국인 평점 분석`, description: description.slice(0, 200), alternates: { canonical: `/hotels/${h.slug}` },
++    openGraph: { type: "website", title: `${h.name_ko} 한국인 후기 분석`, description: description.slice(0, 200), url: `/hotels/${h.slug}`, images: img ? [{ url: abs(img) }] : undefined },
++    twitter: { card: "summary_large_image" },
++  };
+ }
+ 
+ export default async function HotelPage({ params }: { params: Promise<{ slug: string }> }) {
+@@ -22,12 +34,27 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
+   const h = all.find((x) => x.slug === slug);
+   if (!h) notFound();
+   const { insights, trust, verdict } = buildInsights(h);
+-  const g = gapOf(h), am = h.facts?.amenities, stations = h.facts?.stations ?? [];
++  const g = gapOf(h), sat = satisfaction(h), an = h.analysis, am = h.facts?.amenities, near = h.facts?.nearby, stations = near?.stations?.length ? null : h.facts?.stations ?? [];
+   const imgs = h.images?.length ? h.images : h.hero_image ? [h.hero_image] : [];
+   const related = all.filter((x) => x.slug !== h.slug).slice(0, 3);
+   const share = h.count_all ? Math.round((h.count_kr / h.count_all) * 100) : 0;
++  const station = near?.stations?.[0];
++  const faq = [
++    { q: `${h.name_ko} 한국인 후기는 어떤가요?`, a: sat ? `한국인 후기 ${an?.n_used?.toLocaleString()}건을 분석한 결과 ${sat.satisfied}%가 만족했고 ${sat.dissatisfied}%는 불만족이었어요.` : h.summary_ko },
++    ...(station ? [{ q: `${h.name_ko}에서 가까운 역은 어디인가요?`, a: `${station.name}역까지 도보 약 ${station.walk_min}분(약 ${station.meters}m)이에요. (OpenStreetMap 기준)` }] : []),
++    ...(am && "korean_staff" in am ? [{ q: `${h.name_ko}은 한국어 응대가 가능한가요?`, a: am.korean_staff ? "숙소 정보에 한국어가 지원 언어로 표시돼 있어요." : "숙소 정보에 한국어는 지원 언어로 표시돼 있지 않아요. 번역 앱을 준비하면 좋아요." }] : []),
++    { q: `${h.name_ko}은 어디서 예약하나요?`, a: "아래 예약 버튼을 누르면 Expedia 예약 페이지로 이동해요. 가격과 객실은 날짜에 따라 달라지니 예약 화면에서 확인하세요." },
++  ];
++  const ld = {
++    "@context": "https://schema.org", "@type": "Hotel", name: h.name_ko, alternateName: h.name_en, description: h.summary_ko, url: `${SITE_URL}/hotels/${h.slug}`,
++    image: imgs.slice(0, 5).map(abs), address: { "@type": "PostalAddress", addressLocality: h.area, addressCountry: "JP" },
++    ...(h.lat != null && h.lng != null ? { geo: { "@type": "GeoCoordinates", latitude: h.lat, longitude: h.lng } } : {}),
++  };
++  const crumbs = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
++    { "@type": "ListItem", position: 1, name: "Stay-at", item: SITE_URL }, { "@type": "ListItem", position: 2, name: h.name_ko, item: `${SITE_URL}/hotels/${h.slug}` }] };
+   return (
+     <main className="wrap detail">
++      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([ld, crumbs]) }} />
+       <Link href="/#explore" className="back"><Icon name="back" size={16} /> 목록으로</Link>
+       <Reveal><Gallery images={imgs} alt={h.name_ko} /></Reveal>
+ 
+@@ -35,55 +62,68 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
+         <section className="d-head">
+           <div>
+             <div className="chips"><span className={`chip ${verdict.tone}`}>{verdict.label}</span><span className="chip plain">{h.area}</span>{h.stars ? <span className="chip plain">{h.stars}성급</span> : null}{h.kr_tier === "good" && <span className="chip kr">한국인 호평</span>}</div>
+-            <h1>{h.name_ko}</h1>
++            <h1>{h.name_ko} <span className="h1s">한국인 후기 분석</span></h1>
+             <p className="sub">{h.name_en}</p>
+             {h.kr_index != null && <p className="rankline"><Icon name="trophy" size={16} /> {h.area} 숙소 {all.length}곳 중 한국인 평가 상위 {Math.max(1, 100 - h.kr_index)}%</p>}
+             <p className="sum">{h.summary_ko}</p>
+           </div>
+           <div className="rings">
+-            <Ring value={h.rating_kr} size={132} stroke={11} label="한국인" tone="kr" />
+-            <Ring value={h.rating_all} size={104} stroke={9} label="전체" tone="all" />
++            {sat ? <Ring value={sat.satisfied} max={100} decimals={0} suffix="%" size={132} stroke={11} label="한국인 만족" tone="kr" />
++              : <Ring value={h.rating_kr} size={132} stroke={11} label="한국인 평점" tone="kr" />}
+           </div>
+         </section>
+       </Reveal>
+ 
+       <div className="bento">
++        {an && sat ? (<>
++          <Reveal className="b7"><section className="panel"><h2><Icon name="users" size={18} /> 한국인 후기 분석</h2>
++            <p className="big-sat"><b>{an.n_used?.toLocaleString()}건</b> 중 <b className="gt">{sat.satisfied}%</b>가 만족했어요</p>
++            <SatisfactionBar s={sat} />
++            {an.aspects.length > 0 && <><h3 className="mt">항목별 평가 <small>(초록: 긍정 · 회색: 중립 · 주황: 부정)</small></h3><AspectBars aspects={an.aspects} /></>}
++            <p className="note mt">출처: {an.sources.map((s) => `${s.label} ${s.n}건`).join(", ")}. 후기 문장의 키워드로 분류한 경향이라 오차가 있을 수 있어요. 블로그·카페 글은 광고성 글을 일부 걸렀지만 긍정 쪽으로 치우칠 수 있어요.</p>
++          </section></Reveal>
++          <Reveal className="b5" delay={80}><section className="panel"><h2><Icon name="sparkle" size={18} /> 핵심 키워드</h2><KeywordChips kw={an.keywords} /></section></Reveal>
++        </>) : (
++          <Reveal className="b12"><section className="panel"><h2><Icon name="users" size={18} /> 한국인 후기 분석</h2>
++            <p className="mute">한국인이 남긴 후기를 모아 분석하는 중이에요. 분석이 끝나면 만족도, 항목별 평가, 핵심 키워드가 여기에 표시돼요.</p></section></Reveal>
++        )}
++
+         <Reveal className="b7"><section className="panel"><h2><Icon name="sparkle" size={18} /> 한국인 인사이트</h2>
+           <ul className="ins">{insights.map((it, i) => <li key={i} className={it.tone}><span className="ins-i"><Icon name={it.icon} size={18} /></span><div><b>{it.title}</b><p>{it.body}</p></div></li>)}</ul>
+           {insights.length === 0 && <p className="mute">분석할 데이터를 모으는 중이에요.</p>}
+         </section></Reveal>
+ 
+-        <Reveal className="b5" delay={80}><section className="panel"><h2><Icon name="users" size={18} /> 한국인 vs 전체</h2>
+-          {g !== null ? <>
+-            <div className="duo"><span className={`gap ${g >= 0 ? "up" : "down"}`}>{g > 0 ? "+" : ""}{g.toFixed(1)}</span>
+-              <p>{h.basis === "same" ? `한국인 ${h.rating_kr.toFixed(1)}점, 전체 ${h.rating_all.toFixed(1)}점 (같은 표본). 한국인 후기는 표본의 ${share}%예요.` : `한국 플랫폼 평균 ${h.rating_kr.toFixed(1)}점, 전 세계 플랫폼 평균 ${h.rating_all.toFixed(1)}점이에요. 플랫폼마다 점수 기준이 달라 참고용이에요.`}</p></div>
+-            <GapMeter all={h.rating_all} kr={h.rating_kr} />
+-          </> : <p className="mute">한국인 평점을 수집하고 있어요.</p>}
+-          <div className="sep" />
+-          <h3>분석 신뢰도</h3><TrustGauge t={trust} />
+-        </section></Reveal>
++        <Reveal className="b5" delay={80}><section className="panel"><h2><Icon name="trophy" size={18} /> 분석 신뢰도</h2><TrustGauge t={trust} /></section></Reveal>
+ 
+-        {h.platforms && h.platforms.length > 0 && <Reveal className="b12"><section className="panel"><h2><Icon name="layers" size={18} /> 플랫폼별 평점</h2>
+-          <p className="note">점수 기준이 사이트마다 달라서, 한국인 비교는 같은 플랫폼의 같은 표본 안에서만 하고 &quot;상위 N%&quot;는 같은 플랫폼의 다른 숙소와 비교한 값이에요.</p>
+-          <PlatformBoard items={h.platforms} /></section></Reveal>}
++        {h.lat != null && h.lng != null && <Reveal className={near ? "b7" : "b12"}><section className="panel"><h2><Icon name="train" size={18} /> 위치</h2><MapEmbed lat={h.lat} lng={h.lng} name={h.name_ko} /></section></Reveal>}
++        {near && <Reveal className="b5" delay={80}><section className="panel"><h2><Icon name="train" size={18} /> 주변 정보</h2>
++          <ul className="near">{near.stations.slice(0, 4).map((s) => <li key={s.name}><Icon name="train" size={16} /><b>{s.name}</b><span>도보 약 {s.walk_min}분 · {s.meters}m</span></li>)}</ul>
++          <div className="nchips">{([["convenience", "편의점", "400m"], ["drugstore", "드럭스토어·약국", "600m"], ["supermarket", "슈퍼마켓", "600m"], ["restaurant", "식당", "400m"]] as const).map(([k, l, r]) =>
++            <span key={k} className={`nchip ${near.counts[k] ? "on" : ""}`}>{l} {near.counts[k] ?? 0}곳 <small>{r}</small></span>)}</div>
++          <p className="note">OpenStreetMap 데이터 기준이라 실제와 다를 수 있어요.</p></section></Reveal>}
+ 
+-        {h.nations.length > 0 && <Reveal className="b5"><section className="panel"><h2><Icon name="globe" size={18} /> 어느 나라 투숙객이 묵었나</h2><Donut nations={h.nations} /></section></Reveal>}
+-
+-        {am && Object.keys(am).length > 0 && <Reveal className={h.nations.length > 0 ? "b7" : "b12"}><section className="panel"><h2><Icon name="check" size={18} /> 예약 전 체크리스트</h2>
++        {am && Object.keys(am).length > 0 && <Reveal className="b7"><section className="panel"><h2><Icon name="check" size={18} /> 예약 전 체크리스트</h2>
+           <div className="checks">{CHECKLIST.map((c) => { const v = am[c.key]; return <div key={c.key} className={`chk ${v === true ? "yes" : v === false ? "no" : "unk"}`}><Icon name={c.icon} size={20} /><b>{c.label}</b><small>{v === true ? "있어요" : v === false ? "없어요" : "미확인"}</small></div>; })}</div>
+           <p className="note">Expedia 숙소 페이지에 표시된 정보 기준이에요. &quot;미확인&quot;은 없다는 뜻이 아니라 페이지에서 확인하지 못했다는 뜻이에요.</p>
++          {(h.facts?.checkin || h.facts?.checkout) && <p className="note">체크인 {h.facts?.checkin ?? "-"} · 체크아웃 {h.facts?.checkout ?? "-"}</p>}
+         </section></Reveal>}
++        {h.nations.length > 0 && <Reveal className="b5" delay={80}><section className="panel"><h2><Icon name="globe" size={18} /> 투숙객 국적</h2>
++          <Donut nations={h.nations} /><p className="note mt">{h.nations_source ? `${h.nations_source === "booking" ? "Booking.com" : h.nations_source} 리뷰 표본 기준이에요. ` : ""}플랫폼마다 이용 국가가 달라 한국인 비중은 낮게 보일 수 있어요.</p></section></Reveal>}
++        {stations && stations.length > 0 && <Reveal className="b12"><section className="panel"><h2><Icon name="train" size={18} /> 가까운 교통</h2>
++          <div className="loc">{stations.map((s) => <div key={s.name} className="loc-i"><Icon name="train" size={18} /><b>{s.name}</b><span>{s.detail}</span></div>)}</div></section></Reveal>}
+ 
+-        {(stations.length > 0 || h.facts?.checkin || h.facts?.checkout) && <Reveal className="b12"><section className="panel"><h2><Icon name="train" size={18} /> 위치와 이용 안내</h2>
+-          <div className="loc">
+-            {stations.map((s) => <div key={s.name} className="loc-i"><Icon name="train" size={18} /><b>{s.name}</b><span>{s.detail}</span></div>)}
+-            {h.facts?.checkin && <div className="loc-i"><Icon name="clock" size={18} /><b>체크인</b><span>{h.facts.checkin}</span></div>}
+-            {h.facts?.checkout && <div className="loc-i"><Icon name="clock" size={18} /><b>체크아웃</b><span>{h.facts.checkout}</span></div>}
+-          </div></section></Reveal>}
++        {h.platforms && h.platforms.length > 0 && <Reveal className="b12"><section className="panel dim"><h2><Icon name="layers" size={18} /> 참고: 사이트별 평점</h2>
++          <p className="note">점수 기준이 사이트마다 달라서 숫자 자체보다 &quot;같은 사이트의 {h.area} 평균과 비교한 위치&quot;를 보세요. 한국인 비교는 같은 사이트의 같은 표본 안에서만 해요.</p>
++          {g !== null && h.basis === "same" && <div className="duo"><span className={`gap ${g >= 0 ? "up" : "down"}`}>{g > 0 ? "+" : ""}{g.toFixed(1)}</span><p>한국인 {h.rating_kr.toFixed(1)}점, 전체 {h.rating_all.toFixed(1)}점(같은 표본). 한국인 후기는 표본의 {share}%예요.</p></div>}
++          {g !== null && h.basis === "same" && <GapMeter all={h.rating_all} kr={h.rating_kr} />}
++          <PlatformBoard items={h.platforms} area={h.area} /></section></Reveal>}
+ 
+         {h.prices.length > 1 && <Reveal className="b12"><section className="panel"><h2><Icon name="chart" size={18} /> 가격 흐름</h2><PriceLine prices={h.prices} /></section></Reveal>}
+       </div>
+ 
++      <section className="sec"><Reveal><div className="sec-h"><h2>자주 묻는 질문</h2></div></Reveal>
++        <div className="faq">{faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div></section>
++
+       {related.length > 0 && <section className="sec"><Reveal><div className="sec-h"><h2>다른 숙소도 볼까요</h2></div></Reveal><div className="grid">{related.map((r, i) => <HotelCard key={r.slug} h={r} i={i} />)}</div></section>}
+ 
+       <div className="cta-bar"><div><b>{h.name_ko}</b><span>예약은 Expedia에서 이어져요</span></div>
+diff --git a/app/layout.tsx b/app/layout.tsx
+index cf31849..5653cf6 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -1,20 +1,33 @@
+ import type { Metadata } from "next";
+ import Link from "next/link";
++import { SITE_NAME, SITE_URL } from "@/lib/site";
+ import "./globals.css";
+ 
++const TITLE = "Stay-at · 한국인을 위한 숙소 분석기";
++const DESC = "여러 예약 사이트의 후기를 모아, 한국인 투숙객은 만족했는지 불만족했는지 항목별로 보여주는 숙소 분석기. 오사카 호텔 한국인 후기와 평점을 한눈에 비교하세요.";
++const g = process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION, n = process.env.NEXT_PUBLIC_NAVER_VERIFICATION;
++
+ export const metadata: Metadata = {
+-  title: { default: "Stay-at · 한국인을 위한 숙소 분석기", template: "%s · Stay-at" },
+-  description: "여러 예약 사이트의 평점과 후기를 모아, 한국인 투숙객은 어떻게 평가했는지 한눈에 보여주는 숙소 분석기",
+-  openGraph: { title: "Stay-at · 한국인을 위한 숙소 분석기", description: "한국인 기준으로 다시 읽는 숙소 평점과 후기", type: "website", locale: "ko_KR" },
++  metadataBase: new URL(SITE_URL),
++  title: { default: TITLE, template: `%s · ${SITE_NAME}` },
++  description: DESC,
++  keywords: ["오사카 호텔", "오사카 숙소 추천", "한국인 후기", "호텔 후기 분석", "일본 호텔 평점", "숙소 비교"],
++  alternates: { canonical: "/" },
++  robots: { index: true, follow: true },
++  openGraph: { title: TITLE, description: DESC, type: "website", locale: "ko_KR", siteName: SITE_NAME, url: "/" },
++  twitter: { card: "summary_large_image", title: TITLE, description: DESC },
++  verification: { ...(g ? { google: g } : {}), ...(n ? { other: { "naver-site-verification": n } } : {}) },
+ };
+ 
+ export default function RootLayout({ children }: { children: React.ReactNode }) {
++  const site = { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, alternateName: "한국인을 위한 숙소 분석기", url: SITE_URL, inLanguage: "ko-KR" };
+   return (
+     <html lang="ko">
+       <head>
+         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />
+         <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+         <noscript><style>{".reveal{opacity:1!important;transform:none!important}"}</style></noscript>
++        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(site) }} />
+       </head>
+       <body>
+         <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
+diff --git a/app/robots.ts b/app/robots.ts
+new file mode 100644
+index 0000000..7877a25
+--- /dev/null
++++ b/app/robots.ts
+@@ -0,0 +1,6 @@
++import type { MetadataRoute } from "next";
++import { SITE_URL } from "@/lib/site";
++
++export default function robots(): MetadataRoute.Robots {
++  return { rules: [{ userAgent: "*", allow: "/", disallow: ["/api/"] }], sitemap: `${SITE_URL}/sitemap.xml`, host: SITE_URL };
++}
+diff --git a/app/sitemap.ts b/app/sitemap.ts
+new file mode 100644
+index 0000000..225e02f
+--- /dev/null
++++ b/app/sitemap.ts
+@@ -0,0 +1,11 @@
++import type { MetadataRoute } from "next";
++import { getHotels } from "@/lib/data";
++import { SITE_URL } from "@/lib/site";
++
++export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
++  const hotels = await getHotels();
++  return [
++    { url: SITE_URL, changeFrequency: "daily", priority: 1 },
++    ...hotels.map((h) => ({ url: `${SITE_URL}/hotels/${h.slug}`, lastModified: h.updated_at ?? undefined, changeFrequency: "weekly" as const, priority: 0.8 })),
++  ];
++}
+diff --git a/app/ui/Charts.tsx b/app/ui/Charts.tsx
+index 44ac409..2297f0b 100644
+--- a/app/ui/Charts.tsx
++++ b/app/ui/Charts.tsx
+@@ -17,11 +17,11 @@ export function GapMeter({ all, kr }: { all: number; kr: number }) {
+ }
+ 
+ // 플랫폼별 평점 보드
+-export function PlatformBoard({ items }: { items: PlatformRating[] }) {
++export function PlatformBoard({ items, area = "오사카" }: { items: PlatformRating[]; area?: string }) {
+   const rows = items.filter((p) => p.rating_all || p.rating_kr).sort((a, b) => Number(b.rating_all ?? b.rating_kr) - Number(a.rating_all ?? a.rating_kr));
+   if (!rows.length) return null;
+   const vals = rows.flatMap((p) => [p.rating_all, p.rating_kr].filter(Boolean).map(Number));
+-  const lo = Math.min(6, Math.floor(Math.min(...vals))), X0 = 190, X1 = 610, H = 58, T = 36;
++  const lo = Math.min(6, Math.floor(Math.min(...vals))), X0 = 190, X1 = 560, H = 58, T = 36;
+   const x = (v: number) => X0 + ((Math.min(10, Math.max(lo, v)) - lo) / (10 - lo)) * (X1 - X0);
+   const ticks = Array.from({ length: 10 - lo + 1 }, (_, i) => lo + i);
+   return (
+@@ -35,11 +35,13 @@ export function PlatformBoard({ items }: { items: PlatformRating[] }) {
+           const n = p.sample_n || p.count_all;
+           const cnt = a && k ? `같은 표본 ${n}건, 한국인 ${p.count_kr}건${a0 && p.sample_all ? ` (공식 ${a0.toFixed(1)})` : ""}` : a && p.count_kr ? `표본 ${n}건, 한국인 ${p.count_kr}건(부족)` : `${(p.count_all || p.count_kr || 0).toLocaleString()}건`;
+           const rank = [a0 && p.pct_all != null ? `전체 상위 ${Math.max(1, 100 - p.pct_all)}%` : null, k && p.pct_kr != null ? `한국인 상위 ${Math.max(1, 100 - p.pct_kr)}%` : null].filter(Boolean).join(", ");
++          const krOnly = !!k && !a0, pa = krOnly ? p.peer_avg_kr : p.peer_avg_all, pn = krOnly ? p.peer_n_kr : p.peer_n_all;
+           return (
+             <g key={p.platform} className="brow" style={{ animationDelay: `${i * 70}ms` }}>
+               <text className="pname" x={0} y={y - 9}>{pname(p.platform)}</text>
+               <text className="pcnt" x={0} y={y + 8}>{cnt}</text>
+               {rank && <text className="prank" x={0} y={y + 23}>{rank}</text>}
++              {pa && <><line className="avg" x1={x(pa)} x2={x(pa)} y1={y - 16} y2={y + 16} /><text className="pavg" x={655} y={y + 4} textAnchor="end">{area} 평균 {pa.toFixed(1)}<tspan className="pn"> ({pn}곳)</tspan></text></>}
+               {a && k && <line stroke="url(#bk)" strokeWidth="3" strokeLinecap="round" opacity=".55" x1={x(a)} x2={x(k)} y1={y} y2={y} />}
+               {a && <><circle className="dot" cx={x(a)} cy={y} r="9" /><text className="val" x={x(a) + (k && k > a ? -15 : 15)} y={y + 5} textAnchor={k && k > a ? "end" : "start"}>{a.toFixed(1)}</text></>}
+               {k && <><rect fill="url(#bk)" x={x(k) - 8} y={y - 8} width="16" height="16" rx="3" transform={`rotate(45 ${x(k)} ${y})`} /><text className="val k" x={x(k) + (a && a > k ? -15 : 15)} y={y + 5} textAnchor={a && a > k ? "end" : "start"}>{k.toFixed(1)}</text></>}
+@@ -47,7 +49,7 @@ export function PlatformBoard({ items }: { items: PlatformRating[] }) {
+           );
+         })}
+       </svg>
+-      <p className="legend"><span><i className="lg all" />전체 투숙객</span><span><i className="lg kr" />한국인 (한국 플랫폼 포함)</span></p>
++      <p className="legend"><span><i className="lg all" />전체 투숙객</span><span><i className="lg kr" />한국인 (한국 플랫폼 포함)</span><span><i className="lg avg" />{area} 같은 플랫폼 평균</span></p>
+     </div>
+   );
+ }
+@@ -101,3 +103,41 @@ export function PriceLine({ prices }: { prices: Hotel["prices"] }) {
+     </div>
+   );
+ }
++
++type Sat = { satisfied: number; neutral: number; dissatisfied: number };
++export function SatisfactionBar({ s }: { s: Sat }) {
++  return (
++    <div className="sat">
++      <div className="sat-bar" role="img" aria-label={`만족 ${s.satisfied}%, 보통 ${s.neutral}%, 불만족 ${s.dissatisfied}%`}>
++        <i className="g" style={{ width: `${s.satisfied}%` }} /><i className="n" style={{ width: `${s.neutral}%` }} /><i className="b" style={{ width: `${s.dissatisfied}%` }} />
++      </div>
++      <div className="sat-leg"><span><i className="g" />만족 <b>{s.satisfied}%</b></span><span><i className="n" />보통 <b>{s.neutral}%</b></span><span><i className="b" />불만족 <b>{s.dissatisfied}%</b></span></div>
++    </div>
++  );
++}
++
++export function AspectBars({ aspects }: { aspects: { key: string; label: string; mentions: number; pos: number; neg: number }[] }) {
++  return (
++    <ul className="asp">
++      {aspects.map((a) => {
++        const t = Math.max(1, a.mentions), neu = Math.max(0, a.mentions - a.pos - a.neg);
++        return (
++          <li key={a.key}><span className="asp-l">{a.label}</span>
++            <div className="asp-bar" role="img" aria-label={`${a.label}: 긍정 ${a.pos}건, 부정 ${a.neg}건`}><i className="g" style={{ width: `${(a.pos / t) * 100}%` }} /><i className="n" style={{ width: `${(neu / t) * 100}%` }} /><i className="b" style={{ width: `${(a.neg / t) * 100}%` }} /></div>
++            <em>{a.mentions}건</em></li>
++        );
++      })}
++    </ul>
++  );
++}
++
++export function KeywordChips({ kw }: { kw: { pos: { word: string; count: number }[]; neg: { word: string; count: number }[] } }) {
++  const max = Math.max(1, ...kw.pos.map((k) => k.count), ...kw.neg.map((k) => k.count));
++  const chip = (cls: string) => (k: { word: string; count: number }) => <span key={k.word} className={`kwc ${cls}`} style={{ fontSize: 13 + Math.round((k.count / max) * 7) }}>{k.word}<sup>{k.count}</sup></span>;
++  return (
++    <div className="kw">
++      {kw.pos.length > 0 && <div><h3>칭찬 키워드</h3><div className="kwl">{kw.pos.map(chip("pos"))}</div></div>}
++      {kw.neg.length > 0 && <div><h3>아쉬움 키워드</h3><div className="kwl">{kw.neg.map(chip("neg"))}</div></div>}
++    </div>
++  );
++}
+diff --git a/app/ui/HotelCard.tsx b/app/ui/HotelCard.tsx
+index 2e8664c..789531b 100644
+--- a/app/ui/HotelCard.tsx
++++ b/app/ui/HotelCard.tsx
+@@ -1,11 +1,11 @@
+ import Link from "next/link";
+ import type { Hotel } from "@/lib/data";
+-import { gapOf } from "@/lib/insights";
++import { gapOf, satisfaction } from "@/lib/insights";
+ import { Ring } from "./motion";
+ import { Icon } from "./Icon";
+ 
+ export function HotelCard({ h, i = 0 }: { h: Hotel; i?: number }) {
+-  const g = gapOf(h), np = (h.platforms ?? []).filter((p) => p.rating_all || p.rating_kr).length;
++  const g = gapOf(h), sat = satisfaction(h), np = (h.platforms ?? []).filter((p) => p.rating_all || p.rating_kr).length;
+   return (
+     <Link href={`/hotels/${h.slug}`} className="card" style={{ animationDelay: `${Math.min(i, 10) * 70}ms` }}>
+       <div className="card-img">
+@@ -16,18 +16,26 @@ export function HotelCard({ h, i = 0 }: { h: Hotel; i?: number }) {
+           {h.kr_tier === "good" && <span className="chip kr">한국인 호평</span>}
+           {h.kr_tier === "bad" && <span className="chip warn">평가 낮음</span>}
+         </div>
+-        <div className="card-ring"><Ring value={h.rating_kr || h.rating_all} size={66} stroke={6} tone={h.rating_kr ? "kr" : "all"} /></div>
++        <div className="card-ring">
++          {sat ? <Ring value={sat.satisfied} max={100} decimals={0} suffix="%" size={66} stroke={6} label="만족" />
++            : <Ring value={h.rating_kr || h.rating_all} size={66} stroke={6} tone={h.rating_kr ? "kr" : "all"} />}
++        </div>
+       </div>
+       <div className="card-b">
+         <h3>{h.name_ko}</h3>
+         <p className="en">{h.name_en} · {h.area}{h.stars ? ` · ${h.stars}성급` : ""}</p>
+-        <div className="cmp">
+-          <div className="cmp-r"><span>한국인</span><div className="bar kr"><i style={{ width: `${Math.min(100, h.rating_kr * 10)}%` }} /></div><b>{h.rating_kr ? h.rating_kr.toFixed(1) : "수집 중"}</b></div>
+-          <div className="cmp-r"><span>전체</span><div className="bar"><i style={{ width: `${Math.min(100, h.rating_all * 10)}%` }} /></div><b>{h.rating_all ? h.rating_all.toFixed(1) : "-"}</b></div>
+-        </div>
++        {sat ? (
++          <div className="cmp"><div className="sat-bar sm"><i className="g" style={{ width: `${sat.satisfied}%` }} /><i className="n" style={{ width: `${sat.neutral}%` }} /><i className="b" style={{ width: `${sat.dissatisfied}%` }} /></div>
++            <p className="cmp-t">한국인 후기 {h.analysis?.n_used?.toLocaleString()}건 중 <b>{sat.satisfied}%</b> 만족</p></div>
++        ) : (
++          <div className="cmp">
++            <div className="cmp-r"><span>한국인</span><div className="bar kr"><i style={{ width: `${Math.min(100, h.rating_kr * 10)}%` }} /></div><b>{h.rating_kr ? h.rating_kr.toFixed(1) : "수집 중"}</b></div>
++            <div className="cmp-r"><span>전체</span><div className="bar"><i style={{ width: `${Math.min(100, h.rating_all * 10)}%` }} /></div><b>{h.rating_all ? h.rating_all.toFixed(1) : "-"}</b></div>
++          </div>
++        )}
+         <div className="card-f">
+           <span><Icon name="layers" size={14} /> 플랫폼 {np}곳 분석</span>
+-          {g !== null && <span className={g >= 0 ? "up" : "down"}>{g > 0 ? "+" : ""}{g.toFixed(1)}</span>}
++          {g !== null && !sat && <span className={g >= 0 ? "up" : "down"}>{g > 0 ? "+" : ""}{g.toFixed(1)}</span>}
+         </div>
+       </div>
+     </Link>
+diff --git a/app/ui/MapEmbed.tsx b/app/ui/MapEmbed.tsx
+new file mode 100644
+index 0000000..277b5fb
+--- /dev/null
++++ b/app/ui/MapEmbed.tsx
+@@ -0,0 +1,10 @@
++// 키 없이 쓰는 Google 지도 임베드 + 공식 URL 스킴 링크
++export function MapEmbed({ lat, lng, name }: { lat: number; lng: number; name: string }) {
++  const q = `${lat},${lng}`;
++  return (
++    <div className="map">
++      <iframe title={`${name} 위치 지도`} src={`https://maps.google.com/maps?q=${q}&z=16&output=embed&hl=ko`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
++      <a className="btn ghost map-link" href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noopener noreferrer">Google 지도에서 열기</a>
++    </div>
++  );
++}
+diff --git a/app/ui/motion.tsx b/app/ui/motion.tsx
+index 960c76d..1953e2e 100644
+--- a/app/ui/motion.tsx
++++ b/app/ui/motion.tsx
+@@ -40,7 +40,7 @@ export function CountUp({ value, decimals = 0, duration = 1100, suffix = "" }: {
+ }
+ 
+ // 원형 점수 게이지 (보이면 채워진다)
+-export function Ring({ value, max = 10, size = 120, stroke = 10, label, tone = "kr" }: { value: number; max?: number; size?: number; stroke?: number; label?: string; tone?: "kr" | "all" }) {
++export function Ring({ value, max = 10, size = 120, stroke = 10, label, tone = "kr", decimals = 1, suffix = "" }: { value: number; max?: number; size?: number; stroke?: number; label?: string; tone?: "kr" | "all"; decimals?: number; suffix?: string }) {
+   const ref = useRef<HTMLDivElement>(null);
+   const [on, setOn] = useState(false);
+   const gid = "g" + useId().replace(/:/g, "");
+@@ -60,7 +60,7 @@ export function Ring({ value, max = 10, size = 120, stroke = 10, label, tone = "
+         <circle className="ring-bg" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} />
+         <circle className="ring-fg" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} stroke={`url(#${gid})`} strokeDasharray={c} strokeDashoffset={on ? c * (1 - pct) : c} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+       </svg>
+-      <div className="ring-txt"><b style={{ fontSize: size * 0.27 }}>{value > 0 ? <CountUp value={value} decimals={1} /> : "-"}</b>{label && <small>{label}</small>}</div>
++      <div className="ring-txt"><b style={{ fontSize: size * 0.27 }}>{value > 0 ? <CountUp value={value} decimals={decimals} suffix={suffix} /> : "-"}</b>{label && <small>{label}</small>}</div>
+     </div>
+   );
+ }
+diff --git a/data/hotels/osaka-hotels-hotel-intergate-osaka-umeda.json b/data/hotels/osaka-hotels-hotel-intergate-osaka-umeda.json
+new file mode 100644
+index 0000000..2890a1e
+--- /dev/null
++++ b/data/hotels/osaka-hotels-hotel-intergate-osaka-umeda.json
+@@ -0,0 +1,356 @@
++{
++ "slug": "osaka-hotels-hotel-intergate-osaka-umeda",
++ "name_en": "Hotel Intergate Osaka Umeda",
++ "name_ko": "호텔 인터게이트 오사카 우메다",
++ "area": "오사카",
++ "affiliate_url": "https://expedia.com/affiliates/osaka-hotels-hotel-intergate-osaka-umeda.OePC6Py",
++ "images": [
++  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/db9c9ffb.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/944d2909.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/8ca928a2.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/abf7f2ef.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/a17608dd.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/5d880887.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/8bf30ecb.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/99dceb06.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/e86a0768.jpg?impolicy=resizecrop&rw=1280&ra=fit",
++  "https://images.trvl-media.com/lodging/61000000/60870000/60867500/60867496/594f8256.jpg?impolicy=resizecrop&rw=1280&ra=fit"
++ ],
++ "summary_ko": "8개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Tripadvisor 7.8점부터 Trip.com 9.2점까지예요. 여기어때 투숙객 평점은 8.9점(17,897건)이에요. 야놀자 투숙객 평점은 8.8점(40건)이에요.",
++ "stars": null,
++ "facts": {
++  "amenities": {
++   "breakfast": true,
++   "nosmoking": true,
++   "wifi": true,
++   "aircon": true,
++   "elevator": true
++  },
++  "stations": [],
++  "checkin": "3:00 pm",
++  "checkout": "11:00 am",
++  "stars": null
++ },
++ "platforms": [
++  {
++   "platform": "expedia",
++   "url": null,
++   "rating_all": 9.2,
++   "count_all": 1332,
++   "rating_kr": null,
++   "count_kr": 0,
++   "sample_all": null,
++   "sample_n": 0,
++   "kr_basis": ""
++  },
++  {
++   "platform": "yeogi",
++   "url": "https://www.yeogi.com/overseas-accommodations/32373",
++   "rating_all": null,
++   "count_all": 0,
++   "rating_kr": 8.9,
++   "count_kr": 17897,
++   "sample_all": null,
++   "sample_n": 0,
++   "kr_basis": ""
++  },
++  {
++   "platform": "booking",
++   "url": "https://www.booking.com/hotel/jp/intergate-osaka-umeda.html",
++   "rating_all": 8.8,
++   "count_all": 4749,
++   "rating_kr": null,
++   "count_kr": 1,
++   "sample_all": 9.19,
++   "sample_n": 300,
++   "kr_basis": "country"
++  },
++  {
++   "platform": "trip",
++   "url": "https://www.trip.com/hotels/osaka-hotel-detail-63326122/hotel-intergate-osaka-umeda/",
++   "rating_all": 9.2,
++   "count_all": 1996,
++   "rating_kr": null,
++   "count_kr": 10,
++   "sample_all": 9.22,
++   "sample_n": 308,
++   "kr_basis": "lang"
++  },
++  {
++   "platform": "yanolja",
++   "url": "https://nol.yanolja.com/stay/overseas/TDP-62001",
++   "rating_all": null,
++   "count_all": 0,
++   "rating_kr": 8.8,
++   "count_kr": 40,
++   "sample_all": null,
++   "sample_n": 0,
++   "kr_basis": ""
++  },
++  {
++   "platform": "agoda",
++   "url": "https://www.agoda.com/hotel-intergate-osaka-umeda/hotel/osaka-jp.html",
++   "rating_all": 8.8,
++   "count_all": 12436,
++   "rating_kr": null,
++   "count_kr": 0,
++   "sample_all": null,
++   "sample_n": 0,
++   "kr_basis": ""
++  },
++  {
++   "platform": "tripadvisor",
++   "url": null,
++   "rating_all": 7.8,
++   "count_all": 53,
++   "rating_kr": null,
++   "count_kr": 0,
++   "sample_all": null,
++   "sample_n": 0,
++   "kr_basis": ""
++  },
++  {
++   "platform": "google",
++   "url": null,
++   "rating_all": 8.6,
++   "count_all": 1446,
++   "rating_kr": null,
++   "count_kr": 0,
++   "sample_all": null,
++   "sample_n": 0,
++   "kr_basis": ""
++  }
++ ],
++ "nations": [
++  {
++   "country": "Singapore",
++   "count": 22,
++   "avg_rating": 8.95
++  },
++  {
++   "country": "United States",
++   "count": 47,
++   "avg_rating": 9.21
++  },
++  {
++   "country": "Romania",
++   "count": 1,
++   "avg_rating": 10.0
++  },
++  {
++   "country": "Malaysia",
++   "count": 7,
++   "avg_rating": 9.0
++  },
++  {
++   "country": "Israel",
++   "count": 6,
++   "avg_rating": 9.17
++  },
++  {
++   "country": "Australia",
++   "count": 74,
++   "avg_rating": 9.26
++  },
++  {
++   "country": "United Kingdom",
++   "count": 36,
++   "avg_rating": 9.22
++  },
++  {
++   "country": "Canada",
++   "count": 12,
++   "avg_rating": 9.5
++  },
++  {
++   "country": "New Zealand",
++   "count": 5,
++   "avg_rating": 9.2
++  },
++  {
++   "country": "Netherlands",
++   "count": 4,
++   "avg_rating": 9.25
++  },
++  {
++   "country": "Greece",
++   "count": 3,
++   "avg_rating": 9.0
++  },
++  {
++   "country": "France",
++   "count": 5,
++   "avg_rating": 9.0
++  },
++  {
++   "country": "United Arab Emirates",
++   "count": 3,
++   "avg_rating": 9.67
++  },
++  {
++   "country": "Italy",
++   "count": 2,
++   "avg_rating": 9.0
++  },
++  {
++   "country": "Japan",
++   "count": 5,
++   "avg_rating": 9.2
++  },
++  {
++   "country": "Taiwan",
++   "count": 4,
++   "avg_rating": 9.0
++  },
++  {
++   "country": "Austria",
++   "count": 1,
++   "avg_rating": 9.0
++  },
++  {
++   "country": "Thailand",
++   "count": 3,
++   "avg_rating": 8.67
++  },
++  {
++   "country": "Russian Federation",
++   "count": 2,
++   "avg_rating": 9.5
++  },
++  {
++   "country": "Portugal",
++   "count": 1,
++   "avg_rating": 9.0
++  },
++  {
++   "country": "Spain",
++   "count": 2,
++   "avg_rating": 9.0
++  },
++  {
++   "country": "Lithuania",
++   "count": 1,
++   "avg_rating": 9.0
++  },
++  {
++   "country": "Philippines",
++   "count": 5,
++   "avg_rating": 8.8
++  },
++  {
++   "country": "Brazil",
++   "count": 2,
++   "avg_rating": 9.5
++  },
++  {
++   "country": "Germany",
++   "count": 6,
++   "avg_rating": 9.83
++  },
++  {
++   "country": "Denmark",
++   "count": 1,
++   "avg_rating": 9.0
++  },
++  {
++   "country": "South Africa",
++   "count": 2,
++   "avg_rating": 9.5
++  },
++  {
++   "country": "Hong Kong",
++   "count": 13,
++   "avg_rating": 8.85
++  },
++  {
++   "country": "Vietnam",
++   "count": 1,
++   "avg_rating": 10.0
++  },
++  {
++   "country": "Türkiye",
++   "count": 1,
++   "avg_rating": 10.0
++  },
++  {
++   "country": "India",
++   "count": 3,
++   "avg_rating": 8.67
++  },
++  {
++   "country": "Luxembourg",
++   "count": 1,
++   "avg_rating": 8.0
++  },
++  {
++   "country": "Ireland",
++   "count": 4,
++   "avg_rating": 9.5
++  },
++  {
++   "country": "Poland",
++   "count": 3,
++   "avg_rating": 10.0
++  },
++  {
++   "country": "Sri Lanka",
++   "count": 1,
++   "avg_rating": 8.0
++  },
++  {
++   "country": "Switzerland",
++   "count": 1,
++   "avg_rating": 10.0
++  },
++  {
++   "country": "Bangladesh",
++   "count": 1,
++   "avg_rating": 9.0
++  },
++  {
++   "country": "Finland",
++   "count": 1,
++   "avg_rating": 8.0
++  },
++  {
++   "country": "Indonesia",
++   "count": 1,
++   "avg_rating": 8.0
++  },
++  {
++   "country": "Latvia",
++   "count": 1,
++   "avg_rating": 10.0
++  },
++  {
++   "country": "Macao",
++   "count": 1,
++   "avg_rating": 10.0
++  },
++  {
++   "country": "South Korea",
++   "count": 1,
++   "avg_rating": 8.0
++  },
++  {
++   "country": "Bulgaria",
++   "count": 2,
++   "avg_rating": 9.5
++  },
++  {
++   "country": "Czechia",
++   "count": 1,
++   "avg_rating": 9.0
++  },
++  {
++   "country": "Guatemala",
++   "count": 1,
++   "avg_rating": 9.0
++  }
++ ],
++ "nations_source": "booking",
++ "lat": 34.69832,
++ "lng": 135.49315,
++ "analysis": null,
++ "updated_at": "2026-11-30"
++}
+\ No newline at end of file
+diff --git a/data/hotels/osaka-hotels-miyako-city-osaka-hommachi.json b/data/hotels/osaka-hotels-miyako-city-osaka-hommachi.json
+index 19278cd..bff12a1 100644
+--- a/data/hotels/osaka-hotels-miyako-city-osaka-hommachi.json
++++ b/data/hotels/osaka-hotels-miyako-city-osaka-hommachi.json
+@@ -110,5 +110,8 @@
+   }
+  ],
+  "nations": [],
+- "updated_at": "2026-11-28"
++ "updated_at": "2026-11-28",
++ "lat": 34.67976,
++ "lng": 135.50677,
++ "analysis": null
+ }
+\ No newline at end of file
+diff --git a/lib/data.ts b/lib/data.ts
+index ac6a900..6174fed 100644
+--- a/lib/data.ts
++++ b/lib/data.ts
+@@ -6,8 +6,13 @@ import { buildInsights, gapOf } from "./insights";
+ 
+ export { gapOf };
+ export type PlatformRating = { platform: string; rating_all: number | null; count_all: number | null; rating_kr: number | null; count_kr: number | null;
+-  sample_all?: number | null; sample_n?: number | null; kr_basis?: string | null; pct_all?: number | null; pct_kr?: number | null };
+-export type Facts = { amenities?: Record<string, boolean>; stations?: { name: string; detail: string }[]; checkin?: string | null; checkout?: string | null; stars?: number | null };
++  sample_all?: number | null; sample_n?: number | null; kr_basis?: string | null; pct_all?: number | null; pct_kr?: number | null;
++  peer_avg_all?: number | null; peer_n_all?: number; peer_avg_kr?: number | null; peer_n_kr?: number };
++export type Nearby = { stations: { name: string; meters: number; walk_min: number; operator?: string | null }[]; counts: Record<string, number>; nearest?: Record<string, number> };
++export type Facts = { amenities?: Record<string, boolean>; stations?: { name: string; detail: string }[]; nearby?: Nearby | null; checkin?: string | null; checkout?: string | null; stars?: number | null };
++export type Analysis = { n: number; n_used?: number; sources: { source: string; label: string; n: number; pos: number; neu: number; neg: number }[];
++  satisfaction: { satisfied: number; neutral: number; dissatisfied: number } | null; aspects: { key: string; label: string; mentions: number; pos: number; neg: number }[];
++  keywords: { pos: { word: string; count: number }[]; neg: { word: string; count: number }[] } };
+ export type Hotel = {
+   slug: string; name_ko: string; name_en: string; area: string; stars: number | null;
+   hero_image: string | null; images?: string[]; affiliate_url: string;
+@@ -17,6 +22,7 @@ export type Hotel = {
+   prices: { d: string; krw: number }[];
+   platforms?: PlatformRating[]; basis?: "same" | "cross"; kr_index?: number | null; kr_tier?: "good" | "bad" | "mid" | null;
+   facts?: Facts | null; updated_at?: string | null; verdict?: { tone: "good" | "warn" | "info"; label: string };
++  analysis?: Analysis | null; lat?: number | null; lng?: number | null; nations_source?: string | null;
+ };
+ 
+ const wavg = (rows: any[], r: string, c: string) => {
+@@ -32,23 +38,30 @@ function headline(pr: any[]) {
+   return { rating_all: wavg(g, "rating_all", "count_all"), count_all: sum(g, "count_all"), rating_kr: wavg(k, "rating_kr", "count_kr"), count_kr: sum(k, "count_kr"), basis: "cross" as const };
+ }
+ 
+-// 사이트마다 점수 척도가 다르므로, 같은 플랫폼에 올라온 다른 숙소들과 비교한 "상대 순위"를 계산한다.
+-// 숙소가 MIN_PEERS곳 이상 모여야 의미가 있어 그 전에는 null.
+-const MIN_PEERS = 8;
++// 사이트마다 점수 척도가 다르므로, 같은 플랫폼에 올라온 다른 숙소들과 비교한 "상대 순위"와 지역 평균을 계산한다.
++// 순위는 숙소가 MIN_PEERS곳, 평균은 MIN_AVG곳 이상 모여야 의미가 있어 그 전에는 null.
++const MIN_PEERS = 8, MIN_AVG = 3;
+ const pctRank = (vals: number[], v: number) => Math.round(((vals.filter((x) => x < v).length + vals.filter((x) => x === v).length / 2) / vals.length) * 100);
++const mean = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
+ function withStanding(hotels: Hotel[]): Hotel[] {
+   const pool: Record<string, number[]> = {};
+-  for (const h of hotels) for (const p of h.platforms ?? []) {
+-    if (p.rating_all) (pool[`${p.platform}:all`] ??= []).push(Number(p.rating_all));
+-    if (p.rating_kr) (pool[`${p.platform}:kr`] ??= []).push(Number(p.rating_kr));
++  const add = (k: string, v: number) => (pool[k] ??= []).push(v);
++  for (const h of hotels) {
++    for (const p of h.platforms ?? []) { if (p.rating_all) add(`${p.platform}:all`, Number(p.rating_all)); if (p.rating_kr) add(`${p.platform}:kr`, Number(p.rating_kr)); }
++    if (h.analysis?.satisfaction && (h.analysis.n_used ?? 0) >= 30) add("analysis:kr", h.analysis.satisfaction.satisfied);
+   }
+   const hs = hotels.map((h) => {
+     const platforms = (h.platforms ?? []).map((p) => {
+       const a = pool[`${p.platform}:all`], k = pool[`${p.platform}:kr`];
+-      return { ...p, pct_all: p.rating_all && a && a.length >= MIN_PEERS ? pctRank(a, Number(p.rating_all)) : null,
+-        pct_kr: p.rating_kr && k && k.length >= MIN_PEERS ? pctRank(k, Number(p.rating_kr)) : null };
++      return { ...p,
++        pct_all: p.rating_all && a && a.length >= MIN_PEERS ? pctRank(a, Number(p.rating_all)) : null,
++        pct_kr: p.rating_kr && k && k.length >= MIN_PEERS ? pctRank(k, Number(p.rating_kr)) : null,
++        peer_avg_all: p.rating_all && a && a.length >= MIN_AVG ? +mean(a).toFixed(2) : null, peer_n_all: a?.length ?? 0,
++        peer_avg_kr: p.rating_kr && k && k.length >= MIN_AVG ? +mean(k).toFixed(2) : null, peer_n_kr: k?.length ?? 0 };
+     });
+     const ks = platforms.map((p) => p.pct_kr).filter((x): x is number => x != null);
++    const an = pool["analysis:kr"];
++    if (h.analysis?.satisfaction && (h.analysis.n_used ?? 0) >= 30 && an && an.length >= MIN_PEERS) ks.push(pctRank(an, h.analysis.satisfaction.satisfied));
+     return { ...h, platforms, kr_index: ks.length ? Math.round(ks.reduce((s, x) => s + x, 0) / ks.length) : null } as Hotel;
+   });
+   const idx = hs.map((h) => h.kr_index).filter((x): x is number => x != null).sort((a, b) => a - b);
+@@ -72,6 +85,7 @@ function fromJson(j: any): Hotel | null {
+     korean_service: j.facts?.amenities?.korean_staff ? "yes" : "unknown", summary_ko: j.summary_ko || "", ...headline(pr), platforms: pr,
+     nations: (j.nations ?? nat?.nations ?? []).map((n: any) => ({ country: n.country, count: n.count, avg: Number(n.avg_rating ?? n.avg) })),
+     prices: j.prices ?? [], facts: j.facts ?? info.facts ?? null, updated_at: j.updated_at ?? null,
++    analysis: j.analysis ?? null, lat: j.lat ?? info.lat_lng?.[0] ?? null, lng: j.lng ?? info.lat_lng?.[1] ?? null, nations_source: j.nations_source ?? null,
+   };
+ }
+ function readDir(dir: string): Hotel[] {
+diff --git a/lib/insights.ts b/lib/insights.ts
+index e04eb1c..ba8c188 100644
+--- a/lib/insights.ts
++++ b/lib/insights.ts
+@@ -11,6 +11,7 @@ const CO: Record<string, string> = { Japan: "일본", China: "중국", Taiwan: "
+   Singapore: "싱가포르", Malaysia: "말레이시아", Philippines: "필리핀", "United Kingdom": "영국", Canada: "캐나다", Vietnam: "베트남", France: "프랑스", Germany: "독일", Indonesia: "인도네시아" };
+ export const koCountry = (c: string) => CO[c] ?? c;
+ export const isKr = (c: string) => ["South Korea", "Korea", "Korea, Republic of", "Republic of Korea", "대한민국", "한국"].includes(c);
++export const satisfaction = (h: Hotel) => (h.analysis?.satisfaction && (h.analysis.n_used ?? 0) >= 10 ? h.analysis.satisfaction : null);
+ export const gapOf = (h: Hotel): number | null => (h.rating_kr > 0 && h.rating_all > 0 ? +(h.rating_kr - h.rating_all).toFixed(1) : null);
+ 
+ // 한국인이 예약 전에 자주 확인하는 항목 (Expedia 숙소 페이지에 표시된 정보 기준)
+@@ -28,6 +29,18 @@ export function buildInsights(h: Hotel): { verdict: { tone: Tone; label: string
+   const pr = h.platforms ?? [];
+   const ins: Insight[] = [];
+   let pts = 0, hasKr = false;
++  const an = h.analysis, nUsed = an?.n_used ?? 0;
++  if (an && an.satisfaction && nUsed >= 10) {
++    const sat = an.satisfaction;
++    hasKr = true;
++    if (nUsed >= 30) pts += sat.satisfied >= 80 ? 2 : sat.satisfied >= 70 ? 1 : sat.satisfied < 60 ? -2 : sat.satisfied < 70 ? -1 : 0;
++    ins.push({ tone: sat.satisfied >= 80 ? "good" : sat.satisfied < 60 ? "warn" : "info", icon: "users", title: `한국인 후기 ${nUsed.toLocaleString()}건 중 ${sat.satisfied}%가 만족했어요`,
++      body: `불만족 ${sat.dissatisfied}%, 보통 ${sat.neutral}%예요. (${an.sources.map((s) => s.label).join(", ")} 기준)` });
++    const praise = [...an.aspects].filter((a) => a.pos >= 3).sort((a, b) => b.pos - a.pos).slice(0, 2);
++    if (praise.length) ins.push({ tone: "good", icon: "sparkle", title: `칭찬이 많은 항목: ${praise.map((a) => a.label).join(", ")}`, body: praise.map((a) => `${a.label} 긍정 ${a.pos}건`).join(" · ") + "의 언급이 있었어요." });
++    const gripe = [...an.aspects].filter((a) => a.neg >= 3 && a.neg / Math.max(1, a.mentions) >= 0.2).sort((a, b) => b.neg - a.neg).slice(0, 2);
++    if (gripe.length) ins.push({ tone: "warn", icon: "alert", title: `아쉬움이 나온 항목: ${gripe.map((a) => a.label).join(", ")}`, body: gripe.map((a) => `${a.label} 부정 ${a.neg}건(언급의 ${Math.round((a.neg / a.mentions) * 100)}%)`).join(" · ") });
++  }
+ 
+   const pair = pr.filter((p) => p.rating_kr && p.sample_all && (p.count_kr ?? 0) >= 20).sort((a, b) => (b.count_kr ?? 0) - (a.count_kr ?? 0))[0];
+   if (pair) {
+@@ -53,8 +66,9 @@ export function buildInsights(h: Hotel): { verdict: { tone: Tone; label: string
+     else if (h.kr_index <= 25) { pts -= 1; ins.push({ tone: "warn", icon: "alert", title: "한국인 평가가 낮은 편이에요", body: `${h.area}에서 분석한 숙소 중 한국인 평가가 하위 ${100 - top}% 안에 들어요.` }); }
+   }
+   const rated = pr.filter((p) => p.rating_all).map((p) => ({ p: p.platform, v: Number(p.rating_all) }));
+-  if (rated.length >= 3) {
+-    const lo = rated.reduce((a, b) => (b.v < a.v ? b : a)), hi = rated.reduce((a, b) => (b.v > a.v ? b : a)), sp = hi.v - lo.v;
++  const solid = pr.filter((p) => p.rating_all && (p.count_all ?? 0) >= 100).map((p) => ({ p: p.platform, v: Number(p.rating_all) }));   // 후기가 100건 미만인 곳은 편차 계산에서 제외
++  if (solid.length >= 3) {
++    const lo = solid.reduce((a, b) => (b.v < a.v ? b : a)), hi = solid.reduce((a, b) => (b.v > a.v ? b : a)), sp = hi.v - lo.v;
+     const body = `${pname(lo.p)} ${f1(lo.v)}점부터 ${pname(hi.p)} ${f1(hi.v)}점까지, 차이는 ${f1(sp)}점이에요.`;
+     if (sp <= 0.6) ins.push({ tone: "good", icon: "check", title: "사이트마다 평가가 일관돼요", body });
+     else if (sp >= 1.2) ins.push({ tone: "warn", icon: "alert", title: "사이트마다 평가가 갈려요", body: body + " (점수 기준 차이도 포함돼요)" });
+@@ -86,7 +100,9 @@ export function buildInsights(h: Hotel): { verdict: { tone: Tone; label: string
+   if (pair) { t += 25; reasons.push(`같은 플랫폼에서 한국인 후기 ${pair.count_kr}건을 비교했어요`); }
+   else if (kp.some((p) => (p.count_kr ?? 0) >= 50)) { t += 15; reasons.push("한국 예약 플랫폼의 후기를 반영했어요"); }
+   else reasons.push("한국인 후기가 충분하지 않아요");
++  if (nUsed >= 100) { t += 15; reasons.push(`한국인 후기 ${nUsed.toLocaleString()}건의 내용을 분석했어요`); } else if (nUsed >= 30) { t += 8; reasons.push(`한국인 후기 ${nUsed}건의 내용을 분석했어요`); }
+   if (h.nations?.length) { t += 10; reasons.push("투숙객 국적 분포를 확인했어요"); }
+   t = Math.min(100, t);
++  if (nUsed < 10) { t = Math.min(t, 65); reasons.push("한국인 후기 내용 분석은 아직 없어요"); }
+   return { verdict, insights: ins, trust: { score: t, level: t >= 70 ? "높음" : t >= 45 ? "보통" : "낮음", reasons } };
+ }
+diff --git a/lib/site.ts b/lib/site.ts
+new file mode 100644
+index 0000000..c353c00
+--- /dev/null
++++ b/lib/site.ts
+@@ -0,0 +1,5 @@
++// 사이트 주소: Vercel 환경변수 NEXT_PUBLIC_SITE_URL(권장) 또는 Vercel이 주는 프로덕션 도메인을 사용한다.
++export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ||
++  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, "");
++export const SITE_NAME = "Stay-at";
++export const abs = (u: string) => (u.startsWith("http") ? u : `${SITE_URL}${u}`);
+diff --git a/pipeline/.env.example b/pipeline/.env.example
+index 0c9e285..b3a55b9 100644
+--- a/pipeline/.env.example
++++ b/pipeline/.env.example
+@@ -5,3 +5,7 @@ LLM_URL=http://localhost:8000/v1/chat/completions
+ LLM_MODEL=
+ SITE_URL=https://your-domain.com
+ REVALIDATE_SECRET=
++
++# 한국인 후기 분석(네이버 블로그/카페). 발급: https://developers.naver.com → Application 등록 → 사용 API '검색'
++NAVER_CLIENT_ID=
++NAVER_CLIENT_SECRET=
+diff --git a/pipeline/analysis.py b/pipeline/analysis.py
+new file mode 100644
+index 0000000..ac32399
+--- /dev/null
++++ b/pipeline/analysis.py
+@@ -0,0 +1,78 @@
++"""한국인 후기 텍스트 분석: 만족/보통/불만족 비율, 항목별(위치·청결 등) 평가, 핵심 키워드.
++키워드 사전 기반이라 결과는 '경향'이다. 원문은 저장하지 않고 집계만 남긴다."""
++import re
++from collections import Counter
++
++ASPECTS = [
++    ("location", "위치·교통", r"위치|교통|접근성|가깝|가까|도보|지하철|환승|역세권|공항|리무진|역에서|역까지|역과|역 앞|근처|인근"),
++    ("clean", "청결", r"깨끗|깔끔|청결|청소|위생|더럽|지저분|먼지|곰팡|얼룩|머리카락"),
++    ("room", "객실·크기", r"객실|룸 |방이|방은|방도|방에|좁|넓|협소|비좁|공간|캐리어"),
++    ("bed", "침대·수면", r"침대|침구|베개|이불|매트리스|푹신|딱딱|숙면"),
++    ("bath", "욕실·대욕장", r"욕실|화장실|샤워|욕조|수압|대욕장|온천|사우나|목욕"),
++    ("noise", "소음·방음", r"소음|시끄|방음|조용|벽간|옆방|공사"),
++    ("staff", "직원·서비스", r"직원|친절|불친절|서비스|응대|프런트|프론트|체크인|체크아웃|한국어"),
++    ("food", "조식·라운지", r"조식|아침 ?식사|뷔페|라운지|간식|야식|오차즈케|커피|음료"),
++    ("facility", "시설·노후", r"시설|낡|노후|오래된|리모델링|신축|새것|에어컨|난방|엘리베이터|와이파이|wifi|냉장고|세탁|코인"),
++    ("value", "가성비·가격", r"가성비|가격|비싸|저렴|합리|요금"),
++    ("smell", "냄새·흡연", r"냄새|담배|흡연|악취"),
++    ("around", "주변 편의", r"편의점|맛집|쇼핑|마트|상점|번화가|식당|백화점|드럭|돈키호테"),
++]
++POS = {"좋": "좋아요", "깨끗": "깨끗해요", "깔끔": "깔끔해요", "친절": "친절해요", "만족": "만족", "편리": "편리해요", "편하": "편해요", "편안": "편안해요", "훌륭": "훌륭해요",
++       "추천": "추천", "최고": "최고", "넓": "넓어요", "조용": "조용해요", "가깝": "가까워요", "가까": "가까워요", "맛있": "맛있어요", "완벽": "완벽", "쾌적": "쾌적해요",
++       "아늑": "아늑해요", "푹신": "푹신해요", "저렴": "저렴해요", "합리": "합리적", "신축": "신축", "예쁘": "예뻐요", "강추": "강추", "넉넉": "넉넉해요", "재방문": "재방문 의사"}
++NEG = {"불친절": "불친절", "불편": "불편해요", "좁": "좁아요", "시끄": "시끄러워요", "더럽": "더러워요", "냄새": "냄새", "별로": "별로", "실망": "실망", "낡": "낡았어요", "노후": "노후",
++       "비싸": "비싸요", "춥": "추워요", "덥": "더워요", "곰팡": "곰팡이", "벌레": "벌레", "소음": "소음", "최악": "최악", "후회": "후회", "아쉽": "아쉬워요", "아쉬": "아쉬워요",
++       "불만": "불만", "딱딱": "딱딱해요", "지저분": "지저분", "부족": "부족", "협소": "협소", "비좁": "비좁아요", "답답": "답답해요", "느리": "느려요", "힘들": "힘들어요", "짜증": "짜증"}
++STEMS = {**{k: (1, v) for k, v in POS.items()}, **{k: (-1, v) for k, v in NEG.items()}}
++RX = re.compile("|".join(sorted(map(re.escape, STEMS), key=len, reverse=True)))     # 긴 어근 우선: '불친절'이 '친절'로 잘못 잡히지 않게
++NEGATE = re.compile(r"^.{0,3}?(지\s?않|지는\s?않|지도\s?않|지\s?못|못했|못해|않았|않아|않은|않네|않다)")
++SPLIT = re.compile(r"[.!?。\n~]+|(?<=[요다음죠])\s+")
++ASP = [(k, label, re.compile(p)) for k, label, p in ASPECTS]
++SRC_LABEL = {"naver": "네이버 블로그·카페", "yeogi": "여기어때", "yanolja": "야놀자", "trip": "Trip.com(한국어)", "agoda": "Agoda", "booking": "Booking.com"}
++
++def hits(sentence):
++    out = []
++    for m in RX.finditer(sentence):
++        pol, word = STEMS[m.group(0)]
++        flipped = bool(NEGATE.match(sentence[m.end():m.end() + 8]))
++        out.append((-pol if flipped else pol, word, flipped))
++    return out
++
++def label_score(s): return "pos" if s >= 8 else "neg" if s < 6 else "neu"
++
++def analyze(reviews):
++    """reviews: [{source, score10(없으면 None), text}] → 집계 dict (후기가 없으면 None)"""
++    if not reviews: return None
++    asp = {k: [0, 0, 0] for k, _, _ in ASP}                     # 언급, 긍정, 부정
++    kp, kn, lab, per = Counter(), Counter(), Counter(), {}
++    for r in reviews:
++        sents = [s for s in SPLIT.split((r.get("text") or "")[:1500].lower()) if s.strip()]
++        rows = [(s, hits(s)) for s in sents]
++        pol = sum(x[0] for _, h in rows for x in h)
++        has_hit = any(h for _, h in rows)
++        if r.get("score10") is not None: l = label_score(r["score10"])
++        elif pol > 0: l = "pos"
++        elif pol < 0: l = "neg"
++        elif has_hit: l = "neu"
++        else: l = None                                             # 감정 단서가 없는 문장은 만족도 계산에서 제외
++        for s, h in rows:
++            p = sum(x[0] for x in h)
++            for k, _, rx in ASP:
++                if rx.search(s):
++                    asp[k][0] += 1
++                    if p > 0: asp[k][1] += 1
++                    elif p < 0: asp[k][2] += 1
++            for sg, w, flipped in h:
++                if not flipped: (kp if sg > 0 else kn)[w] += 1
++        if l:
++            lab[l] += 1; e = per.setdefault(r.get("source", "?"), Counter()); e[l] += 1; e["n"] += 1
++    used = sum(lab.values())
++    if not used: return {"n": len(reviews), "n_used": 0, "sources": [], "satisfaction": None, "aspects": [], "keywords": {"pos": [], "neg": []}}
++    sat, dis = round(100 * lab["pos"] / used), round(100 * lab["neg"] / used)
++    floor = max(3, round(used * 0.03))
++    aspects = [{"key": k, "label": lb, "mentions": asp[k][0], "pos": asp[k][1], "neg": asp[k][2]} for k, lb, _ in ASP if asp[k][0] >= floor]
++    return {"n": len(reviews), "n_used": used,
++            "sources": [{"source": s, "label": SRC_LABEL.get(s, s), "n": c["n"], "pos": c["pos"], "neu": c["neu"], "neg": c["neg"]} for s, c in per.items()],
++            "satisfaction": {"satisfied": sat, "neutral": 100 - sat - dis, "dissatisfied": dis},
++            "aspects": sorted(aspects, key=lambda a: -a["mentions"])[:8],
++            "keywords": {"pos": [{"word": w, "count": c} for w, c in kp.most_common(12)], "neg": [{"word": w, "count": c} for w, c in kn.most_common(12)]}}
+diff --git a/pipeline/batch.py b/pipeline/batch.py
+index 9b4f236..d52264f 100644
+--- a/pipeline/batch.py
++++ b/pipeline/batch.py
+@@ -20,7 +20,7 @@ def main():
+     state = json.loads(st_path.read_text(encoding="utf-8")) if st_path.exists() else {}
+     done = 0
+     with sync_playwright() as p:
+-        ctx = collect.open_ctx(p, a.headless)
++        ctx = collect.open_ctx(p, a.headless, a.cdp)
+         for r in rows:
+             if done >= a.max_hotels: break
+             slug = re.search(r"/([A-Za-z0-9-]+)\.h\d+\.", r["expedia_url"]).group(1).lower()
+@@ -36,7 +36,7 @@ def main():
+             finally: page.close()
+             st_path.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8"); done += 1
+             time.sleep(random.uniform(a.sleep * 0.5, a.sleep * 1.5))
+-        ctx.close()
++        if not a.cdp: ctx.close()
+     ok = sum(1 for v in state.values() if v["status"] == "ok")
+     print(f"\n이번 실행 {done}곳 처리. 누적 성공 {ok}곳 / 대기열 {len(rows)}곳 (상태: out/batch_state.json)")
+ 
+diff --git a/pipeline/collect.py b/pipeline/collect.py
+index 115d346..ffcb445 100644
+--- a/pipeline/collect.py
++++ b/pipeline/collect.py
+@@ -1,31 +1,49 @@
+ """호텔 1개 수집 → JSON 저장(+ Supabase 업로드). 목록 수집은 discover.py, 대량 실행은 batch.py.
+-  uv run python collect.py --expedia-url <링크> --dry-run      # 수집만 (pipeline/out/*.json)
+-  uv run python collect.py --expedia-url <링크> --publish      # 업로드 + 사이트 반영"""
++  uv run python collect.py --expedia-url <링크> --dry-run      # 수집만 (pipeline/out/*.json + data/hotels/*.json)
++  uv run python collect.py --expedia-url <링크> --publish      # 업로드 + 사이트 반영
++흐름: Expedia(호텔명·사진·좌표) → 플랫폼별 평점/후기 → 네이버 후기 → 주변 정보(OSM) → 한국인 후기 분석 → 사이트용 JSON"""
+ import argparse, base64, datetime as dt, json, os, pathlib, re, urllib.parse as up, urllib.request
+ from dotenv import load_dotenv
+ from playwright.sync_api import sync_playwright
+-import sources
++import health, sources
++from analysis import analyze
+ from content import make_summary
+ from facts import extract_facts
+ from images import download_images
+-from sources import PLATFORMS, candidates, ko_from_title, korean_name, resolve_expedia, sample_expedia, verify_candidates
++from naver import naver_reviews
++from nearby import nearby as osm_nearby
++from net import ctx as ssl_ctx
++from sources import DEFAULT_PLATFORMS, PLATFORMS, PRESETS, candidates, ko_from_title, korean_name, looks_blocked, resolve_expedia, sample_expedia, verify_candidates
+ 
+ HANGUL = re.compile(r"[\uac00-\ud7a3]")
+ OUT = pathlib.Path("out")
+ 
+ def add_common(ap):
+-    ap.add_argument("--platforms", default="expedia," + ",".join(PLATFORMS), help="쉼표로 구분 (기본: 전체)")
++    ap.add_argument("--platforms", default=",".join(DEFAULT_PLATFORMS), help="쉼표로 구분. 프리셋: default, all, kr(한국 플랫폼만)")
+     ap.add_argument("--city", default="Osaka", help="구글 지도 검색용 도시명(영문)")
+     ap.add_argument("--area", default="오사카", help="사이트에 표시할 지역명")
+     ap.add_argument("--limit", type=int, default=300, help="플랫폼별 리뷰 표본 수")
++    ap.add_argument("--ko-limit", type=int, default=300, help="네이버 후기 최대 수")
+     ap.add_argument("--headless", action="store_true", help="기본은 브라우저 창을 띄움(Expedia는 headless를 자주 차단)")
++    ap.add_argument("--cdp", help="이미 열어둔 Chrome에 붙기 (예: http://localhost:9222). pipeline/utils/chrome.bat으로 연 브라우저를 쓰면 봇으로 의심받을 가능성이 줄어든다")
++    ap.add_argument("--pause-on-block", action="store_true", help="봇 차단 화면이 보이면 멈추고, 브라우저에서 직접 확인(캡차 등)한 뒤 Enter로 이어간다")
++    ap.add_argument("--ignore-health", action="store_true", help="연속 실패로 자동 제외된 플랫폼도 실행")
+     ap.add_argument("--dry-run", action="store_true", help="업로드하지 않고 JSON만 저장")
+     ap.add_argument("--publish", action="store_true", help="품질 게이트(후기 수 기준)를 무시하고 게시 (테스트용)")
+     ap.add_argument("--debug", action="store_true", help="실패 시 HTML/스크린샷을 out/debug에 저장")
+     ap.add_argument("--no-images", action="store_true", help="이미지를 내려받지 않고 Expedia 원격 URL만 사용")
++    ap.add_argument("--no-nearby", action="store_true", help="주변 역/편의시설 조회(OpenStreetMap)를 건너뜀")
+     ap.add_argument("--no-site-data", action="store_true", help="data/hotels/<slug>.json(사이트용 데이터)을 만들지 않음")
+ 
+-def open_ctx(p, headless):
++def expand_platforms(spec):
++    out = []
++    for p in (x.strip() for x in spec.split(",")): out += PRESETS.get(p, [p])
++    return [p for i, p in enumerate(out) if p and p not in out[:i]]
++
++def open_ctx(p, headless, cdp=None):
++    if cdp:
++        b = p.chromium.connect_over_cdp(cdp)
++        return b.contexts[0] if b.contexts else b.new_context(locale="en-US")
+     opts = dict(headless=headless, locale="en-US", args=["--disable-blink-features=AutomationControlled"])
+     try: return p.chromium.launch_persistent_context(".browser-profile", channel="chrome", **opts)   # 설치된 Chrome 우선
+     except Exception: return p.chromium.launch_persistent_context(".browser-profile", **opts)
+@@ -47,51 +65,87 @@ def collect_one(page, url, a, affiliate_url=None):
+     if not info["name"]: print("호텔명을 얻지 못해 건너뜁니다. out/debug/expedia.* 를 확인하세요."); return None
+     ko = korean_name(info["name"])
+     variants = lambda: [info["name"]] + ([ko] if ko else [])      # 한국어 이름을 얻으면 이후 검색에 같이 사용
+-    results, queue, plist = [], {}, a.platforms.split(",")
++    results, queue, ko_reviews, plist = [], {}, [], expand_platforms(a.platforms)
++
++    def take(r):                                                   # 한국어 후기 문장은 분석용으로만 모으고 JSON에는 남기지 않는다
++        d = dict(r.__dict__)
++        for sc, tx in (d.pop("ko_texts", []) or []): ko_reviews.append({"source": d["platform"], "score10": sc, "text": tx})
++        return d
++
+     if "expedia" in plist and (info["rating"] or info["review_count"]):
+-        r = sample_expedia(page, info["final_url"], info["rating"], info["review_count"]); r.url = aff; results.append(r.__dict__)
++        r = sample_expedia(page, info["final_url"], info["rating"], info["review_count"]); r.url = aff; results.append(take(r))
+         print(f"[expedia] 전체 {r.rating_all}({r.count_all}) 한국인 {r.rating_kr}({r.count_kr}) | {r.note}")
+     for key in [k for k in plist if k != "expedia"]:
+-        cfg = PLATFORMS[key]
++        cfg = PLATFORMS.get(key)
++        if not cfg: print(f"[{key}] 알 수 없는 플랫폼입니다."); continue
++        if not a.ignore_health and health.should_skip(key): print(f"[{key}] 최근 연속 실패로 7일간 건너뜁니다. (--ignore-health로 강제 실행)"); continue
++        def run():
++            if "direct" in cfg: return cfg["direct"](page, info["name"], a.city), key
++            cands = candidates(page, key, variants())
++            if not cands: return None, "search0"
++            pick = cands[0] if cands[0]["score"] >= 1.0 else verify_candidates(page, cands, info["name"])   # 한글 제목은 페이지 본문으로 확인
++            if not pick:
++                queue[key] = cands[:3]; return None, f"nomatch|{cands[0]['score']}|{cands[0]['title'][:60]}"
++            return cfg["fetch"](page, pick["url"], a.limit), pick["title"]
+         try:
+-            if "direct" in cfg: r, title = cfg["direct"](page, info["name"], a.city), key
+-            else:
+-                cands = candidates(page, key, variants())
+-                if not cands: print(f"[{key}] 검색 결과 0건 (검색엔진 차단 또는 쿼리 문제)"); continue
+-                pick = cands[0] if cands[0]["score"] >= 1.0 else verify_candidates(page, cands, info["name"])   # 한글 제목은 페이지 본문으로 확인
+-                if not pick:
+-                    queue[key] = cands[:3]; print(f"[{key}] 자동 매칭 실패(최고 {cands[0]['score']}): {cands[0]['title'][:60]} → review_queue에 저장"); continue
+-                r, title = cfg["fetch"](page, pick["url"], a.limit), pick["title"]
+-                if not ko and HANGUL.search(title): ko = ko_from_title(title)                              # 한국어 호텔명 확보
+-            results.append(r.__dict__)
++            r, title = run()
++            if r is None:
++                if title == "search0": print(f"[{key}] 검색 결과 0건 (검색엔진 차단 또는 쿼리 문제)"); health.record(key, False)
++                else: _, sc, t = title.split("|"); print(f"[{key}] 자동 매칭 실패(최고 {sc}): {t} → review_queue에 저장")
++                continue
++            empty = lambda x: x.rating_all is None and x.rating_kr is None and not x.ko_texts
++            if empty(r) and looks_blocked(page):
++                print(f"[{key}] 봇 차단 화면으로 보입니다.")
++                if a.pause_on_block and not a.headless:
++                    input("  브라우저에서 확인/해결한 뒤 Enter를 누르면 한 번 더 시도합니다... "); r, title = run()
++                    if r is None: continue
++                else: print("  (우회 시도는 하지 않습니다. --cdp로 직접 연 Chrome을 쓰거나 --pause-on-block으로 직접 해결하세요. 반복되면 자동으로 제외됩니다.)")
++            if not ko and HANGUL.search(title): ko = ko_from_title(title)                              # 한국어 호텔명 확보
++            results.append(take(r)); health.record(key, not empty(r))
+             print(f"[{key}] {title[:40]} | 전체 {r.rating_all}({r.count_all}) 한국인 {r.rating_kr}({r.count_kr}) | {r.note}")
+-            if a.debug and r.rating_all is None and r.rating_kr is None: dump(page, key)
++            if a.debug and empty(r): dump(page, key)
+         except Exception as e:
+-            print(f"[{key}] 오류: {e}")
++            print(f"[{key}] 오류: {e}"); health.record(key, False)
+             if a.debug: dump(page, key)
++
++    if ko: ko_reviews += naver_reviews(ko, a.ko_limit)
++    else: print("  (네이버) 한국어 호텔명을 아직 몰라 블로그 후기 분석을 건너뜁니다 (여기어때/야놀자에서 이름을 얻으면 자동으로 실행됩니다).")
++    analysis = analyze(ko_reviews)
++    if analysis:
++        sat, srcs = analysis["satisfaction"], ", ".join(f"{s['label']} {s['n']}건" for s in analysis["sources"])
++        print(f"한국인 후기 분석: {analysis['n']}건 수집(감정 단서 {analysis['n_used']}건, {srcs}) → " + (f"만족 {sat['satisfied']}% / 보통 {sat['neutral']}% / 불만족 {sat['dissatisfied']}%" if sat else "감정 단서 없음"))
++    else: print("한국인 후기 텍스트를 하나도 못 모아 분석을 건너뜁니다. (네이버 API 키 설정, 여기어때 후기 수집 로그를 확인하세요)")
++
+     page_text = info.pop("page_text", "")
+     facts = extract_facts(page_text)
+     if a.debug and page_text: (OUT / "debug" / "expedia_text.txt").write_text(page_text[:30000], encoding="utf-8")
+-    print(f"facts: 편의시설 {len(facts['amenities'])}개, 가까운 역 {len(facts['stations'])}곳, 체크인 {facts['checkin']}, 체크아웃 {facts['checkout']}, 성급 {facts['stars']}")
++    ll = info.get("lat_lng")
++    near = None if (a.no_nearby or not ll) else osm_nearby(*ll)
++    if near: facts["nearby"] = near; facts["stations"] = []        # 지도 데이터가 있으면 페이지 텍스트로 추측한 역 정보는 버린다
++    print(f"facts: 편의시설 {len(facts['amenities'])}개, 체크인 {facts['checkin']}, 체크아웃 {facts['checkout']}, 성급 {facts['stars']}"
++          + (f" | 주변 역 {len(near['stations'])}곳, 편의점 {near['counts']['convenience']}곳(400m)" if near else " | 주변 정보 없음"))
+     images = info["images"][:10] if a.no_images else (download_images(info["images"], info["slug"], 10) or info["images"][:10])
+-    print(f"이미지 {len(images)}장 {'(원격 URL)' if a.no_images or (images and images[0].startswith('http')) else '→ public/hotels/' + info['slug'] + '/'}")
++    print(f"이미지 {len(images)}장 {'(원격 URL)' if images and images[0].startswith('http') else '→ public/hotels/' + info['slug'] + '/'}")
+     info["images_final"], info["facts"] = images, facts
+-    summary = make_summary(results); print("소개 문장:", summary)
+-    payload = {"info": info, "results": results, "review_queue": queue, "name_ko": ko, "summary_ko": summary, "affiliate_url": aff, "area": a.area}
++    summary = make_summary(results, analysis); print("소개 문장:", summary)
++    nat = (next((r for r in results if r.get("sample_all") and r.get("rating_kr") and r["count_kr"] >= 20 and r.get("nations")), None)
++           or next((r for r in results if r.get("nations")), None))
++    extra = {"analysis": analysis, "lat": ll[0] if ll else None, "lng": ll[1] if ll else None, "nations_source": (nat or {}).get("platform")}
++    payload = {"info": info, "results": results, "review_queue": queue, "name_ko": ko, "summary_ko": summary, "affiliate_url": aff, "area": a.area, **extra}
+     (OUT / f"{info['slug'] or 'hotel'}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+     if not a.no_site_data:   # 사이트가 읽는 데이터: 커밋하면 Vercel에 반영된다
+         site = pathlib.Path("..") / "data" / "hotels"; site.mkdir(parents=True, exist_ok=True)
+         keep = ("platform", "url", "rating_all", "count_all", "rating_kr", "count_kr", "sample_all", "sample_n", "kr_basis")
+-        nat = next((r for r in results if r.get("sample_all") and r.get("rating_kr") and r["count_kr"] >= 20 and r.get("nations")), None) or next((r for r in results if r.get("nations")), None)
+         sd = {"slug": info["slug"], "name_en": info["name"], "name_ko": ko or info["name"], "area": a.area, "affiliate_url": aff, "images": images, "summary_ko": summary,
+-              "stars": facts.get("stars"), "facts": facts, "platforms": [{k: r.get(k) for k in keep} for r in results], "nations": (nat or {}).get("nations", []), "updated_at": dt.date.today().isoformat()}
++              "stars": facts.get("stars"), "facts": facts, "platforms": [{k: r.get(k) for k in keep} for r in results], "nations": (nat or {}).get("nations", []),
++              "updated_at": dt.date.today().isoformat(), **extra}
+         (site / f"{info['slug']}.json").write_text(json.dumps(sd, ensure_ascii=False, indent=1), encoding="utf-8")
+         print(f"사이트 데이터: data/hotels/{info['slug']}.json  → 저장소 루트에서 git add data public && git commit && git push 하면 Vercel에 반영돼요")
+     print(f"저장: pipeline/out/{info['slug'] or 'hotel'}.json  (웹은 저장소 루트에서 npm run dev로 로컬 미리보기)")
+     if a.dry_run: print("--dry-run: Supabase 업로드는 하지 않았습니다. 사이트에 올리려면 --dry-run을 빼고 --publish로 실행하세요.")
+     else:
+-        try: upload(a, aff, info, ko, results, summary)
+-        except Exception as e: print("업로드 실패:", e, "\n  → 키가 service_role/Secret 키인지, supabase/migrations/0005_grants.sql을 실행했는지 확인하세요.")
++        try: upload(a, aff, info, ko, results, summary, extra)
++        except Exception as e: print("업로드 실패:", e, "\n  → 키가 service_role/Secret 키인지, supabase/migrations/0005~0007 SQL을 실행했는지 확인하세요.")
+     return payload
+ 
+ def key_problem(key):
+@@ -104,7 +158,7 @@ def key_problem(key):
+         except Exception: pass
+     return None
+ 
+-def upload(a, aff, info, ko, results, summary):
++def upload(a, aff, info, ko, results, summary, extra):
+     from supabase import create_client
+     if not (os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_SERVICE_KEY")):
+         print("SUPABASE_URL/SUPABASE_SERVICE_KEY가 pipeline/.env에 없어 업로드를 건너뜁니다. (결과는 out/*.json에 저장됨)"); return
+@@ -113,10 +167,12 @@ def upload(a, aff, info, ko, results, summary):
+         print(f"SUPABASE_SERVICE_KEY에 {bad} 키가 들어 있습니다. Supabase > Project Settings > API Keys에서 service_role(또는 Secret) 키를 넣으세요. (anon 키에 쓰기 권한을 주지 마세요)"); return
+     sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
+     pair = max((r for r in results if r.get("rating_kr") and r.get("sample_all") and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)   # 같은 표본에서 전체/한국인 비교 가능한 곳
+-    published = a.publish or bool(pair and pair["sample_n"] >= 100)   # 품질 게이트: 표본 100건·한국인 20건 이상
++    an = extra.get("analysis") or {}
++    published = a.publish or bool((pair and pair["sample_n"] >= 100) or an.get("n_used", 0) >= 50)   # 품질 게이트: 같은 표본 비교 가능 또는 한국인 후기 분석 50건 이상
+     nat = pair or next((r for r in results if r.get("nations")), None)
+     h = sb.table("hotels").upsert({"slug": info["slug"], "name_ko": ko or info["name"], "name_en": info["name"], "area": a.area, "affiliate_url": aff,
+-        "images": (info.get("images_final") or info["images"][:8]), "hero_image": (info.get("images_final") or info["images"][:1] or [None])[0], "facts": info.get("facts"), "stars": (info.get("facts") or {}).get("stars"), "summary_ko": summary, "published": published}, on_conflict="slug").execute().data[0]
++        "images": (info.get("images_final") or info["images"][:8]), "hero_image": (info.get("images_final") or info["images"][:1] or [None])[0], "facts": info.get("facts"),
++        "stars": (info.get("facts") or {}).get("stars"), "summary_ko": summary, "published": published, **extra}, on_conflict="slug").execute().data[0]
+     for r in results:
+         sb.table("platform_ratings").upsert({"hotel_id": h["id"], "platform": r["platform"], "url": r["url"], "rating_all": r["rating_all"], "count_all": r["count_all"],
+             "rating_kr": r["rating_kr"], "count_kr": r["count_kr"], "sample_all": r.get("sample_all"), "sample_n": r.get("sample_n"), "kr_basis": r.get("kr_basis")}).execute()
+@@ -128,7 +184,7 @@ def revalidate(slug):
+     site, secret = os.getenv("SITE_URL"), os.getenv("REVALIDATE_SECRET")
+     if not (site and secret): print("SITE_URL/REVALIDATE_SECRET이 없어 즉시 갱신은 건너뜁니다(사이트는 최대 1시간 뒤 반영)."); return
+     req = urllib.request.Request(f"{site.rstrip('/')}/api/revalidate?secret={up.quote(secret)}&path=/hotels/{slug}", method="POST")
+-    try: print("사이트 갱신:", urllib.request.urlopen(req, timeout=30).status)
++    try: print("사이트 갱신:", urllib.request.urlopen(req, timeout=30, context=ssl_ctx()).status)
+     except Exception as e: print("사이트 갱신 실패:", e)
+     print(f"페이지: {site.rstrip('/')}/hotels/{slug}")
+ 
+@@ -136,6 +192,8 @@ def main():
+     ap = argparse.ArgumentParser(); ap.add_argument("--expedia-url", required=True); add_common(ap)
+     a = ap.parse_args(); load_dotenv()
+     with sync_playwright() as p:
+-        ctx = open_ctx(p, a.headless); collect_one(ctx.new_page(), a.expedia_url, a); ctx.close()
++        ctx = open_ctx(p, a.headless, a.cdp); page = ctx.new_page(); collect_one(page, a.expedia_url, a)
++        if a.cdp: page.close()
++        else: ctx.close()
+ 
+ if __name__ == "__main__": main()
+diff --git a/pipeline/content.py b/pipeline/content.py
+index 764f9a4..0515800 100644
+--- a/pipeline/content.py
++++ b/pipeline/content.py
+@@ -3,7 +3,7 @@ NAME = {"expedia": "Expedia", "booking": "Booking.com", "trip": "Trip.com", "ago
+         "rakuten": "Rakuten Travel", "jalan": "Jalan", "ikyu": "Ikyu", "myrealtrip": "마이리얼트립", "google": "Google", "yeogi": "여기어때", "yanolja": "야놀자"}
+ KOREAN_PLATFORMS = ("yeogi", "yanolja", "myrealtrip")
+ 
+-def make_summary(results: list[dict]) -> str:
++def make_summary(results: list[dict], analysis=None) -> str:
+     rated = [r for r in results if r.get("rating_all") or r.get("rating_kr")]
+     glob = sorted((r["rating_all"], r["platform"]) for r in rated if r.get("rating_all"))
+     out = []
+@@ -18,4 +18,12 @@ def make_summary(results: list[dict]) -> str:
+     for r in results:
+         if r["platform"] in KOREAN_PLATFORMS and r.get("rating_kr"):
+             out.append(f"{NAME[r['platform']]} 투숙객 평점은 {r['rating_kr']:.1f}점({r['count_kr']:,}건)이에요.")
++    sat = (analysis or {}).get("satisfaction")
++    if sat and analysis["n_used"] >= 10:
++        head = [f"한국인 후기 {analysis['n_used']}건을 분석했더니 {sat['satisfied']}%가 만족했어요."]
++        asp = analysis.get("aspects", [])
++        best, worst = max(asp, key=lambda x: x["pos"], default=None), max(asp, key=lambda x: x["neg"], default=None)
++        if best and best["pos"] >= 3: head.append(f"칭찬이 가장 많은 항목은 '{best['label']}'이에요.")
++        if worst and worst["neg"] >= 3: head.append(f"아쉬운 점으로는 '{worst['label']}' 관련 언급이 많아요.")
++        out = head + out
+     return " ".join(out) or "평점 데이터를 수집하고 있어요."
+diff --git a/pipeline/discover.py b/pipeline/discover.py
+index eb66ff7..54ef5f2 100644
+--- a/pipeline/discover.py
++++ b/pipeline/discover.py
+@@ -22,7 +22,7 @@ def main():
+     ap.add_argument("--region-id", default="2697", help="Expedia 지역 ID (오사카=2697)")
+     ap.add_argument("--destination", default="Osaka, Osaka Prefecture, Japan")
+     ap.add_argument("--affiliate-from", help="Creator 제휴 링크 하나 (그 추적 파라미터를 모든 숙소 링크에 붙임)")
+-    ap.add_argument("--headless", action="store_true"); ap.add_argument("--debug", action="store_true")
++    ap.add_argument("--headless", action="store_true"); ap.add_argument("--debug", action="store_true"); ap.add_argument("--cdp", help="열어둔 Chrome에 붙기 (예: http://localhost:9222)")
+     a = ap.parse_args(); load_dotenv()
+     out = pathlib.Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
+     rows = {r["expedia_id"]: r for r in csv.DictReader(open(out, encoding="utf-8-sig"))} if out.exists() else {}
+@@ -31,7 +31,7 @@ def main():
+     url = f"https://www.expedia.com/Hotel-Search?destination={up.quote(a.destination)}&regionId={a.region_id}&startDate={d1}&endDate={d1 + dt.timedelta(days=1)}&adults=2&rooms=1&sort=RECOMMENDED"
+     found = {}
+     with sync_playwright() as p:
+-        ctx = open_ctx(p, a.headless); page = ctx.new_page()
++        ctx = open_ctx(p, a.headless, a.cdp); page = ctx.new_page()
+         page.goto(url, wait_until="domcontentloaded"); page.wait_for_timeout(7000)
+         stale = 0
+         while len(found) < a.max and stale < 3:
+@@ -49,7 +49,7 @@ def main():
+             pause(page, 1800, 3200)
+         if not found and a.debug:
+             (pathlib.Path("out") / "debug").mkdir(parents=True, exist_ok=True); dump(page, "discover")
+-        ctx.close()
++        if not a.cdp: ctx.close()
+     print()
+     new = 0
+     for hid, slug in found.items():
+diff --git a/pipeline/health.py b/pipeline/health.py
+new file mode 100644
+index 0000000..fad372c
+--- /dev/null
++++ b/pipeline/health.py
+@@ -0,0 +1,19 @@
++"""플랫폼 서킷브레이커: 어떤 플랫폼이 연속으로 실패(차단/구조 변경)하면 일정 기간 자동으로 건너뛴다.
++성공하면 바로 초기화된다. --ignore-health로 무시할 수 있다."""
++import json, pathlib, time
++
++P = pathlib.Path("out") / "platform_health.json"
++LIMIT, COOLDOWN = 3, 7 * 86400
++
++def _load():
++    try: return json.loads(P.read_text(encoding="utf-8"))
++    except Exception: return {}
++
++def should_skip(key):
++    h = _load().get(key)
++    return bool(h and h.get("fails", 0) >= LIMIT and time.time() - h.get("last", 0) < COOLDOWN)
++
++def record(key, ok):
++    h = _load(); e = h.setdefault(key, {"fails": 0, "last": 0})
++    e["fails"] = 0 if ok else e["fails"] + 1; e["last"] = time.time()
++    P.parent.mkdir(exist_ok=True); P.write_text(json.dumps(h, indent=1), encoding="utf-8")
+diff --git a/pipeline/images.py b/pipeline/images.py
+index adb639a..69ae8bd 100644
+--- a/pipeline/images.py
++++ b/pipeline/images.py
+@@ -1,17 +1,18 @@
+ """Expedia 이미지 URL을 사이트 폴더(public/hotels/<slug>/)로 내려받는다. 브라우저 없이 HTTP로 받는다."""
+ import pathlib, re, urllib.request
++from net import ctx
+ 
+ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+ 
+ def download_images(urls, slug, n=10, width=1280, dest=pathlib.Path("..") / "public" / "hotels"):
+-    out = dest / slug; out.mkdir(parents=True, exist_ok=True); saved = []
++    out = dest / slug; out.mkdir(parents=True, exist_ok=True); saved, c = [], ctx()
+     for u in urls:
+         if len(saved) >= n: break
+         f = out / f"{len(saved) + 1:02d}.jpg"
+         try:
+             if not f.exists() or f.stat().st_size < 5000:
+                 req = urllib.request.Request(re.sub(r"rw=\d+", f"rw={width}", u), headers={"User-Agent": UA, "Referer": "https://www.expedia.com/"})
+-                f.write_bytes(urllib.request.urlopen(req, timeout=30).read())
++                f.write_bytes(urllib.request.urlopen(req, timeout=30, context=c).read())
+             saved.append(f"/hotels/{slug}/{f.name}")
+-        except Exception as e: print("  이미지 실패:", u[-40:], e)
++        except Exception as e: print("  이미지 실패:", u[-40:], str(e)[:80])
+     return saved
+diff --git a/pipeline/naver.py b/pipeline/naver.py
+new file mode 100644
+index 0000000..2c3334a
+--- /dev/null
++++ b/pipeline/naver.py
+@@ -0,0 +1,34 @@
++"""네이버 검색 API(공식·무료)로 한국인이 쓴 블로그/카페 후기 문장을 모은다. 키가 없으면 건너뛴다.
++키 발급: https://developers.naver.com → Application 등록 → 사용 API '검색' 선택 → Client ID/Secret을 .env에 입력"""
++import html, json, math, os, re, urllib.parse, urllib.request
++from net import ctx
++
++GENERIC = {"호텔", "오사카", "도쿄", "교토", "후쿠오카", "나고야", "삿포로", "오키나와", "우메다", "난바", "신사이바시", "도톤보리", "리조트", "앤", "&", "by"}
++AD = re.compile(r"원고료|협찬|체험단|제공받|소정의|광고")
++
++def core_tokens(name_ko):
++    toks = [t for t in re.findall(r"[가-힣A-Za-z0-9]+", name_ko or "") if len(t) >= 2]
++    core = [t for t in toks if t not in GENERIC]
++    return core or toks
++
++def _strip(s): return html.unescape(re.sub(r"<[^>]+>", "", s or "")).strip()
++
++def naver_reviews(name_ko, limit=300):
++    cid, sec = os.getenv("NAVER_CLIENT_ID"), os.getenv("NAVER_CLIENT_SECRET")
++    if not (cid and sec):
++        print("  (네이버) NAVER_CLIENT_ID/SECRET이 없어 블로그 후기 분석을 건너뜁니다. README의 '네이버 API 키 받기' 참고"); return []
++    toks = core_tokens(name_ko); need = max(1, math.ceil(len(toks) / 2)); out, seen = [], set()
++    for q in (f"{name_ko} 후기", f"{name_ko} 숙박 리뷰"):
++        for kind in ("blog", "cafearticle"):
++            for start in range(1, min(limit, 300) + 1, 100):
++                url = f"https://openapi.naver.com/v1/search/{kind}.json?query={urllib.parse.quote(q)}&display=100&start={start}&sort=sim"
++                try:
++                    req = urllib.request.Request(url, headers={"X-Naver-Client-Id": cid, "X-Naver-Client-Secret": sec})
++                    items = json.load(urllib.request.urlopen(req, timeout=20, context=ctx())).get("items", [])
++                except Exception as e: print("  (네이버) 호출 실패:", str(e)[:80]); items = []
++                for it in items:
++                    link, text = it.get("link"), f"{_strip(it.get('title'))}. {_strip(it.get('description'))}"
++                    if link in seen or AD.search(text) or sum(t in text for t in toks) < need: continue
++                    seen.add(link); out.append({"source": "naver", "score10": None, "text": text})
++                if len(items) < 100: break
++    return out[:limit]
+diff --git a/pipeline/nearby.py b/pipeline/nearby.py
+new file mode 100644
+index 0000000..b064b3c
+--- /dev/null
++++ b/pipeline/nearby.py
+@@ -0,0 +1,42 @@
++"""OpenStreetMap(Overpass, 무료)으로 숙소 주변 역과 편의시설을 찾는다. 호텔당 1회만 호출한다.
++Expedia 페이지 텍스트 파싱보다 훨씬 안정적이다."""
++import json, math, urllib.parse, urllib.request
++from net import ctx
++
++URLS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
++
++def _m(a, b, c, d):
++    p = math.pi / 180
++    h = math.sin((c - a) * p / 2) ** 2 + math.cos(a * p) * math.cos(c * p) * math.sin((d - b) * p / 2) ** 2
++    return 12742000 * math.asin(math.sqrt(h))
++
++def parse(data, lat, lng):
++    stations, counts, nearest = {}, {"convenience": 0, "drugstore": 0, "supermarket": 0, "restaurant": 0}, {}
++    for e in data.get("elements", []):
++        t = e.get("tags", {}); c = e.get("center") or e
++        if "lat" not in c: continue
++        d = int(_m(lat, lng, c["lat"], c["lon"]))
++        if t.get("railway") in ("station", "halt"):
++            name = t.get("name:ko") or t.get("name:en") or t.get("name")
++            if name and (name not in stations or d < stations[name]["meters"]):
++                stations[name] = {"name": name, "meters": d, "walk_min": max(1, round(d * 1.25 / 80)), "operator": t.get("operator:en") or t.get("operator")}
++            continue
++        kind = ("convenience" if t.get("shop") == "convenience" else "drugstore" if t.get("shop") in ("chemist", "drugstore") or t.get("amenity") == "pharmacy"
++                else "supermarket" if t.get("shop") == "supermarket" else "restaurant" if t.get("amenity") == "restaurant" else None)
++        if kind:
++            counts[kind] += 1; nearest[kind] = min(nearest.get(kind, 10**9), d)
++    return {"stations": sorted(stations.values(), key=lambda s: s["meters"])[:5], "counts": counts, "nearest": nearest}
++
++def nearby(lat, lng):
++    q = f"""[out:json][timeout:25];(
++nwr(around:900,{lat},{lng})["railway"~"^(station|halt)$"];
++nwr(around:400,{lat},{lng})["shop"="convenience"];
++nwr(around:600,{lat},{lng})["shop"~"^(chemist|drugstore)$"];nwr(around:600,{lat},{lng})["amenity"="pharmacy"];
++nwr(around:600,{lat},{lng})["shop"="supermarket"];nwr(around:400,{lat},{lng})["amenity"="restaurant"];
++);out center tags 600;"""
++    for u in URLS:
++        try:
++            req = urllib.request.Request(u, data=urllib.parse.urlencode({"data": q}).encode(), headers={"User-Agent": "stay-at/1.0"})
++            return parse(json.load(urllib.request.urlopen(req, timeout=40, context=ctx())), lat, lng)
++        except Exception as e: print("  (주변정보) Overpass 실패:", str(e)[:80])
++    return None
+diff --git a/pipeline/net.py b/pipeline/net.py
+new file mode 100644
+index 0000000..36ebeab
+--- /dev/null
++++ b/pipeline/net.py
+@@ -0,0 +1,8 @@
++"""HTTP 공통 설정. Python 3.13+는 인증서 검증이 엄격해져 일부 CDN에서 'Missing Authority Key Identifier' 오류가 난다.
++검증은 그대로 유지하고 그 엄격 플래그만 끈다."""
++import ssl
++
++def ctx():
++    c = ssl.create_default_context()
++    c.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
++    return c
+diff --git a/pipeline/sources.py b/pipeline/sources.py
+index e0a6092..f44bca2 100644
+--- a/pipeline/sources.py
++++ b/pipeline/sources.py
+@@ -20,6 +20,13 @@ class Result:
+     rating_kr: float | None = None; count_kr: int = 0
+     nations: list = field(default_factory=list); note: str = ""
+     sample_all: float | None = None; sample_n: int = 0; kr_basis: str = ""   # 같은 표본 안의 전체 평균/표본 수/한국인 판별 근거
++    ko_texts: list = field(default_factory=list)                              # [(점수10 또는 None, 한국어 후기 문장)] — 분석 후 버리고 JSON에는 저장하지 않는다
++
++BLOCK_PAT = re.compile(r"captcha|access denied|are you a human|unusual traffic|verify you are|pardon our interruption|bot or not|too many requests|forbidden|보안 확인|비정상적인 접근", re.I)
++def looks_blocked(page):
++    """봇 차단/캡차 페이지로 보이는지 (제목과 본문 앞부분만 검사)"""
++    try: return bool(BLOCK_PAT.search((page.title() or "") + " " + page.inner_text("body")[:600]))
++    except Exception: return False
+ 
+ def pause(page, a=900, b=2400): page.wait_for_timeout(random.randint(a, b))
+ def toks(s): return [w for w in re.findall(r"\w+", s.lower()) if w not in GENERIC]
+@@ -137,7 +144,7 @@ def jsonld_rating(page, best=10):
+             ar = isinstance(x, dict) and x.get("aggregateRating")
+             if ar:
+                 geo = x.get("geo") or {}
+-                return {"rating": round(float(ar["ratingValue"]) / float(ar.get("bestRating", best)) * 10, 2),
++                return {"rating": round(float(ar["ratingValue"]) / (10.0 if float(ar["ratingValue"]) > float(ar.get("bestRating", best)) else float(ar.get("bestRating", best))) * 10, 2),
+                         "count": int(float(ar.get("reviewCount") or ar.get("ratingCount") or 0)),
+                         "lat_lng": (float(geo["latitude"]), float(geo["longitude"])) if geo.get("latitude") else None}
+     return None
+@@ -175,7 +182,10 @@ def fetch_yeogi(page, url, limit=0):
+     page.goto(url, wait_until="domcontentloaded"); page.wait_for_timeout(3500)
+     m = re.search(r"(\d{1,2}\.\d)\s*([\d,]+)\s*명 평가", page.inner_text("body"))
+     if not m: return Result("yeogi", url, note="평점 문구 못 찾음: --debug로 확인")
+-    return Result("yeogi", url, rating_kr=float(m.group(1)), count_kr=int(m.group(2).replace(",", "")), note="한국 플랫폼 평점(플랫폼 간 직접 비교 주의)")
++    base = Result("yeogi", url, rating_kr=float(m.group(1)), count_kr=int(m.group(2).replace(",", "")), note="한국 플랫폼 평점(플랫폼 간 직접 비교 주의)")
++    s = sample_reviews(page, url, 0, limit or 200, "yeogi", all_ko=True)       # 점수 척도는 자동 판별(5점이면 10점으로 환산)
++    base.ko_texts = s["ko_texts"]; base.note += f" | 후기 텍스트 {len(s['ko_texts'])}건 수집"
++    return base
+ 
+ DEBUG_DIR = None   # collect.py가 --debug일 때 폴더(Path)를 지정
+ 
+@@ -335,10 +345,10 @@ def _score10(d, scale):
+         if isinstance(v, dict): v = v.get("value", v.get("score"))
+         try: x = float(v)
+         except (TypeError, ValueError): continue
+-        if 0 < x <= scale: return x / scale * 10
++        if 0 < x <= (scale or 10): return x / scale * 10 if scale else x
+     return None
+ 
+-def _reviews_from(captured, scale):
++def _reviews_from(captured, scale, all_ko=False):
+     """한국인 판별 우선순위: ① 리뷰어 국적 필드 ② 언어 필드 ③ 본문에 한글이 있는지(번역 노출 시 부정확)"""
+     out = {}
+     for c in captured:
+@@ -353,7 +363,8 @@ def _reviews_from(captured, scale):
+             if country: ko, basis = (country in KR or country.upper() in ("KR", "KOR")), "country"
+             elif lang: ko, basis = lang.lower().startswith("ko"), "lang"
+             else: ko, basis = bool(HANGUL.search(txt)), "hangul"
+-            out[json.dumps(d, sort_keys=True, default=str)] = (ko, round(s, 2), basis)
++            if all_ko: ko, basis = True, "platform"
++            out[json.dumps(d, sort_keys=True, default=str)] = (ko, round(s, 2), basis, body[:600])
+     return list(out.items())
+ 
+ def _advance(page):
+@@ -403,8 +414,9 @@ def _diag(tag, scale, allcap):
+     print(f"  (진단:{tag}) 받은 JSON {len(allcap)}개, 리뷰 후보 {sum(s[0] for s in stats)}개")
+     for s in sorted(stats, reverse=True)[:4]: print(f"  (진단:{tag}) 리뷰형 {s[0]} / 점수형 {s[1]} / {s[2]} {s[3]}")
+ 
+-def sample_reviews(page, url, scale=10, limit=300, tag="", trigger=r"(?:see|read|view|show) all[\d, ]*reviews|all reviews|후기 (?:전체|모두)|모든 (?:후기|리뷰)|reviews"):
++def sample_reviews(page, url, scale=10, limit=300, tag="", all_ko=False, trigger=r"(?:see|read|view|show) all[\d, ]*reviews|all reviews|후기 (?:전체|모두)|모든 (?:후기|리뷰)|reviews"):
+     captured, allcap, seen, rows = [], [], set(), []
++    rf = lambda cap: _reviews_from(cap, scale, all_ko)
+     def on_resp(r):
+         try:
+             if "json" in (r.headers.get("content-type") or "") and any(k in r.url.lower() for k in ("review", "comment", "graphql", "rating")): captured.append((r.url, r.json(), r.request.method, r.request.post_data))
+@@ -418,33 +430,35 @@ def sample_reviews(page, url, scale=10, limit=300, tag="", trigger=r"(?:see|read
+         except Exception: pass
+         idle = 0
+         for _ in range(limit // 4 + 12):
+-            new = [(k, v) for k, v in _reviews_from(captured, scale) if k not in seen]
++            new = [(k, v) for k, v in rf(captured) if k not in seen]
+             allcap += captured; captured.clear(); seen.update(k for k, _ in new); rows += [v for _, v in new]
+             idle = 0 if new else idle + 1
+             if len(rows) >= limit or idle >= 4: break
+             if not _advance(page): page.mouse.wheel(0, 3000)
+             pause(page, 1200, 2400)
+         if len(rows) < limit:   # 받은 요청을 그대로 재생하며 페이지 번호/오프셋만 올린다
+-            src = next((c for c in allcap if len(c) > 3 and c[2] == "POST" and c[3] and _reviews_from([c], scale)), None)
++            src = next((c for c in allcap if len(c) > 3 and c[2] == "POST" and c[3] and rf([c])), None)
+             try: body = json.loads(src[3]) if src else None
+             except Exception: body = None
+             pg = _pager(body) if body is not None else None
+             for i in (range(1, 60) if pg else []):
+                 if len(rows) >= limit: break
+                 data = page.evaluate("async ([u, b]) => { const r = await fetch(u, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b), credentials: 'include'}); return r.ok ? await r.json() : null; }", [src[0], _set_path(body, pg[0], pg[2] + i * pg[1])])
+-                new = [(k, v) for k, v in _reviews_from([(src[0], data)], scale) if k not in seen] if data else []
++                new = [(k, v) for k, v in rf([(src[0], data)]) if k not in seen] if data else []
+                 if not new: break
+                 seen.update(k for k, _ in new); rows += [v for _, v in new]; pause(page, 600, 1400)
+     finally: page.remove_listener("response", on_resp)
++    if scale == 0 and rows and max(r[1] for r in rows) <= 5: rows = [(a, round(b * 2, 2), c, d) for a, b, c, d in rows]   # 5점 만점으로 보이면 10점으로 환산
+     ko = [r for r in rows if r[0]]; by = {}
+     for r in rows: by[r[2]] = by.get(r[2], 0) + 1
+     avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
+     if len(rows) < MIN_SAMPLE and tag:
+         _diag(tag, scale, allcap)
+         if DEBUG_DIR: (DEBUG_DIR / f"{tag}_responses.json").write_text(json.dumps([[c[0], str(c[1])[:2000]] for c in allcap[:40]], ensure_ascii=False, indent=1), encoding="utf-8")
+-    return {"n": len(rows), "n_ko": len(ko), "all_mean": avg([r[1] for r in rows]), "ko_mean": avg([r[1] for r in ko]), "basis": max(by, key=by.get) if by else ""}
++    return {"n": len(rows), "n_ko": len(ko), "all_mean": avg([r[1] for r in rows]), "ko_mean": avg([r[1] for r in ko]), "basis": max(by, key=by.get) if by else "", "ko_texts": [(r[1], r[3]) for r in ko]}
+ 
+ def merge_sample(base, s):
++    base.ko_texts = s.get("ko_texts", [])
+     if s["n"] < MIN_SAMPLE:
+         base.note += f" | 리뷰 표본 {s['n']}건으로 부족해 한국인 분리 불가"; return base
+     base.sample_all, base.sample_n, base.count_kr, base.kr_basis = s["all_mean"], s["n"], s["n_ko"], s["basis"]
+@@ -465,6 +479,7 @@ def sample_expedia(page, url, rating, count):
+ def fetch_rakuten(page, url, limit=0):
+     """라쿠텐 트래블 한국어 페이지(5점 만점). 두 가지 배치를 처리:
+     A) '투숙객 평점 및 이용 후기 4.3 ... 작성한 이용 후기 405'   B) '투숙객 평점 ... 이용 후기 149 4.2'"""
++    url = re.sub(r"(travel\.rakuten\.com)/[a-z]{2,3}/[a-z]{2}-[a-z]{2}/", r"\1/kor/ko-kr/", url)   # 영어 페이지는 문구가 달라 한국어 페이지로 고정
+     page.goto(url, wait_until="domcontentloaded"); page.wait_for_timeout(3500); t = page.inner_text("body")
+     b = re.search(r"이용 후기\s*([\d,]+)\s*(\d\.\d)", t)
+     a = re.search(r"투숙객 평점 및 이용 후기\s*(\d\.\d)", t) or re.search(r"Guest ratings? (?:and|&) reviews?\s*(\d\.\d)", t, re.I)
+@@ -498,11 +513,18 @@ PLATFORMS = {
+     "trip":        {"site": "trip.com/hotels", "pat": r"trip\.com/hotels/.*detail", "fetch": fetch_sampled("trip", 10)},
+     "yanolja":     {"site": "nol.yanolja.com/stay/overseas", "pat": r"nol\.yanolja\.com/stay/overseas/[\w-]+", "fetch": fetch_yanolja},
+     "agoda":       {"site": "agoda.com", "pat": r"agoda\.com/[\w-]+/hotel/[\w-]+\.html", "fetch": fetch_agoda},               # *
+-    "tripadvisor": {"site": "tripadvisor.com", "pat": r"tripadvisor\.[\w.]+/Hotel_Review-[\w-]+\.html", "fetch": fetch_sampled("tripadvisor", 5)},  # *
++    "tripadvisor": {"site": "tripadvisor.com", "pat": r"tripadvisor\.[\w.]+/Hotel_Review-[\w-]+\.html", "fetch": fetch_generic("tripadvisor", 5)},  # *
+     "klook":       {"site": "klook.com", "pat": r"klook\.com/[\w-]*/?hotels?/(?:detail|hotel)/[\w-]+", "fetch": fetch_generic("klook", 5)},        # *
+     "rakuten":     {"site": "travel.rakuten.com", "pat": r"travel\.rakuten\.com/.*hotel", "fetch": fetch_rakuten},                                # *
+     "myrealtrip":  {"site": "myrealtrip.com", "pat": r"myrealtrip\.com/.*(?:accommodation|stay|hotel)", "fetch": fetch_generic("myrealtrip", 5, korean=True)},  # *
++    "triple":      {"site": "triple.guide", "pat": r"triple\.guide/pois/[\w-]+", "fetch": fetch_generic("triple", 5, korean=True)},                   # * 한국 여행 앱
++    "hotelpass":   {"site": "hotelpass.com", "pat": r"hotelpass\.com/.*hotel", "fetch": fetch_generic("hotelpass", 10, korean=True)},            # * 한국 해외호텔 예약
++    "interpark":   {"site": "tour.interpark.com", "pat": r"tour\.interpark\.com/.*hotel", "fetch": fetch_generic("interpark", 10, korean=True)},   # * 인터파크 투어
+     "ikyu":        {"site": "ikyu.com/ko-kr", "pat": r"ikyu\.com/ko-kr/\d+", "fetch": fetch_ikyu},                                              # *
+     "jalan":       {"site": "jalan.net", "pat": r"jalan\.net/yad\d+", "fetch": fetch_generic("jalan", 5)},                                       # *
+     "google":      {"direct": fetch_google},                                                                                                      # *
+ }
++
++# 기본 실행 목록: 차단되거나 평점을 못 읽던 곳(klook, ikyu, jalan, myrealtrip)은 뺐다. 필요하면 --platforms klook,ikyu 처럼 직접 지정한다.
++DEFAULT_PLATFORMS = ["expedia", "yeogi", "booking", "trip", "yanolja", "agoda", "tripadvisor", "google", "rakuten", "triple", "hotelpass", "interpark"]
++PRESETS = {"all": ["expedia"] + list(PLATFORMS), "kr": ["yeogi", "yanolja", "triple", "hotelpass", "interpark", "myrealtrip"], "default": DEFAULT_PLATFORMS}
+diff --git a/supabase/migrations/0007_analysis_geo.sql b/supabase/migrations/0007_analysis_geo.sql
+new file mode 100644
+index 0000000..7a116c7
+--- /dev/null
++++ b/supabase/migrations/0007_analysis_geo.sql
+@@ -0,0 +1,4 @@
++alter table hotels add column if not exists analysis jsonb;
++alter table hotels add column if not exists lat double precision;
++alter table hotels add column if not exists lng double precision;
++alter table hotels add column if not exists nations_source text;
+diff --git a/supabase/schema.sql b/supabase/schema.sql
+index ba62d87..3381c13 100644
+--- a/supabase/schema.sql
++++ b/supabase/schema.sql
+@@ -3,7 +3,7 @@ create table hotels (
+   slug text unique not null,
+   name_ko text not null, name_en text, area text, stars int,
+   hero_image text, images text[] default '{}',
+-  facts jsonb,
++  facts jsonb, analysis jsonb, lat double precision, lng double precision, nations_source text,
+   affiliate_url text not null,                 -- Expedia Creator 딥링크
+   korean_service text default 'unknown' check (korean_service in ('yes','partial','unknown')),
+   summary_ko text,
