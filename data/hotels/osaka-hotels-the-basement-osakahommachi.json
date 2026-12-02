@@ -1,0 +1,435 @@
+{
+ "slug": "osaka-hotels-the-basement-osakahommachi",
+ "name_en": "THE BASEMENT HOTEL Osaka Honmachi",
+ "name_ko": "THE BASEMENT HOTEL Osaka Honmachi",
+ "area": "오사카",
+ "affiliate_url": "https://expedia.com/affiliates/osaka-hotels-the-basement-osakahommachi.cuC4xQr",
+ "images": [
+  "/hotels/osaka-hotels-the-basement-osakahommachi/01.jpg",
+  "/hotels/osaka-hotels-the-basement-osakahommachi/02.jpg",
+  "/hotels/osaka-hotels-the-basement-osakahommachi/03.jpg",
+  "/hotels/osaka-hotels-the-basement-osakahommachi/04.jpg",
+  "/hotels/osaka-hotels-the-basement-osakahommachi/05.jpg",
+  "/hotels/osaka-hotels-the-basement-osakahommachi/06.jpg",
+  "/hotels/osaka-hotels-the-basement-osakahommachi/07.jpg",
+  "/hotels/osaka-hotels-the-basement-osakahommachi/08.jpg",
+  "/hotels/osaka-hotels-the-basement-osakahommachi/09.jpg",
+  "/hotels/osaka-hotels-the-basement-osakahommachi/10.jpg"
+ ],
+ "summary_ko": "한국인 후기 20건을 분석했더니 100%가 만족했어요. 칭찬이 가장 많은 항목은 '위치·교통'이에요. 아쉬운 점으로는 '객실·크기' 관련 언급이 많아요. 7개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Google 8.6점부터 Expedia 9.4점까지예요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "washer": true,
+   "nosmoking": true,
+   "wifi": true,
+   "aircon": true,
+   "elevator": true
+  },
+  "stations": [
+   {
+    "name": "Airport, Osaka (KIX-Kansai Intl.",
+    "detail": "57 min"
+   }
+  ],
+  "checkin": "2:00 pm",
+  "checkout": "11:00 am",
+  "stars": null,
+  "place": "오사카시 西区"
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://expedia.com/affiliates/osaka-hotels-the-basement-osakahommachi.cuC4xQr",
+   "rating_all": 9.4,
+   "count_all": 172,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/jp/the-basement-osakahommachi.ja.html",
+   "rating_all": 8.7,
+   "count_all": 354,
+   "rating_kr": null,
+   "count_kr": 5,
+   "sample_all": 8.83,
+   "sample_n": 300,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/osaka-hotel-detail-128048560/the-basement-hotel-osaka-honmachi/",
+   "rating_all": 9.1,
+   "count_all": 295,
+   "rating_kr": null,
+   "count_kr": 15,
+   "sample_all": 9.23,
+   "sample_n": 261,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/the-basement-hotel/hotel/osaka-jp.html",
+   "rating_all": 8.8,
+   "count_all": 1451,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g298566-d16657235-Reviews-THE_BASEMENT_HOTEL_Osaka_Honmachi-Osaka_Osaka_Prefecture_Kinki.html",
+   "rating_all": 8.8,
+   "count_all": 15,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "google",
+   "url": "https://www.google.com/maps/place/THE+BASEMENT+HOTEL+Osaka+Honmachi/@34.6822558,135.4946478,17z/data=!4m9!3m8!1s0x6000e7d5528a2111:0xcb1628bdeb350cd4!5m2!4m1!1i2!8m2!3d34.6822558!4d135.4946478!16s%2Fg%2F11m63bmxf1?hl=en&entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D",
+   "rating_all": 8.6,
+   "count_all": 197,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "rakuten",
+   "url": "https://travel.rakuten.com/kor/ko-kr/hotel_info_item/cnt_japan/sub_osaka/cty_osaka_city/10123457105970/",
+   "rating_all": 9.0,
+   "count_all": 443,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "Malaysia",
+   "count": 3,
+   "avg_rating": 8.67
+  },
+  {
+   "country": "Taiwan",
+   "count": 56,
+   "avg_rating": 9.18
+  },
+  {
+   "country": "Mexico",
+   "count": 4,
+   "avg_rating": 9.75
+  },
+  {
+   "country": "Canada",
+   "count": 4,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Spain",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Japan",
+   "count": 172,
+   "avg_rating": 8.63
+  },
+  {
+   "country": "Czechia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Hong Kong",
+   "count": 5,
+   "avg_rating": 8.8
+  },
+  {
+   "country": "Poland",
+   "count": 3,
+   "avg_rating": 9.33
+  },
+  {
+   "country": "United States",
+   "count": 6,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "France",
+   "count": 8,
+   "avg_rating": 8.12
+  },
+  {
+   "country": "Australia",
+   "count": 5,
+   "avg_rating": 9.6
+  },
+  {
+   "country": "Slovakia",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Singapore",
+   "count": 4,
+   "avg_rating": 9.25
+  },
+  {
+   "country": "Finland",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Portugal",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Israel",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Netherlands",
+   "count": 3,
+   "avg_rating": 8.33
+  },
+  {
+   "country": "Italy",
+   "count": 2,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Brazil",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Germany",
+   "count": 4,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "South Korea",
+   "count": 5,
+   "avg_rating": 9.2
+  },
+  {
+   "country": "Chile",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Thailand",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Russian Federation",
+   "count": 3,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "Argentina",
+   "count": 1,
+   "avg_rating": 8.0
+  }
+ ],
+ "updated_at": "2026-12-02",
+ "analysis": {
+  "n": 20,
+  "n_used": 20,
+  "sources": [
+   {
+    "source": "trip",
+    "label": "Trip.com(한국어)",
+    "n": 15,
+    "pos": 15,
+    "neu": 0,
+    "neg": 0
+   },
+   {
+    "source": "google",
+    "label": "google",
+    "n": 5,
+    "pos": 5,
+    "neu": 0,
+    "neg": 0
+   }
+  ],
+  "satisfaction": {
+   "satisfied": 100,
+   "neutral": 0,
+   "dissatisfied": 0
+  },
+  "aspects": [
+   {
+    "key": "location",
+    "label": "위치·교통",
+    "mentions": 25,
+    "pos": 14,
+    "neg": 4,
+    "sites": 2
+   },
+   {
+    "key": "room",
+    "label": "객실·크기",
+    "mentions": 18,
+    "pos": 6,
+    "neg": 5,
+    "sites": 2
+   },
+   {
+    "key": "staff",
+    "label": "직원·서비스",
+    "mentions": 16,
+    "pos": 13,
+    "neg": 1,
+    "sites": 2
+   },
+   {
+    "key": "clean",
+    "label": "청결",
+    "mentions": 14,
+    "pos": 9,
+    "neg": 2,
+    "sites": 1
+   },
+   {
+    "key": "food",
+    "label": "조식·라운지",
+    "mentions": 13,
+    "pos": 8,
+    "neg": 1,
+    "sites": 2
+   },
+   {
+    "key": "facility",
+    "label": "시설·노후",
+    "mentions": 7,
+    "pos": 4,
+    "neg": 1,
+    "sites": 2
+   },
+   {
+    "key": "bed",
+    "label": "침대·수면",
+    "mentions": 4,
+    "pos": 1,
+    "neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "noise",
+    "label": "소음·방음",
+    "mentions": 3,
+    "pos": 2,
+    "neg": 1,
+    "sites": 1
+   }
+  ],
+  "keywords": {
+   "pos": [
+    {
+     "word": "좋아요",
+     "count": 21
+    },
+    {
+     "word": "가까워요",
+     "count": 9
+    },
+    {
+     "word": "친절해요",
+     "count": 7
+    },
+    {
+     "word": "추천",
+     "count": 7
+    },
+    {
+     "word": "편리해요",
+     "count": 4
+    },
+    {
+     "word": "깨끗해요",
+     "count": 4
+    },
+    {
+     "word": "만족",
+     "count": 3
+    },
+    {
+     "word": "훌륭해요",
+     "count": 3
+    },
+    {
+     "word": "깔끔해요",
+     "count": 3
+    },
+    {
+     "word": "완벽",
+     "count": 2
+    },
+    {
+     "word": "최고",
+     "count": 2
+    },
+    {
+     "word": "조용해요",
+     "count": 1
+    }
+   ],
+   "neg": [
+    {
+     "word": "아쉬워요",
+     "count": 3
+    },
+    {
+     "word": "소음",
+     "count": 3
+    },
+    {
+     "word": "좁아요",
+     "count": 2
+    },
+    {
+     "word": "별로",
+     "count": 2
+    },
+    {
+     "word": "실망",
+     "count": 1
+    },
+    {
+     "word": "부족",
+     "count": 1
+    },
+    {
+     "word": "힘들어요",
+     "count": 1
+    },
+    {
+     "word": "시끄러워요",
+     "count": 1
+    }
+   ]
+  }
+ },
+ "lat": 34.68226,
+ "lng": 135.49464,
+ "nations_source": "booking"
+}
