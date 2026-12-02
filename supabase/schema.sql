@@ -3,7 +3,7 @@ create table hotels (
   slug text unique not null,
   name_ko text not null, name_en text, area text, stars int,
   hero_image text, images text[] default '{}',
-  facts jsonb,
+  facts jsonb, analysis jsonb, lat double precision, lng double precision, nations_source text,
   affiliate_url text not null,                 -- Expedia Creator 딥링크
   korean_service text default 'unknown' check (korean_service in ('yes','partial','unknown')),
   summary_ko text,

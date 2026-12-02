@@ -20,6 +20,13 @@ class Result:
     rating_kr: float | None = None; count_kr: int = 0
     nations: list = field(default_factory=list); note: str = ""
     sample_all: float | None = None; sample_n: int = 0; kr_basis: str = ""   # 같은 표본 안의 전체 평균/표본 수/한국인 판별 근거
+    ko_texts: list = field(default_factory=list)                              # [(점수10 또는 None, 한국어 후기 문장)] — 분석 후 버리고 JSON에는 저장하지 않는다
+
+BLOCK_PAT = re.compile(r"captcha|access denied|are you a human|unusual traffic|verify you are|pardon our interruption|bot or not|too many requests|forbidden|보안 확인|비정상적인 접근", re.I)
+def looks_blocked(page):
+    """봇 차단/캡차 페이지로 보이는지 (제목과 본문 앞부분만 검사)"""
+    try: return bool(BLOCK_PAT.search((page.title() or "") + " " + page.inner_text("body")[:600]))
+    except Exception: return False
 
 def pause(page, a=900, b=2400): page.wait_for_timeout(random.randint(a, b))
 def toks(s): return [w for w in re.findall(r"\w+", s.lower()) if w not in GENERIC]
@@ -116,17 +123,19 @@ def candidates(page, key: str, variants: list[str]) -> list[dict]:
                 if u not in seen or s > seen[u]["score"]: seen[u] = {"url": u, "title": r["title"], "score": round(s, 2)}
     return sorted(seen.values(), key=lambda c: -c["score"])
 
-def verify_candidates(page, cands: list[dict], name: str, top: int = 3):
+def verify_candidates(page, cands: list[dict], name: str, top: int = 3, city_words=()):
     """제목이 한글이라 이름 비교가 안 되는 후보는 페이지를 열어 상단에 영문 호텔명이 있는지로 확인"""
     for c in cands[:top]:
         try:
             page.goto(c["url"], wait_until="domcontentloaded"); page.wait_for_timeout(3000)
-            if coverage(name, page.title() + " " + page.inner_text("body")[:1500]) >= 1.0: return c
+            head = page.title() + " " + page.inner_text("body")[:1500]
+            if coverage(name, head) >= 1.0 and (not city_words or any(w and w.lower() in head.lower() for w in city_words)): return c
         except Exception: continue
     return None
 
 def ko_from_title(title: str) -> str:
-    return re.split(r"\s*(?:,|\||예약| - )", title)[0].strip()
+    name = re.split(r"\s*(?:,|\||예약| - )", title)[0].strip()
+    return re.sub(r"\s*(?:사진|리뷰|후기|가격|특가|최저가|할인)(?:\s.*)?$", "", name).strip()
 
 # ---------- 공통: JSON-LD(schema.org) 평점 ----------
 def jsonld_rating(page, best=10):
@@ -137,7 +146,7 @@ def jsonld_rating(page, best=10):
             ar = isinstance(x, dict) and x.get("aggregateRating")
             if ar:
                 geo = x.get("geo") or {}
-                return {"rating": round(float(ar["ratingValue"]) / float(ar.get("bestRating", best)) * 10, 2),
+                return {"rating": round(float(ar["ratingValue"]) / (10.0 if float(ar["ratingValue"]) > float(ar.get("bestRating", best)) else float(ar.get("bestRating", best))) * 10, 2),
                         "count": int(float(ar.get("reviewCount") or ar.get("ratingCount") or 0)),
                         "lat_lng": (float(geo["latitude"]), float(geo["longitude"])) if geo.get("latitude") else None}
     return None
@@ -173,9 +182,13 @@ def fetch_generic(key, scale=10, korean=False):
 def fetch_yeogi(page, url, limit=0):
     """여기어때 해외숙소: 투숙객이 모두 한국인 → 평점 전체를 한국인 평점으로 사용"""
     page.goto(url, wait_until="domcontentloaded"); page.wait_for_timeout(3500)
-    m = re.search(r"(\d{1,2}\.\d)\s*([\d,]+)\s*명 평가", page.inner_text("body"))
-    if not m: return Result("yeogi", url, note="평점 문구 못 찾음: --debug로 확인")
-    return Result("yeogi", url, rating_kr=float(m.group(1)), count_kr=int(m.group(2).replace(",", "")), note="한국 플랫폼 평점(플랫폼 간 직접 비교 주의)")
+    t = page.inner_text("body")
+    m = re.search(r"(\d{1,2}\.\d)\s*([\d,]+)\s*명 평가", t) or re.search(r"(\d{1,2}\.\d)\D{0,12}([\d,]{2,})\s*(?:명|건|개)?\s*(?:평가|후기|리뷰)", t)
+    if m: base = Result("yeogi", url, rating_kr=float(m.group(1)), count_kr=int(m.group(2).replace(",", "")), note="한국 플랫폼 평점")
+    else: base = Result("yeogi", url, note="평점 문구 못 찾음(후기 텍스트만 시도): " + " / ".join([l.strip() for l in t.splitlines() if re.search(r"평가|후기|리뷰|평점", l)][:3]))
+    s = sample_reviews(page, url, 0, limit or 200, "yeogi", all_ko=True)       # 점수 척도는 자동 판별(5점이면 10점으로 환산)
+    base.ko_texts = s["ko_texts"]; base.note += f" | 후기 텍스트 {len(s['ko_texts'])}건 수집"
+    return base
 
 DEBUG_DIR = None   # collect.py가 --debug일 때 폴더(Path)를 지정
 
@@ -335,10 +348,10 @@ def _score10(d, scale):
         if isinstance(v, dict): v = v.get("value", v.get("score"))
         try: x = float(v)
         except (TypeError, ValueError): continue
-        if 0 < x <= scale: return x / scale * 10
+        if 0 < x <= (scale or 10): return x / scale * 10 if scale else x
     return None
 
-def _reviews_from(captured, scale):
+def _reviews_from(captured, scale, all_ko=False):
     """한국인 판별 우선순위: ① 리뷰어 국적 필드 ② 언어 필드 ③ 본문에 한글이 있는지(번역 노출 시 부정확)"""
     out = {}
     for c in captured:
@@ -353,7 +366,8 @@ def _reviews_from(captured, scale):
             if country: ko, basis = (country in KR or country.upper() in ("KR", "KOR")), "country"
             elif lang: ko, basis = lang.lower().startswith("ko"), "lang"
             else: ko, basis = bool(HANGUL.search(txt)), "hangul"
-            out[json.dumps(d, sort_keys=True, default=str)] = (ko, round(s, 2), basis)
+            if all_ko: ko, basis = True, "platform"
+            out[json.dumps(d, sort_keys=True, default=str)] = (ko, round(s, 2), basis, body[:600])
     return list(out.items())
 
 def _advance(page):
@@ -403,8 +417,9 @@ def _diag(tag, scale, allcap):
     print(f"  (진단:{tag}) 받은 JSON {len(allcap)}개, 리뷰 후보 {sum(s[0] for s in stats)}개")
     for s in sorted(stats, reverse=True)[:4]: print(f"  (진단:{tag}) 리뷰형 {s[0]} / 점수형 {s[1]} / {s[2]} {s[3]}")
 
-def sample_reviews(page, url, scale=10, limit=300, tag="", trigger=r"(?:see|read|view|show) all[\d, ]*reviews|all reviews|후기 (?:전체|모두)|모든 (?:후기|리뷰)|reviews"):
+def sample_reviews(page, url, scale=10, limit=300, tag="", all_ko=False, trigger=r"(?:see|read|view|show) all[\d, ]*reviews|all reviews|후기 (?:전체|모두)|모든 (?:후기|리뷰)|reviews"):
     captured, allcap, seen, rows = [], [], set(), []
+    rf = lambda cap: _reviews_from(cap, scale, all_ko)
     def on_resp(r):
         try:
             if "json" in (r.headers.get("content-type") or "") and any(k in r.url.lower() for k in ("review", "comment", "graphql", "rating")): captured.append((r.url, r.json(), r.request.method, r.request.post_data))
@@ -418,33 +433,35 @@ def sample_reviews(page, url, scale=10, limit=300, tag="", trigger=r"(?:see|read
         except Exception: pass
         idle = 0
         for _ in range(limit // 4 + 12):
-            new = [(k, v) for k, v in _reviews_from(captured, scale) if k not in seen]
+            new = [(k, v) for k, v in rf(captured) if k not in seen]
             allcap += captured; captured.clear(); seen.update(k for k, _ in new); rows += [v for _, v in new]
             idle = 0 if new else idle + 1
             if len(rows) >= limit or idle >= 4: break
             if not _advance(page): page.mouse.wheel(0, 3000)
             pause(page, 1200, 2400)
         if len(rows) < limit:   # 받은 요청을 그대로 재생하며 페이지 번호/오프셋만 올린다
-            src = next((c for c in allcap if len(c) > 3 and c[2] == "POST" and c[3] and _reviews_from([c], scale)), None)
+            src = next((c for c in allcap if len(c) > 3 and c[2] == "POST" and c[3] and rf([c])), None)
             try: body = json.loads(src[3]) if src else None
             except Exception: body = None
             pg = _pager(body) if body is not None else None
             for i in (range(1, 60) if pg else []):
                 if len(rows) >= limit: break
                 data = page.evaluate("async ([u, b]) => { const r = await fetch(u, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b), credentials: 'include'}); return r.ok ? await r.json() : null; }", [src[0], _set_path(body, pg[0], pg[2] + i * pg[1])])
-                new = [(k, v) for k, v in _reviews_from([(src[0], data)], scale) if k not in seen] if data else []
+                new = [(k, v) for k, v in rf([(src[0], data)]) if k not in seen] if data else []
                 if not new: break
                 seen.update(k for k, _ in new); rows += [v for _, v in new]; pause(page, 600, 1400)
     finally: page.remove_listener("response", on_resp)
+    if scale == 0 and rows and max(r[1] for r in rows) <= 5: rows = [(a, round(b * 2, 2), c, d) for a, b, c, d in rows]   # 5점 만점으로 보이면 10점으로 환산
     ko = [r for r in rows if r[0]]; by = {}
     for r in rows: by[r[2]] = by.get(r[2], 0) + 1
     avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
     if len(rows) < MIN_SAMPLE and tag:
         _diag(tag, scale, allcap)
         if DEBUG_DIR: (DEBUG_DIR / f"{tag}_responses.json").write_text(json.dumps([[c[0], str(c[1])[:2000]] for c in allcap[:40]], ensure_ascii=False, indent=1), encoding="utf-8")
-    return {"n": len(rows), "n_ko": len(ko), "all_mean": avg([r[1] for r in rows]), "ko_mean": avg([r[1] for r in ko]), "basis": max(by, key=by.get) if by else ""}
+    return {"n": len(rows), "n_ko": len(ko), "all_mean": avg([r[1] for r in rows]), "ko_mean": avg([r[1] for r in ko]), "basis": max(by, key=by.get) if by else "", "ko_texts": [(r[1], r[3]) for r in ko]}
 
 def merge_sample(base, s):
+    base.ko_texts = s.get("ko_texts", [])
     if s["n"] < MIN_SAMPLE:
         base.note += f" | 리뷰 표본 {s['n']}건으로 부족해 한국인 분리 불가"; return base
     base.sample_all, base.sample_n, base.count_kr, base.kr_basis = s["all_mean"], s["n"], s["n_ko"], s["basis"]
@@ -465,6 +482,7 @@ def sample_expedia(page, url, rating, count):
 def fetch_rakuten(page, url, limit=0):
     """라쿠텐 트래블 한국어 페이지(5점 만점). 두 가지 배치를 처리:
     A) '투숙객 평점 및 이용 후기 4.3 ... 작성한 이용 후기 405'   B) '투숙객 평점 ... 이용 후기 149 4.2'"""
+    url = re.sub(r"(travel\.rakuten\.com)/[a-z]{2,3}/[a-z]{2}-[a-z]{2}/", r"\1/kor/ko-kr/", url)   # 영어 페이지는 문구가 달라 한국어 페이지로 고정
     page.goto(url, wait_until="domcontentloaded"); page.wait_for_timeout(3500); t = page.inner_text("body")
     b = re.search(r"이용 후기\s*([\d,]+)\s*(\d\.\d)", t)
     a = re.search(r"투숙객 평점 및 이용 후기\s*(\d\.\d)", t) or re.search(r"Guest ratings? (?:and|&) reviews?\s*(\d\.\d)", t, re.I)
@@ -482,14 +500,48 @@ def fetch_ikyu(page, url, limit=0):
     if not m: return Result("ikyu", url, note="종합 점수 못 찾음: --debug HTML 확인")
     return Result("ikyu", url, rating_all=round(float(m.group(1)) / 5 * 10, 2), count_all=int(m.group(2).replace(",", "")), note="5점 만점 환산")
 
-def fetch_google(page, name, city="Osaka"):
-    """구글 지도 검색 → 장소 페이지(h1 이름 일치)일 때만 평점 읽기 (5점 만점)"""
+def google_ko_reviews(page, place_url, limit=300):
+    """구글 지도 리뷰 탭을 열어 스크롤하며 리뷰를 읽고, '번역 제공' 표시가 없는 한국어 원문 리뷰만 고른다. (DOM 구조 미검증: 안 읽히면 --debug)"""
+    page.goto(re.sub(r"hl=\w+", "hl=ko", place_url) if "hl=" in place_url else place_url + ("&" if "?" in place_url else "?") + "hl=ko", wait_until="domcontentloaded"); page.wait_for_timeout(4500)
+    try: page.get_by_role("tab", name=re.compile(r"리뷰|Reviews")).first.click(timeout=5000)
+    except Exception:
+        try: page.get_by_text(re.compile(r"^리뷰$|리뷰 \d|Reviews")).first.click(timeout=4000)
+        except Exception: pass
+    page.wait_for_timeout(2500)
+    scroll = ("() => { const r = document.querySelector('[data-review-id]'); if (!r) return 0; let e = r.parentElement;"
+              " while (e && !(e.scrollHeight > e.clientHeight + 20 && getComputedStyle(e).overflowY !== 'visible')) e = e.parentElement;"
+              " if (e) e.scrollTop = e.scrollHeight; return document.querySelectorAll('[data-review-id]').length; }")
+    expand = "() => document.querySelectorAll('button.w8nwRe, button[aria-label*=\"더보기\"], button[aria-label*=\"More\"]').forEach(b => { try { b.click(); } catch (e) {} })"
+    grab = ("() => Array.from(document.querySelectorAll('[data-review-id]')).map(el => { const t = el.querySelector('.wiI7pd'); const s = el.querySelector('[aria-label*=\"별\"], [aria-label*=\"star\"], .kvMYJc');"
+            " return {id: el.getAttribute('data-review-id'), text: t ? t.innerText : '', stars: s ? (s.getAttribute('aria-label') || '') : '', raw: el.innerText.slice(0, 1200)}; })")
+    last, same = 0, 0
+    for _ in range(80):
+        n = page.evaluate(scroll); page.evaluate(expand); pause(page, 800, 1500)
+        same = same + 1 if n == last else 0; last = n
+        if same >= 4 or n >= limit * 3: break
+    seen, texts, total = set(), [], 0
+    for r in page.evaluate(grab):
+        if r["id"] in seen: continue
+        seen.add(r["id"]); total += 1
+        if not HANGUL.search(r["text"]) or re.search(r"번역|Translated|원문 보기|See original", r["raw"]): continue    # 번역된 리뷰는 제외(한국어 원문만)
+        m = re.search(r"(\d)", r["stars"])
+        texts.append((float(m.group(1)) * 2 if m else None, r["text"][:600]))
+    return texts[:limit], total
+
+def fetch_google(page, name, city="Osaka", limit=300):
+    """구글 지도 검색 → 장소 페이지(h1 이름 일치)일 때 평점(5점 만점)과 한국어 리뷰를 읽는다"""
     page.goto("https://www.google.com/maps/search/" + up.quote(f"{name} {city}") + "?hl=en", wait_until="domcontentloaded"); page.wait_for_timeout(5000)
     h1 = page.query_selector("h1"); head = h1.inner_text() if h1 else ""
     if coverage(name, head) < 1.0: return Result("google", page.url, note=f"장소 페이지로 바로 연결되지 않음(h1='{head[:30]}'): --debug 확인")
     html = page.content(); r = re.search(r'aria-label="(\d\.\d) stars?\s*"', html); n = re.search(r"([\d,]+)\s+reviews", html)
     if not r: return Result("google", page.url, note="별점 못 찾음: --debug 확인")
-    return Result("google", page.url, rating_all=round(float(r.group(1)) / 5 * 10, 2), count_all=int(n.group(1).replace(",", "")) if n else 0, note="5점 만점 환산")
+    res = Result("google", page.url, rating_all=round(float(r.group(1)) / 5 * 10, 2), count_all=int(n.group(1).replace(",", "")) if n else 0, note="5점 만점 환산")
+    try:
+        res.ko_texts, loaded = google_ko_reviews(page, page.url, limit)
+        res.note += f" | 리뷰 {loaded}개 불러와 한국어 원문 {len(res.ko_texts)}개"
+        if loaded == 0 and DEBUG_DIR: (DEBUG_DIR / "google_reviews.html").write_text(page.content(), encoding="utf-8")
+    except Exception as e: res.note += f" | 구글 리뷰 읽기 실패: {str(e)[:60]}"
+    return res
 
 # 실험적(*): 사이트 구조 미검증. 실패하면 --debug HTML을 보고 이 표만 고치면 된다. 한국어 호텔명을 얻기 위해 yeogi를 맨 앞에 둔다.
 PLATFORMS = {
@@ -498,11 +550,18 @@ PLATFORMS = {
     "trip":        {"site": "trip.com/hotels", "pat": r"trip\.com/hotels/.*detail", "fetch": fetch_sampled("trip", 10)},
     "yanolja":     {"site": "nol.yanolja.com/stay/overseas", "pat": r"nol\.yanolja\.com/stay/overseas/[\w-]+", "fetch": fetch_yanolja},
     "agoda":       {"site": "agoda.com", "pat": r"agoda\.com/[\w-]+/hotel/[\w-]+\.html", "fetch": fetch_agoda},               # *
-    "tripadvisor": {"site": "tripadvisor.com", "pat": r"tripadvisor\.[\w.]+/Hotel_Review-[\w-]+\.html", "fetch": fetch_sampled("tripadvisor", 5)},  # *
+    "tripadvisor": {"site": "tripadvisor.com", "pat": r"tripadvisor\.[\w.]+/Hotel_Review-[\w-]+\.html", "fetch": fetch_generic("tripadvisor", 5)},  # *
     "klook":       {"site": "klook.com", "pat": r"klook\.com/[\w-]*/?hotels?/(?:detail|hotel)/[\w-]+", "fetch": fetch_generic("klook", 5)},        # *
     "rakuten":     {"site": "travel.rakuten.com", "pat": r"travel\.rakuten\.com/.*hotel", "fetch": fetch_rakuten},                                # *
     "myrealtrip":  {"site": "myrealtrip.com", "pat": r"myrealtrip\.com/.*(?:accommodation|stay|hotel)", "fetch": fetch_generic("myrealtrip", 5, korean=True)},  # *
+    "triple":      {"site": "triple.guide", "pat": r"triple\.guide/pois/[\w-]+", "fetch": fetch_generic("triple", 5, korean=True)},                   # * 한국 여행 앱
+    "hotelpass":   {"site": "hotelpass.com", "pat": r"hotelpass\.com/.*hotel", "fetch": fetch_generic("hotelpass", 10, korean=True)},            # * 한국 해외호텔 예약
+    "interpark":   {"site": "tour.interpark.com", "pat": r"tour\.interpark\.com/.*hotel", "fetch": fetch_generic("interpark", 10, korean=True)},   # * 인터파크 투어
     "ikyu":        {"site": "ikyu.com/ko-kr", "pat": r"ikyu\.com/ko-kr/\d+", "fetch": fetch_ikyu},                                              # *
     "jalan":       {"site": "jalan.net", "pat": r"jalan\.net/yad\d+", "fetch": fetch_generic("jalan", 5)},                                       # *
     "google":      {"direct": fetch_google},                                                                                                      # *
 }
+
+# 기본 실행 목록: 차단되거나 평점을 못 읽던 곳(klook, ikyu, jalan, myrealtrip)은 뺐다. 필요하면 --platforms klook,ikyu 처럼 직접 지정한다.
+DEFAULT_PLATFORMS = ["expedia", "yeogi", "booking", "trip", "yanolja", "agoda", "tripadvisor", "google", "rakuten", "triple", "hotelpass", "interpark"]
+PRESETS = {"all": ["expedia"] + list(PLATFORMS), "kr": ["yeogi", "yanolja", "triple", "hotelpass", "interpark", "myrealtrip"], "default": DEFAULT_PLATFORMS}

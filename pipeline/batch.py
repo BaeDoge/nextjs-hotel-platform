@@ -20,7 +20,7 @@ def main():
     state = json.loads(st_path.read_text(encoding="utf-8")) if st_path.exists() else {}
     done = 0
     with sync_playwright() as p:
-        ctx = collect.open_ctx(p, a.headless)
+        ctx = collect.open_ctx(p, a.headless, a.cdp)
         for r in rows:
             if done >= a.max_hotels: break
             slug = re.search(r"/([A-Za-z0-9-]+)\.h\d+\.", r["expedia_url"]).group(1).lower()
@@ -36,7 +36,7 @@ def main():
             finally: page.close()
             st_path.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8"); done += 1
             time.sleep(random.uniform(a.sleep * 0.5, a.sleep * 1.5))
-        ctx.close()
+        if not a.cdp: ctx.close()
     ok = sum(1 for v in state.values() if v["status"] == "ok")
     print(f"\n이번 실행 {done}곳 처리. 누적 성공 {ok}곳 / 대기열 {len(rows)}곳 (상태: out/batch_state.json)")
 

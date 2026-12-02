@@ -22,7 +22,7 @@ def main():
     ap.add_argument("--region-id", default="2697", help="Expedia 지역 ID (오사카=2697)")
     ap.add_argument("--destination", default="Osaka, Osaka Prefecture, Japan")
     ap.add_argument("--affiliate-from", help="Creator 제휴 링크 하나 (그 추적 파라미터를 모든 숙소 링크에 붙임)")
-    ap.add_argument("--headless", action="store_true"); ap.add_argument("--debug", action="store_true")
+    ap.add_argument("--headless", action="store_true"); ap.add_argument("--debug", action="store_true"); ap.add_argument("--cdp", help="열어둔 Chrome에 붙기 (예: http://localhost:9222)")
     a = ap.parse_args(); load_dotenv()
     out = pathlib.Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
     rows = {r["expedia_id"]: r for r in csv.DictReader(open(out, encoding="utf-8-sig"))} if out.exists() else {}
@@ -31,7 +31,7 @@ def main():
     url = f"https://www.expedia.com/Hotel-Search?destination={up.quote(a.destination)}&regionId={a.region_id}&startDate={d1}&endDate={d1 + dt.timedelta(days=1)}&adults=2&rooms=1&sort=RECOMMENDED"
     found = {}
     with sync_playwright() as p:
-        ctx = open_ctx(p, a.headless); page = ctx.new_page()
+        ctx = open_ctx(p, a.headless, a.cdp); page = ctx.new_page()
         page.goto(url, wait_until="domcontentloaded"); page.wait_for_timeout(7000)
         stale = 0
         while len(found) < a.max and stale < 3:
@@ -49,7 +49,7 @@ def main():
             pause(page, 1800, 3200)
         if not found and a.debug:
             (pathlib.Path("out") / "debug").mkdir(parents=True, exist_ok=True); dump(page, "discover")
-        ctx.close()
+        if not a.cdp: ctx.close()
     print()
     new = 0
     for hid, slug in found.items():

@@ -3,7 +3,7 @@ NAME = {"expedia": "Expedia", "booking": "Booking.com", "trip": "Trip.com", "ago
         "rakuten": "Rakuten Travel", "jalan": "Jalan", "ikyu": "Ikyu", "myrealtrip": "마이리얼트립", "google": "Google", "yeogi": "여기어때", "yanolja": "야놀자"}
 KOREAN_PLATFORMS = ("yeogi", "yanolja", "myrealtrip")
 
-def make_summary(results: list[dict]) -> str:
+def make_summary(results: list[dict], analysis=None) -> str:
     rated = [r for r in results if r.get("rating_all") or r.get("rating_kr")]
     glob = sorted((r["rating_all"], r["platform"]) for r in rated if r.get("rating_all"))
     out = []
@@ -18,4 +18,12 @@ def make_summary(results: list[dict]) -> str:
     for r in results:
         if r["platform"] in KOREAN_PLATFORMS and r.get("rating_kr"):
             out.append(f"{NAME[r['platform']]} 투숙객 평점은 {r['rating_kr']:.1f}점({r['count_kr']:,}건)이에요.")
+    sat = (analysis or {}).get("satisfaction")
+    if sat and analysis["n_used"] >= 10:
+        head = [f"한국인 후기 {analysis['n_used']}건을 분석했더니 {sat['satisfied']}%가 만족했어요."]
+        asp = analysis.get("aspects", [])
+        best, worst = max(asp, key=lambda x: x["pos"], default=None), max(asp, key=lambda x: x["neg"], default=None)
+        if best and best["pos"] >= 3: head.append(f"칭찬이 가장 많은 항목은 '{best['label']}'이에요.")
+        if worst and worst["neg"] >= 3: head.append(f"아쉬운 점으로는 '{worst['label']}' 관련 언급이 많아요.")
+        out = head + out
     return " ".join(out) or "평점 데이터를 수집하고 있어요."

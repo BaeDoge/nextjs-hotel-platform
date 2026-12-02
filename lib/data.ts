@@ -2,12 +2,16 @@ import { createClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import fs from "node:fs";
 import path from "node:path";
-import { buildInsights, gapOf } from "./insights";
+import { verdictOf } from "./insights";
 
-export { gapOf };
 export type PlatformRating = { platform: string; rating_all: number | null; count_all: number | null; rating_kr: number | null; count_kr: number | null;
-  sample_all?: number | null; sample_n?: number | null; kr_basis?: string | null; pct_all?: number | null; pct_kr?: number | null };
-export type Facts = { amenities?: Record<string, boolean>; stations?: { name: string; detail: string }[]; checkin?: string | null; checkout?: string | null; stars?: number | null };
+  sample_all?: number | null; sample_n?: number | null; kr_basis?: string | null; pct_all?: number | null; pct_kr?: number | null;
+  peer_avg_all?: number | null; peer_n_all?: number; peer_avg_kr?: number | null; peer_n_kr?: number };
+export type Nearby = { stations: { name: string; meters: number; walk_min: number; operator?: string | null }[]; counts: Record<string, number>; nearest?: Record<string, number> };
+export type Facts = { place?: string | null; amenities?: Record<string, boolean>; stations?: { name: string; detail: string }[]; nearby?: Nearby | null; checkin?: string | null; checkout?: string | null; stars?: number | null };
+export type Analysis = { n: number; n_used?: number; sources: { source: string; label: string; n: number; pos: number; neu: number; neg: number }[];
+  satisfaction: { satisfied: number; neutral: number; dissatisfied: number } | null; aspects: { key: string; label: string; mentions: number; pos: number; neg: number; sites?: number }[];
+  keywords: { pos: { word: string; count: number }[]; neg: { word: string; count: number }[] } };
 export type Hotel = {
   slug: string; name_ko: string; name_en: string; area: string; stars: number | null;
   hero_image: string | null; images?: string[]; affiliate_url: string;
@@ -17,6 +21,7 @@ export type Hotel = {
   prices: { d: string; krw: number }[];
   platforms?: PlatformRating[]; basis?: "same" | "cross"; kr_index?: number | null; kr_tier?: "good" | "bad" | "mid" | null;
   facts?: Facts | null; updated_at?: string | null; verdict?: { tone: "good" | "warn" | "info"; label: string };
+  analysis?: Analysis | null; lat?: number | null; lng?: number | null; nations_source?: string | null;
 };
 
 const wavg = (rows: any[], r: string, c: string) => {
@@ -32,23 +37,30 @@ function headline(pr: any[]) {
   return { rating_all: wavg(g, "rating_all", "count_all"), count_all: sum(g, "count_all"), rating_kr: wavg(k, "rating_kr", "count_kr"), count_kr: sum(k, "count_kr"), basis: "cross" as const };
 }
 
-// 사이트마다 점수 척도가 다르므로, 같은 플랫폼에 올라온 다른 숙소들과 비교한 "상대 순위"를 계산한다.
-// 숙소가 MIN_PEERS곳 이상 모여야 의미가 있어 그 전에는 null.
-const MIN_PEERS = 8;
+// 사이트마다 점수 척도가 다르므로, 같은 플랫폼에 올라온 다른 숙소들과 비교한 "상대 순위"와 지역 평균을 계산한다.
+// 순위는 숙소가 MIN_PEERS곳, 평균은 MIN_AVG곳 이상 모여야 의미가 있어 그 전에는 null.
+const MIN_PEERS = 8, MIN_AVG = 3;
 const pctRank = (vals: number[], v: number) => Math.round(((vals.filter((x) => x < v).length + vals.filter((x) => x === v).length / 2) / vals.length) * 100);
+const mean = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
 function withStanding(hotels: Hotel[]): Hotel[] {
   const pool: Record<string, number[]> = {};
-  for (const h of hotels) for (const p of h.platforms ?? []) {
-    if (p.rating_all) (pool[`${p.platform}:all`] ??= []).push(Number(p.rating_all));
-    if (p.rating_kr) (pool[`${p.platform}:kr`] ??= []).push(Number(p.rating_kr));
+  const add = (k: string, v: number) => (pool[k] ??= []).push(v);
+  for (const h of hotels) {
+    for (const p of h.platforms ?? []) { if (p.rating_all) add(`${p.platform}:all`, Number(p.rating_all)); if (p.rating_kr) add(`${p.platform}:kr`, Number(p.rating_kr)); }
+    if (h.analysis?.satisfaction && (h.analysis.n_used ?? 0) >= 30) add("analysis:kr", h.analysis.satisfaction.satisfied);
   }
   const hs = hotels.map((h) => {
     const platforms = (h.platforms ?? []).map((p) => {
       const a = pool[`${p.platform}:all`], k = pool[`${p.platform}:kr`];
-      return { ...p, pct_all: p.rating_all && a && a.length >= MIN_PEERS ? pctRank(a, Number(p.rating_all)) : null,
-        pct_kr: p.rating_kr && k && k.length >= MIN_PEERS ? pctRank(k, Number(p.rating_kr)) : null };
+      return { ...p,
+        pct_all: p.rating_all && a && a.length >= MIN_PEERS ? pctRank(a, Number(p.rating_all)) : null,
+        pct_kr: p.rating_kr && k && k.length >= MIN_PEERS ? pctRank(k, Number(p.rating_kr)) : null,
+        peer_avg_all: p.rating_all && a && a.length >= MIN_AVG ? +mean(a).toFixed(2) : null, peer_n_all: a?.length ?? 0,
+        peer_avg_kr: p.rating_kr && k && k.length >= MIN_AVG ? +mean(k).toFixed(2) : null, peer_n_kr: k?.length ?? 0 };
     });
     const ks = platforms.map((p) => p.pct_kr).filter((x): x is number => x != null);
+    const an = pool["analysis:kr"];
+    if (h.analysis?.satisfaction && (h.analysis.n_used ?? 0) >= 30 && an && an.length >= MIN_PEERS) ks.push(pctRank(an, h.analysis.satisfaction.satisfied));
     return { ...h, platforms, kr_index: ks.length ? Math.round(ks.reduce((s, x) => s + x, 0) / ks.length) : null } as Hotel;
   });
   const idx = hs.map((h) => h.kr_index).filter((x): x is number => x != null).sort((a, b) => a - b);
@@ -72,6 +84,7 @@ function fromJson(j: any): Hotel | null {
     korean_service: j.facts?.amenities?.korean_staff ? "yes" : "unknown", summary_ko: j.summary_ko || "", ...headline(pr), platforms: pr,
     nations: (j.nations ?? nat?.nations ?? []).map((n: any) => ({ country: n.country, count: n.count, avg: Number(n.avg_rating ?? n.avg) })),
     prices: j.prices ?? [], facts: j.facts ?? info.facts ?? null, updated_at: j.updated_at ?? null,
+    analysis: j.analysis ?? null, lat: j.lat ?? info.lat_lng?.[0] ?? null, lng: j.lng ?? info.lat_lng?.[1] ?? null, nations_source: j.nations_source ?? null,
   };
 }
 function readDir(dir: string): Hotel[] {
@@ -84,7 +97,10 @@ function readDir(dir: string): Hotel[] {
 function localHotels(): Hotel[] {
   const m = new Map<string, Hotel>();
   for (const h of [...readDir("pipeline/out"), ...readDir("data/hotels")]) m.set(h.slug, h);   // data/hotels가 우선
-  return [...m.values()];
+  const hs = [...m.values()];
+  const bad = hs.filter((h) => !/\/affiliates\/|affcid=/.test(h.affiliate_url)).map((h) => h.slug);
+  if (bad.length) console.warn(`[Stay-at] 제휴 링크가 아닌 숙소 ${bad.length}곳: 예약돼도 수익이 잡히지 않아요. pipeline의 relink.py로 바꾸세요 → ${bad.join(", ")}`);
+  return hs;
 }
 async function loadHotels(): Promise<Hotel[]> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -99,4 +115,5 @@ async function loadHotels(): Promise<Hotel[]> {
   }
   return localHotels();
 }
-export const getHotels = cache(async (): Promise<Hotel[]> => withStanding(await loadHotels()).map((h) => ({ ...h, verdict: buildInsights(h).verdict })));
+const hasData = (h: Hotel) => !!h.analysis || (h.platforms ?? []).some((p) => p.rating_all || p.rating_kr);
+export const getHotels = cache(async (): Promise<Hotel[]> => withStanding((await loadHotels()).filter(hasData)).map((h) => ({ ...h, verdict: verdictOf(h) })));

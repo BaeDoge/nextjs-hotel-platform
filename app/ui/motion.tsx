@@ -40,7 +40,7 @@ export function CountUp({ value, decimals = 0, duration = 1100, suffix = "" }: {
 }
 
 // 원형 점수 게이지 (보이면 채워진다)
-export function Ring({ value, max = 10, size = 120, stroke = 10, label, tone = "kr" }: { value: number; max?: number; size?: number; stroke?: number; label?: string; tone?: "kr" | "all" }) {
+export function Ring({ value, max = 10, size = 120, stroke = 10, label, tone = "kr", decimals = 1, suffix = "" }: { value: number; max?: number; size?: number; stroke?: number; label?: string; tone?: "kr" | "all"; decimals?: number; suffix?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [on, setOn] = useState(false);
   const gid = "g" + useId().replace(/:/g, "");
@@ -60,7 +60,7 @@ export function Ring({ value, max = 10, size = 120, stroke = 10, label, tone = "
         <circle className="ring-bg" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} />
         <circle className="ring-fg" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} stroke={`url(#${gid})`} strokeDasharray={c} strokeDashoffset={on ? c * (1 - pct) : c} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </svg>
-      <div className="ring-txt"><b style={{ fontSize: size * 0.27 }}>{value > 0 ? <CountUp value={value} decimals={1} /> : "-"}</b>{label && <small>{label}</small>}</div>
+      <div className="ring-txt"><b style={{ fontSize: size * 0.27 }}>{value > 0 ? <CountUp value={value} decimals={decimals} suffix={suffix} /> : "-"}</b>{label && <small>{label}</small>}</div>
     </div>
   );
 }

@@ -1,0 +1,429 @@
+{
+ "slug": "osaka-hotels-w-osaka-city-japan",
+ "name_en": "W Osaka",
+ "name_ko": "W 오사카",
+ "area": "오사카",
+ "affiliate_url": "https://expedia.com/affiliates/osaka-hotels-w-osaka-city-japan.c7NE5kD",
+ "images": [
+  "https://images.trvl-media.com/lodging/61000000/60360000/60352000/60351912/d24d3bb1.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60360000/60352000/60351912/ac729bd2.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60360000/60352000/60351912/6be478fe.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60360000/60352000/60351912/687c06fe.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60360000/60352000/60351912/24913de3.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60360000/60352000/60351912/ac4e21c3.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60360000/60352000/60351912/520e027c.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60360000/60352000/60351912/b1408cb9.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60360000/60352000/60351912/c9504b42.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/61000000/60360000/60352000/60351912/66e7213c.jpg?impolicy=resizecrop&rw=1600&ra=fit"
+ ],
+ "summary_ko": "7개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Google 8.6점부터 Tripadvisor 9.6점까지예요. 야놀자 투숙객 평점은 9.4점(14건)이에요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "wifi": true,
+   "aircon": true,
+   "elevator": true
+  },
+  "stations": [
+   {
+    "name": "Airport, Osaka (KIX-Kansai Intl.",
+    "detail": "57 min"
+   }
+  ],
+  "checkin": "3:00 pm",
+  "checkout": null,
+  "stars": null
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://expedia.com/affiliates/osaka-hotels-w-osaka-city-japan.c7NE5kD",
+   "rating_all": 9.2,
+   "count_all": 279,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "yeogi",
+   "url": "https://www.yeogi.com/overseas-accommodations/14485",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/jp/w-osaka.html",
+   "rating_all": 9.2,
+   "count_all": 559,
+   "rating_kr": null,
+   "count_kr": 5,
+   "sample_all": 9.18,
+   "sample_n": 300,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/osaka-hotel-detail-68263395/w-osaka/",
+   "rating_all": 9.3,
+   "count_all": 687,
+   "rating_kr": null,
+   "count_kr": 6,
+   "sample_all": 9.25,
+   "sample_n": 306,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "yanolja",
+   "url": "https://nol.yanolja.com/stay/overseas/TDP-6408372",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": 9.4,
+   "count_kr": 14,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/w-osaka-h20664132/hotel/osaka-jp.html",
+   "rating_all": 8.9,
+   "count_all": 453,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g14127623-d23115695-Reviews-W_Osaka-Chuo_Osaka_Osaka_Prefecture_Kinki.html",
+   "rating_all": 9.6,
+   "count_all": 915,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "klook",
+   "url": "https://www.klook.com/en-US/hotels/detail/694732-w-osaka/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "rakuten",
+   "url": "https://travel.rakuten.com/usa/en-us/hotel_info_item/cnt_japan/sub_osaka/cty_osaka_city/10123456795499/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "ikyu",
+   "url": "https://www.ikyu.com/ko-kr/00002862/review/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "google",
+   "url": "https://www.google.com/maps/place/W+Osaka/@34.6778348,135.5000826,17z/data=!4m9!3m8!1s0x6000e783e8418bd7:0x258cbdd887c3531d!5m2!4m1!1i2!8m2!3d34.6778348!4d135.5000826!16s%2Fg%2F11qngr5f9d?hl=en&entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D",
+   "rating_all": 8.6,
+   "count_all": 2147,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "United Kingdom",
+   "count": 24,
+   "avg_rating": 8.75
+  },
+  {
+   "country": "Kuwait",
+   "count": 5,
+   "avg_rating": 9.2
+  },
+  {
+   "country": "Australia",
+   "count": 32,
+   "avg_rating": 9.75
+  },
+  {
+   "country": "South Africa",
+   "count": 3,
+   "avg_rating": 8.33
+  },
+  {
+   "country": "South Korea",
+   "count": 5,
+   "avg_rating": 8.2
+  },
+  {
+   "country": "Canada",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Qatar",
+   "count": 4,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "United States",
+   "count": 24,
+   "avg_rating": 9.29
+  },
+  {
+   "country": "Panama",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Israel",
+   "count": 12,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "Netherlands",
+   "count": 10,
+   "avg_rating": 9.6
+  },
+  {
+   "country": "United Arab Emirates",
+   "count": 12,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "Czechia",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "France",
+   "count": 11,
+   "avg_rating": 8.73
+  },
+  {
+   "country": "Germany",
+   "count": 11,
+   "avg_rating": 9.64
+  },
+  {
+   "country": "Thailand",
+   "count": 8,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Sri Lanka",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "New Zealand",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Japan",
+   "count": 40,
+   "avg_rating": 8.7
+  },
+  {
+   "country": "Spain",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Philippines",
+   "count": 3,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "Hong Kong",
+   "count": 3,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Saudi Arabia",
+   "count": 10,
+   "avg_rating": 9.6
+  },
+  {
+   "country": "Belgium",
+   "count": 3,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Switzerland",
+   "count": 4,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "China",
+   "count": 4,
+   "avg_rating": 7.25
+  },
+  {
+   "country": "Macao",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Malaysia",
+   "count": 4,
+   "avg_rating": 9.75
+  },
+  {
+   "country": "Indonesia",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Greece",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Singapore",
+   "count": 4,
+   "avg_rating": 8.25
+  },
+  {
+   "country": "Puerto Rico",
+   "count": 1,
+   "avg_rating": 5.0
+  },
+  {
+   "country": "Ukraine",
+   "count": 3,
+   "avg_rating": 8.33
+  },
+  {
+   "country": "Russian Federation",
+   "count": 5,
+   "avg_rating": 9.8
+  },
+  {
+   "country": "Romania",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Italy",
+   "count": 4,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Brazil",
+   "count": 6,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Türkiye",
+   "count": 4,
+   "avg_rating": 9.75
+  },
+  {
+   "country": "Austria",
+   "count": 3,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Taiwan",
+   "count": 10,
+   "avg_rating": 8.2
+  },
+  {
+   "country": "Hungary",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Kazakhstan",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Malta",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Estonia",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Portugal",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Argentina",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Congo",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Mexico",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Nigeria",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Oman",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Jordan",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "India",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Bulgaria",
+   "count": 1,
+   "avg_rating": 10.0
+  }
+ ],
+ "updated_at": "2026-12-01"
+}

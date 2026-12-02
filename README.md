@@ -69,6 +69,57 @@ git push                                                       # Vercel이 자�
 - `pipeline/img_crawler.py`로 받던 방식을 쓰지 않아도 됩니다. 수집기가 이미 읽은 Expedia 이미지 주소를 바로 내려받습니다. (`--no-images`를 주면 원격 주소를 그대로 씁니다)
 - 사이트에는 Expedia 페이지에서 읽은 "한국인 체크리스트"(조식·욕조·세탁·금연·한국어 응대 등)와 가까운 역 정보가 함께 표시됩니다. 페이지 구조가 달라 못 읽으면 해당 카드는 숨겨지고, `--debug`로 `out/debug/expedia_text.txt`를 확인해 `pipeline/facts.py`를 고치면 됩니다.
 
+### 제휴 링크 확인 (중요)
+`discover.py`로 모은 숙소는 일반 Expedia 주소라서, 그대로 올리면 **예약돼도 수익이 잡히지 않습니다.** (수집 로그에 "제휴 링크가 아닙니다"가 나오고, Vercel 빌드 로그에도 경고가 남습니다.)
+```powershell
+cd pipeline
+uv run python relink.py --from <Creator 제휴 링크> --dry-run   # 어떤 숙소가 바뀌는지 미리 보기
+uv run python relink.py --from <Creator 제휴 링크>             # data/hotels/*.json의 링크를 교체
+```
+Creator 링크 하나의 추적 파라미터를 다른 숙소 링크에 붙이는 방식입니다. **Creator 대시보드에서 클릭이 잡히는지 한 번 확인**하고 쓰세요. 확실하지 않으면 Creator 도구로 숙소별 링크를 만들어 `affiliate_url`에 직접 넣으세요.
+
+### 네이버 API 키 받기 (무료, 약 5분)
+발급받을 것은 **네이버 개발자센터(developers.naver.com)의 "검색" API용 Client ID / Client Secret** 입니다.
+(네이버 클라우드 플랫폼의 Access Key, 네이버 로그인 키, 지도 API 키와는 다른 것입니다.)
+1. https://developers.naver.com 에 접속해 네이버 계정으로 로그인합니다.
+2. 상단 메뉴에서 **Application → 애플리케이션 등록**을 누릅니다.
+3. 아래처럼 입력합니다. (화면 문구는 조금 다를 수 있습니다)
+   - **애플리케이션 이름**: `stay-at` (아무 이름이나 가능)
+   - **사용 API**: 드롭다운에서 **검색**을 선택합니다. 이게 가장 중요합니다. 다른 항목(네이버 로그인 등)만 고르면 호출이 거부됩니다.
+   - **비로그인 오픈 API 서비스 환경**: **WEB 설정**을 추가하고 웹서비스 URL에 `http://localhost`를 넣습니다. (서버에서 호출하므로 형식만 맞으면 됩니다)
+4. **등록하기**를 누른 뒤, 내 애플리케이션 화면에서 **Client ID**와 **Client Secret**(보기 버튼)을 확인합니다.
+5. `pipeline/.env`에 따옴표와 공백 없이 넣습니다.
+   ```
+   NAVER_CLIENT_ID=발급받은ID
+   NAVER_CLIENT_SECRET=발급받은SECRET
+   ```
+6. 확인합니다. 성공하면 검색 결과 건수가 나옵니다.
+   ```powershell
+   cd pipeline
+   uv run python check_naver.py
+   ```
+   실패하면 이유와 해결법이 함께 출력됩니다. (401: 키 오타, 403: '검색' API 미선택, 429: 하루 25,000회 초과)
+
+이렇게 모은 네이버 블로그·카페 글, 구글 지도의 한국어 리뷰, 여기어때 후기, Trip.com 한국어 후기를 합쳐 **한국인 후기 분석**을 만듭니다.
+- 분석은 키워드 사전 기반이라 **경향**을 보여줍니다. 후기 원문은 저장하지 않고 집계(만족 비율, 항목별 긍/부정, 키워드)만 저장합니다.
+- 구글 지도는 "번역 제공" 표시가 붙은 리뷰를 빼고 한국어 원문만 씁니다.
+- 블로그·카페 글은 광고성 표현이 있는 글을 걸렀지만 긍정 쪽으로 치우칠 수 있습니다.
+
+### 봇 차단 대응
+- 캡차를 자동으로 풀거나 브라우저 지문을 위장하는 방식은 쓰지 않습니다. 약관 문제와 유지 비용이 크고, 막히면 대신 아래 방법으로 줄입니다.
+- **직접 연 Chrome에 붙기**: `pipeline/utils/chrome.bat`으로 연 Chrome에 `--cdp http://localhost:9222`(chrome.bat의 포트에 맞추세요)로 붙으면 실제 사용자 프로필이라 의심을 덜 받습니다.
+- **직접 해결하기**: `--pause-on-block`을 주면 차단 화면에서 멈추고, 브라우저에서 직접 확인한 뒤 Enter를 누르면 이어갑니다.
+- **자동 제외**: 같은 플랫폼이 연속 3번 실패하면 7일간 건너뜁니다(`out/platform_health.json`).
+- 기본 실행에서 뺀 곳: Klook, Ikyu, Jalan, 마이리얼트립(평점을 못 읽거나 검색 실패). 필요하면 `--platforms klook,ikyu`처럼 직접 지정하세요.
+
+### 검색 노출(SEO) 설정
+사이트는 숙소마다 제목·설명·canonical·Open Graph·구조화 데이터(Hotel, BreadcrumbList)와 `sitemap.xml`, `robots.txt`를 자동으로 만듭니다.
+1. Vercel 환경변수 `NEXT_PUBLIC_SITE_URL`에 실제 도메인을 넣습니다. (예: `https://stay-at.kr`) 독자 도메인을 연결하세요.
+2. **Google Search Console**에서 사이트를 등록하고, HTML 태그 인증의 `content` 값을 `NEXT_PUBLIC_GOOGLE_VERIFICATION`에 넣습니다.
+3. **네이버 서치어드바이저**에서 사이트를 등록하고, HTML 태그 인증의 `content` 값을 `NEXT_PUBLIC_NAVER_VERIFICATION`에 넣습니다.
+4. 두 곳 모두 `https://내도메인/sitemap.xml`을 제출합니다. 숙소를 추가해 배포하면 사이트맵이 자동으로 갱신됩니다.
+5. 숙소 페이지 제목은 "<호텔명> 후기 · 한국인 평점 분석" 형태라 "호텔명 + 후기" 검색에 맞춰져 있습니다.
+
 ## 3. 명령어 옵션
 
 | 옵션 | 의미 |
@@ -81,6 +132,12 @@ git push                                                       # Vercel이 자�
 | `--headless` | 브라우저 창 없이 실행 (Expedia가 차단할 수 있음) |
 | `--no-images` | 사진을 내려받지 않고 Expedia 원격 주소를 사용 |
 | `--no-site-data` | `data/hotels/` 사이트용 JSON을 만들지 않음 |
+| `--platforms kr` | 한국 플랫폼만 수집 (프리셋: `default`, `all`, `kr`) |
+| `--cdp http://localhost:9222` | `pipeline/utils/chrome.bat`으로 연 Chrome에 붙어서 수집 (봇 의심 감소) |
+| `--pause-on-block` | 봇 차단 화면이 보이면 멈추고, 직접 해결한 뒤 Enter로 이어감 |
+| `--ignore-health` | 연속 실패로 자동 제외된 플랫폼도 실행 |
+| `--no-nearby` | 주변 역/편의시설(OpenStreetMap) 조회를 건너뜀 |
+| `--ko-limit 300` | 네이버 후기 최대 수 |
 | `--city`, `--area` | 도시 영문명(구글 지도 검색용) / 사이트에 표시할 지역명 |
 
 ## 4. 연동 플랫폼 종류
@@ -107,6 +164,8 @@ git push                                                       # Vercel이 자�
 2. 한국인 판별 근거는 리뷰어 국적 > 리뷰 언어 > 본문 한글 여부 순입니다. 어떤 근거를 썼는지는 `kr_basis`에 기록됩니다. (번역되어 노출되는 사이트는 본문 한글 여부가 부정확할 수 있습니다)
 3. 사이트 간 비교는 점수 자체가 아니라 **같은 플랫폼의 다른 숙소와 비교한 상대 순위("상위 N%")**로 합니다. 숙소가 8곳 이상 모여야 계산됩니다.
 4. 한국인 후기가 20건 미만이면 평점을 계산하지 않습니다.
+
+**한국 플랫폼(실험)**: 트리플, 호텔패스, 인터파크 투어를 추가했습니다. 아직 실제 페이지 구조를 확인하지 못해, 안 읽히면 자동으로 제외됩니다.
 
 **일부러 넣지 않은 곳**
 - Hotels.com · Orbitz · Travelocity · ebookers: Expedia와 같은 숙소 ID와 같은 후기 풀을 씁니다. 넣으면 같은 평점이 중복됩니다.
