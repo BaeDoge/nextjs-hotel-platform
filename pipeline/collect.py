@@ -187,7 +187,11 @@ def upload(a, aff, info, ko, results, summary, extra):
 def revalidate(slug):
     site, secret = os.getenv("SITE_URL"), os.getenv("REVALIDATE_SECRET")
     if not (site and secret): print("SITE_URL/REVALIDATE_SECRET이 없어 즉시 갱신은 건너뜁니다(사이트는 최대 1시간 뒤 반영)."); return
-    req = urllib.request.Request(f"{site.rstrip('/')}/api/revalidate?secret={up.quote(secret)}&path=/hotels/{slug}", method="POST")
+    req = urllib.request.Request(
+        f"{site.rstrip('/')}/api/revalidate?path={up.quote(f'/hotels/{slug}')}",
+        method="POST",
+        headers={"X-Revalidate-Secret": secret},
+    )
     try: print("사이트 갱신:", urllib.request.urlopen(req, timeout=30, context=ssl_ctx()).status)
     except Exception as e: print("사이트 갱신 실패:", e)
     print(f"페이지: {site.rstrip('/')}/hotels/{slug}")
