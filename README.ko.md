@@ -113,7 +113,7 @@ Supabase가 설정되지 않은 경우 사이트는 data/hotels와 pipeline/out�
 ## Supabase 연동 및 게시
 
 1. Supabase 프로젝트를 생성합니다.
-2. Supabase SQL Editor에서 supabase/schema.sql을 실행합니다.
+2. 새 DB라면 Supabase SQL Editor에서 supabase/schema.sql을 실행합니다. 기존 DB라면 supabase/migrations/의 마이그레이션을 순서대로 적용하고 0008_published_hotel_children_rls.sql까지 실행합니다.
 3. 수집기 환경변수를 pipeline/.env에 설정합니다.
 4. 웹사이트 환경변수를 저장소 루트의 .env.local에 설정합니다.
 5. --dry-run을 제외하고 수집기를 실행하면 데이터를 업로드합니다. --publish는 일반 품질 기준을 의도적으로 건너뛰는 테스트 또는 통제된 업데이트에만 사용합니다.
@@ -125,7 +125,7 @@ Supabase가 설정되지 않은 경우 사이트는 data/hotels와 pipeline/out�
 | SUPABASE_URL | Supabase 프로젝트 URL |
 | SUPABASE_SERVICE_KEY | 수집기에서 사용하는 서버 전용 service-role/secret 키 |
 | SITE_URL | 즉시 페이지 갱신 요청에 사용할 배포 사이트 주소 |
-| REVALIDATE_SECRET | 페이지 재검증 엔드포인트의 공유 비밀값 |
+| REVALIDATE_SECRET | X-Revalidate-Secret 요청 헤더로 전달하는 페이지 재검증 공유 비밀값 |
 | NAVER_CLIENT_ID, NAVER_CLIENT_SECRET | 선택적 네이버 검색 API 인증정보 |
 | LLM_URL, LLM_MODEL | 한국어 호텔명 변환용 선택적 OpenAI 호환 엔드포인트 |
 
