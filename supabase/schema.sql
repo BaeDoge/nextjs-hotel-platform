@@ -35,9 +35,24 @@ alter table platform_ratings enable row level security;
 alter table nationality_stats enable row level security;
 alter table price_snapshots enable row level security;
 create policy "read published" on hotels for select using (published);
-create policy "read stats" on platform_ratings for select using (true);
-create policy "read nations" on nationality_stats for select using (true);
-create policy "read prices" on price_snapshots for select using (true);
+create policy "read stats for published hotels" on platform_ratings
+  for select to anon, authenticated
+  using (exists (
+    select 1 from public.hotels h
+    where h.id = platform_ratings.hotel_id and h.published = true
+  ));
+create policy "read nations for published hotels" on nationality_stats
+  for select to anon, authenticated
+  using (exists (
+    select 1 from public.hotels h
+    where h.id = nationality_stats.hotel_id and h.published = true
+  ));
+create policy "read prices for published hotels" on price_snapshots
+  for select to anon, authenticated
+  using (exists (
+    select 1 from public.hotels h
+    where h.id = price_snapshots.hotel_id and h.published = true
+  ));
 -- 쓰기는 파이프라인이 service_role 키로만 수행
 
 -- 0005: Data API 권한. 읽기는 anon/authenticated(웹), 쓰기는 service_role(수집기)만.
