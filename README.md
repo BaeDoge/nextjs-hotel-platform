@@ -113,7 +113,7 @@ When Supabase is not configured, the website reads local JSON data from data/hot
 ## Publish with Supabase
 
 1. Create a Supabase project.
-2. Run supabase/schema.sql in the Supabase SQL Editor.
+2. For a new database, run supabase/schema.sql in the Supabase SQL Editor. For an existing database, apply the migrations in supabase/migrations/ in order, including 0008_published_hotel_children_rls.sql.
 3. Configure the collector environment in pipeline/.env.
 4. Configure the website environment in the repository-root .env.local.
 5. Run the collector without --dry-run to upload data. Use --publish only when intentionally bypassing the normal quality threshold for a test or controlled update.
@@ -125,7 +125,7 @@ Collector variables:
 | SUPABASE_URL | Supabase project URL |
 | SUPABASE_SERVICE_KEY | Server-side service-role/secret key used by the collector |
 | SITE_URL | Deployed website URL used for on-demand revalidation |
-| REVALIDATE_SECRET | Shared secret for the revalidation endpoint |
+| REVALIDATE_SECRET | Shared secret sent in the X-Revalidate-Secret request header |
 | NAVER_CLIENT_ID, NAVER_CLIENT_SECRET | Optional Naver Search API credentials |
 | LLM_URL, LLM_MODEL | Optional OpenAI-compatible endpoint for Korean hotel-name conversion |
 
