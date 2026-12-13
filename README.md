@@ -71,39 +71,46 @@ git push                                                       # Vercel이 자�
 
 ### 제휴 링크 확인 (중요)
 `discover.py`로 모은 숙소는 일반 Expedia 주소라서, 그대로 올리면 **예약돼도 수익이 잡히지 않습니다.** (수집 로그에 "제휴 링크가 아닙니다"가 나오고, Vercel 빌드 로그에도 경고가 남습니다.)
+제휴 추적값(`clickref` 등)은 **클릭마다 달라서 한 링크의 값을 다른 숙소에 복사해 쓸 수 없습니다.** 숙소마다 Creator 도구에서 링크를 만들어야 합니다.
 ```powershell
 cd pipeline
-uv run python relink.py --from <Creator 제휴 링크> --dry-run   # 어떤 숙소가 바뀌는지 미리 보기
-uv run python relink.py --from <Creator 제휴 링크>             # data/hotels/*.json의 링크를 교체
+uv run python links.py todo      # 제휴 링크가 필요한 숙소를 links_todo.csv로 저장
+#  → links_todo.csv의 expedia_url마다 Creator 도구에서 링크를 만들어 affiliate_url 칸에 붙여넣기
+uv run python links.py apply     # data/hotels/*.json 과 queue/*.csv 에 반영
 ```
-Creator 링크 하나의 추적 파라미터를 다른 숙소 링크에 붙이는 방식입니다. **Creator 대시보드에서 클릭이 잡히는지 한 번 확인**하고 쓰세요. 확실하지 않으면 Creator 도구로 숙소별 링크를 만들어 `affiliate_url`에 직접 넣으세요.
+새 숙소는 처음부터 Creator 링크로 `collect.py --expedia-url <Creator 링크>`를 실행하면 됩니다.
 
-### 네이버 API 키 받기 (무료, 약 5분)
-발급받을 것은 **네이버 개발자센터(developers.naver.com)의 "검색" API용 Client ID / Client Secret** 입니다.
-(네이버 클라우드 플랫폼의 Access Key, 네이버 로그인 키, 지도 API 키와는 다른 것입니다.)
-1. https://developers.naver.com 에 접속해 네이버 계정으로 로그인합니다.
-2. 상단 메뉴에서 **Application → 애플리케이션 등록**을 누릅니다.
-3. 아래처럼 입력합니다. (화면 문구는 조금 다를 수 있습니다)
-   - **애플리케이션 이름**: `stay-at` (아무 이름이나 가능)
-   - **사용 API**: 드롭다운에서 **검색**을 선택합니다. 이게 가장 중요합니다. 다른 항목(네이버 로그인 등)만 고르면 호출이 거부됩니다.
-   - **비로그인 오픈 API 서비스 환경**: **WEB 설정**을 추가하고 웹서비스 URL에 `http://localhost`를 넣습니다. (서버에서 호출하므로 형식만 맞으면 됩니다)
-4. **등록하기**를 누른 뒤, 내 애플리케이션 화면에서 **Client ID**와 **Client Secret**(보기 버튼)을 확인합니다.
-5. `pipeline/.env`에 따옴표와 공백 없이 넣습니다.
+### 네이버 검색 키 받기 (NAVER API HUB)
+네이버 개발자센터(developers.naver.com)의 검색 API는 **신규 키 발급이 중단**됐고, 새 키는 **NAVER API HUB(네이버 클라우드 플랫폼)** 에서 받습니다. 개발자센터에서 만든 키로 `check_naver.py`를 돌리면 401(`Scope Status Invalid`)이 나는 이유입니다.
+1. 네이버 클라우드 플랫폼(https://www.ncloud.com)에 가입/로그인하고 콘솔에서 **NAVER API HUB**로 이동합니다. 사용 안내: https://api.ncloud-docs.com/docs/naver-api-hub-overview
+2. API HUB에서 **검색** API(블로그 검색 등)를 이용 신청하고, **API 키(Key ID / Key)** 를 발급받습니다. 요금·무료 범위는 콘솔에서 확인하세요.
+3. `pipeline/.env`에 넣습니다. (이름은 그대로 `NAVER_CLIENT_ID`/`NAVER_CLIENT_SECRET`을 씁니다)
    ```
-   NAVER_CLIENT_ID=발급받은ID
-   NAVER_CLIENT_SECRET=발급받은SECRET
+   NAVER_API=hub
+   NAVER_CLIENT_ID=API HUB의 Key ID
+   NAVER_CLIENT_SECRET=API HUB의 Key
    ```
-6. 확인합니다. 성공하면 검색 결과 건수가 나옵니다.
-   ```powershell
-   cd pipeline
-   uv run python check_naver.py
-   ```
-   실패하면 이유와 해결법이 함께 출력됩니다. (401: 키 오타, 403: '검색' API 미선택, 429: 하루 25,000회 초과)
+4. 확인: `uv run python check_naver.py` (성공하면 검색 결과 건수가 나옵니다)
+- 예전 개발자센터 키를 이미 갖고 있다면 `NAVER_API=legacy`로 두면 그대로 쓸 수 있습니다.
+- 네이버가 어렵다면 보조로 다음(카카오) 검색을 쓸 수 있습니다: `.env`에 `KAKAO_REST_API_KEY`(카카오 개발자 사이트의 REST API 키)를 넣으세요. 정책은 카카오 문서에서 확인하세요.
+- 네이버/다음 키가 없어도 구글 지도 한국어 리뷰, 여기어때·야놀자 후기, Trip.com 후기만으로 분석이 만들어집니다. 키는 한국어 후기를 더 늘려주는 보조 수단입니다.
 
-이렇게 모은 네이버 블로그·카페 글, 구글 지도의 한국어 리뷰, 여기어때 후기, Trip.com 한국어 후기를 합쳐 **한국인 후기 분석**을 만듭니다.
-- 분석은 키워드 사전 기반이라 **경향**을 보여줍니다. 후기 원문은 저장하지 않고 집계(만족 비율, 항목별 긍/부정, 키워드)만 저장합니다.
-- 구글 지도는 "번역 제공" 표시가 붙은 리뷰를 빼고 한국어 원문만 씁니다.
-- 블로그·카페 글은 광고성 표현이 있는 글을 걸렀지만 긍정 쪽으로 치우칠 수 있습니다.
+### 후기 분석을 더 크게: 옵션
+- `--deep`: 플랫폼별 800건, 네이버 600건까지 모읍니다(오래 걸림).
+- `--evidence`: 항목별로 후기 속 짧은 근거 문구도 함께 저장하고 상세 페이지에 보여줍니다. 기본은 집계만 저장합니다. (외부 후기 문구를 보여주는 것이므로 약관을 확인하세요)
+- 후기는 한국어와 영어를 분석합니다. 방음·수압/온수·주차·엘리베이터·벌레·청결·체크인·짐 보관·와이파이·냉난방 같은 숙박 핵심 항목을 따로 세고, 항목별 "단점 사전 고지"와 한국인/해외 투숙객 차이를 보여줍니다.
+
+### 여러 나라·지역 (오사카 → 강릉·제주)
+- `collect.py`가 Expedia 숙소 좌표로 **나라와 지역을 자동 판별**합니다(예: 일본 / 오사카). 틀리면 `--country-code kr --region 강릉 --region-slug gangneung`처럼 직접 지정하세요.
+- 사이트: 메인에서 나라 → 지역 → 숙소 순서로 들어갑니다. `lib/regions.ts`의 `COMING_SOON`에 적으면 "곧 만나요"로 표시됩니다. 예전에 올린 숙소는 일본/오사카로 자동 처리됩니다.
+- 국내(강릉·제주)는 Expedia 숙소가 적고 여기어때·야놀자 국내 주소 형식이 달라, 수집 어댑터를 따로 맞춰야 할 수 있습니다.
+
+### 갱신
+```powershell
+cd pipeline
+uv run python refresh.py --older-than 14 --max-hotels 20     # 14일 넘은 숙소부터 다시 수집
+```
+상세 페이지에는 "데이터 기준 날짜"가 작게 표시됩니다.
 
 ### 봇 차단 대응
 - 캡차를 자동으로 풀거나 브라우저 지문을 위장하는 방식은 쓰지 않습니다. 약관 문제와 유지 비용이 크고, 막히면 대신 아래 방법으로 줄입니다.

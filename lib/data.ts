@@ -3,15 +3,19 @@ import { cache } from "react";
 import fs from "node:fs";
 import path from "node:path";
 import { verdictOf } from "./insights";
+import { COUNTRY_KO, SLUG_KO, slugify } from "./regions";
 
 export type PlatformRating = { platform: string; rating_all: number | null; count_all: number | null; rating_kr: number | null; count_kr: number | null;
   sample_all?: number | null; sample_n?: number | null; kr_basis?: string | null; pct_all?: number | null; pct_kr?: number | null;
   peer_avg_all?: number | null; peer_n_all?: number; peer_avg_kr?: number | null; peer_n_kr?: number };
 export type Nearby = { stations: { name: string; meters: number; walk_min: number; operator?: string | null }[]; counts: Record<string, number>; nearest?: Record<string, number> };
 export type Facts = { place?: string | null; amenities?: Record<string, boolean>; stations?: { name: string; detail: string }[]; nearby?: Nearby | null; checkin?: string | null; checkout?: string | null; stars?: number | null };
-export type Analysis = { n: number; n_used?: number; sources: { source: string; label: string; n: number; pos: number; neu: number; neg: number }[];
-  satisfaction: { satisfied: number; neutral: number; dissatisfied: number } | null; aspects: { key: string; label: string; mentions: number; pos: number; neg: number; sites?: number }[];
-  keywords: { pos: { word: string; count: number }[]; neg: { word: string; count: number }[] } };
+export type Topic = { key: string; label: string; mentions: number; pos: number; neg: number; ko_mentions?: number; ko_pos?: number; ko_neg?: number; sites?: number };
+export type Analysis = { n: number; n_used?: number; langs?: Record<string, number>; updated?: string;
+  sources: { source: string; label: string; n: number; ko?: number }[];
+  satisfaction: { satisfied: number; neutral: number; dissatisfied: number } | null; overall?: { satisfied: number; neutral: number; dissatisfied: number; n: number } | null;
+  topics?: Topic[]; aspects?: Topic[]; travelers?: { key: string; label: string; n: number; satisfied: number | null }[];
+  keywords: { pos: { word: string; count: number }[]; neg: { word: string; count: number }[] }; evidence?: Record<string, { src: string; text: string }[]> };
 export type Hotel = {
   slug: string; name_ko: string; name_en: string; area: string; stars: number | null;
   hero_image: string | null; images?: string[]; affiliate_url: string;
@@ -22,6 +26,7 @@ export type Hotel = {
   platforms?: PlatformRating[]; basis?: "same" | "cross"; kr_index?: number | null; kr_tier?: "good" | "bad" | "mid" | null;
   facts?: Facts | null; updated_at?: string | null; verdict?: { tone: "good" | "warn" | "info"; label: string };
   analysis?: Analysis | null; lat?: number | null; lng?: number | null; nations_source?: string | null;
+  country_code: string; country?: string | null; region: string; region_slug: string;
 };
 
 const wavg = (rows: any[], r: string, c: string) => {
@@ -69,6 +74,12 @@ function withStanding(hotels: Hotel[]): Hotel[] {
   return hs.map((h) => ({ ...h, kr_tier: h.kr_index == null ? null : h.kr_index >= hi ? "good" : h.kr_index <= lo ? "bad" : "mid" }) as Hotel);
 }
 
+// 나라/지역 정보가 없는 예전 데이터는 일본/오사카로 간주하고, 주소용 slug를 채운다.
+const norm = (h: Hotel): Hotel => {
+  const region = h.region || h.area || "오사카", cc = (h.country_code || "jp").toLowerCase();
+  return { ...h, area: region, region, country_code: cc, country: h.country || COUNTRY_KO[cc] || null, region_slug: h.region_slug || SLUG_KO[region] || slugify(region) };
+};
+
 // data/hotels/*.json(사이트용) 또는 pipeline/out/*.json(수집 원본)을 읽는다. 두 형식 모두 지원.
 function fromJson(j: any): Hotel | null {
   const info = j.info ?? {}, name = j.name_en ?? info.name, slug = j.slug ?? info.slug;
@@ -78,14 +89,14 @@ function fromJson(j: any): Hotel | null {
     sample_all: r.sample_all ?? null, sample_n: r.sample_n ?? null, kr_basis: r.kr_basis ?? null }));
   const nat = src.find((r) => r.sample_all && r.rating_kr && r.count_kr >= 20 && r.nations?.length) ?? src.find((r) => r.nations?.length);
   const images: string[] = (j.images ?? info.images_final ?? info.images ?? []).slice(0, 10);
-  return {
-    slug, name_ko: j.name_ko || name, name_en: name, area: j.area || "오사카", stars: j.stars ?? j.facts?.stars ?? null,
+  return norm({
+    slug, name_ko: j.name_ko || name, name_en: name, area: j.region || j.area || "오사카", region: j.region || j.area, region_slug: j.region_slug, country_code: j.country_code, country: j.country, stars: j.stars ?? j.facts?.stars ?? null,
     hero_image: images[0] ?? null, images, affiliate_url: j.affiliate_url || src.find((r) => r.platform === "expedia")?.url || "https://www.expedia.com/",
     korean_service: j.facts?.amenities?.korean_staff ? "yes" : "unknown", summary_ko: j.summary_ko || "", ...headline(pr), platforms: pr,
     nations: (j.nations ?? nat?.nations ?? []).map((n: any) => ({ country: n.country, count: n.count, avg: Number(n.avg_rating ?? n.avg) })),
     prices: j.prices ?? [], facts: j.facts ?? info.facts ?? null, updated_at: j.updated_at ?? null,
     analysis: j.analysis ?? null, lat: j.lat ?? info.lat_lng?.[0] ?? null, lng: j.lng ?? info.lat_lng?.[1] ?? null, nations_source: j.nations_source ?? null,
-  };
+  } as Hotel);
 }
 function readDir(dir: string): Hotel[] {
   const d = path.join(process.cwd(), ...dir.split("/"));
@@ -107,7 +118,7 @@ async function loadHotels(): Promise<Hotel[]> {
   if (url && key) {
     const { data, error } = await createClient(url, key)
       .from("hotels").select("*, platform_ratings(*), nationality_stats(*), price_snapshots(*)").eq("published", true);
-    if (!error && data?.length) return data.map((h: any) => ({
+    if (!error && data?.length) return data.map((h: any) => norm({
       ...h, ...headline(h.platform_ratings), platforms: h.platform_ratings,
       nations: h.nationality_stats.map((n: any) => ({ country: n.country, count: n.count, avg: Number(n.avg_rating) })),
       prices: h.price_snapshots.sort((a: any, b: any) => a.captured_at.localeCompare(b.captured_at)).map((p: any) => ({ d: p.captured_at, krw: p.price_krw })),

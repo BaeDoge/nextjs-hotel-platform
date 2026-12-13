@@ -15,12 +15,12 @@ export function HotelCard({ h, i = 0 }: { h: Hotel; i?: number }) {
       </div>
       <div className="card-b">
         <h3>{h.name_ko}</h3>
-        <p className="en">{h.area}{h.stars ? ` · ${h.stars}성급` : ""}</p>
+        <p className="en">{h.region}{h.stars ? ` · ${h.stars}성급` : ""}</p>
         {sat ? (
           <div className="pills">
+            <span className="pill">후기 {h.analysis?.n_used}건 기준</span>
             {praise[0] && <span className="pill good">칭찬 · {praise[0].label}</span>}
             {gripe[0] && <span className="pill warn">아쉬움 · {gripe[0].label}</span>}
-            {!praise[0] && !gripe[0] && <span className="pill">한국인 후기 {h.analysis?.n_used}건 분석</span>}
           </div>
         ) : <p className="soon-t">한국인 후기를 분석하고 있어요</p>}
       </div>

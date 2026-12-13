@@ -1,7 +1,7 @@
-"""호텔 1개 수집 → JSON 저장(+ Supabase 업로드). 목록 수집은 discover.py, 대량 실행은 batch.py.
+"""호텔 1개 수집 → JSON 저장(+ Supabase 업로드). 목록 수집은 discover.py, 대량 실행은 batch.py, 갱신은 refresh.py.
   uv run python collect.py --expedia-url <링크> --dry-run      # 수집만 (pipeline/out/*.json + data/hotels/*.json)
   uv run python collect.py --expedia-url <링크> --publish      # 업로드 + 사이트 반영
-흐름: Expedia(호텔명·사진·좌표) → 플랫폼별 평점/후기 → 네이버 후기 → 주변 정보(OSM) → 한국인 후기 분석 → 사이트용 JSON"""
+흐름: Expedia(호텔명·사진·좌표) → 나라/지역 자동 판별 → 플랫폼별 평점·후기 → 네이버/다음 후기 → 주변 정보(OSM) → 후기 분석 → 사이트용 JSON"""
 import argparse, base64, datetime as dt, json, os, pathlib, re, urllib.parse as up, urllib.request
 from dotenv import load_dotenv
 from playwright.sync_api import sync_playwright
@@ -10,8 +10,9 @@ from analysis import analyze
 from content import make_summary
 from facts import extract_facts
 from images import download_images
+from kakao import kakao_reviews
 from naver import naver_reviews
-from nearby import area_label, nearby as osm_nearby
+from nearby import nearby as osm_nearby, reverse_geo
 from net import ctx as ssl_ctx
 from sources import DEFAULT_PLATFORMS, PLATFORMS, PRESETS, candidates, ko_from_title, korean_name, looks_blocked, resolve_expedia, sample_expedia, verify_candidates
 
@@ -20,10 +21,15 @@ OUT = pathlib.Path("out")
 
 def add_common(ap):
     ap.add_argument("--platforms", default=",".join(DEFAULT_PLATFORMS), help="쉼표로 구분. 프리셋: default, all, kr(한국 플랫폼만)")
-    ap.add_argument("--city", default="Osaka", help="구글 지도 검색용 도시명(영문)")
-    ap.add_argument("--area", default="오사카", help="사이트에 표시할 지역명")
+    ap.add_argument("--city", help="구글 지도 검색용 도시명(영문). 비우면 좌표로 자동 판별")
+    ap.add_argument("--region", help="사이트에 표시할 지역명(예: 오사카). 비우면 좌표로 자동 판별")
+    ap.add_argument("--area", help="--region과 같음(예전 옵션)")
+    ap.add_argument("--region-slug", help="지역 주소(예: osaka). 비우면 자동")
+    ap.add_argument("--country-code", help="나라 코드(예: jp, kr). 비우면 자동")
     ap.add_argument("--limit", type=int, default=300, help="플랫폼별 리뷰 표본 수")
-    ap.add_argument("--ko-limit", type=int, default=300, help="네이버 후기 최대 수")
+    ap.add_argument("--ko-limit", type=int, default=300, help="네이버/다음 후기 최대 수")
+    ap.add_argument("--deep", action="store_true", help="리뷰를 더 많이 모은다(플랫폼별 800건, 네이버 600건). 시간이 훨씬 오래 걸림")
+    ap.add_argument("--evidence", action="store_true", help="항목별로 후기 속 짧은 근거 문구를 함께 저장(기본은 집계만 저장)")
     ap.add_argument("--headless", action="store_true", help="기본은 브라우저 창을 띄움(Expedia는 headless를 자주 차단)")
     ap.add_argument("--cdp", help="이미 열어둔 Chrome에 붙기 (예: http://localhost:9222). pipeline/utils/chrome.bat으로 연 브라우저를 쓰면 봇으로 의심받을 가능성이 줄어든다")
     ap.add_argument("--pause-on-block", action="store_true", help="봇 차단 화면이 보이면 멈추고, 브라우저에서 직접 확인(캡차 등)한 뒤 Enter로 이어간다")
@@ -32,7 +38,7 @@ def add_common(ap):
     ap.add_argument("--publish", action="store_true", help="품질 게이트(후기 수 기준)를 무시하고 게시 (테스트용)")
     ap.add_argument("--debug", action="store_true", help="실패 시 HTML/스크린샷을 out/debug에 저장")
     ap.add_argument("--no-images", action="store_true", help="이미지를 내려받지 않고 Expedia 원격 URL만 사용")
-    ap.add_argument("--no-nearby", action="store_true", help="주변 역/편의시설 조회(OpenStreetMap)를 건너뜀")
+    ap.add_argument("--no-nearby", action="store_true", help="주변 정보/지역 판별(OpenStreetMap)을 건너뜀")
     ap.add_argument("--no-site-data", action="store_true", help="data/hotels/<slug>.json(사이트용 데이터)을 만들지 않음")
 
 def expand_platforms(spec):
@@ -57,19 +63,27 @@ def is_affiliate(url): return "/affiliates/" in url or "affcid=" in url
 def collect_one(page, url, a, affiliate_url=None):
     aff = affiliate_url or url
     (OUT / "debug").mkdir(parents=True, exist_ok=True); sources.DEBUG_DIR = OUT / "debug" if a.debug else None
-    if not is_affiliate(aff): print("  ! 제휴 링크가 아닙니다: 이 링크로 예약돼도 수익이 발생하지 않아요. (CSV의 affiliate_url 또는 discover.py --affiliate-from 사용)")
+    limit, ko_limit = (800, 600) if a.deep else (a.limit, a.ko_limit)
+    if not is_affiliate(aff): print("  ! 제휴 링크가 아닙니다: 예약돼도 수익이 잡히지 않아요. (links.py로 숙소별 제휴 링크를 넣으세요)")
     info = resolve_expedia(page, url)
     print("Expedia:", {k: v for k, v in info.items() if k not in ("images", "final_url", "page_text")}, f"이미지 {len(info['images'])}장")
     if a.debug and (info["blocked"] or info["error"] or not info["rating"]): dump(page, "expedia")
     if info["blocked"]: print("  ! Expedia가 자동 접속을 차단했습니다. 호텔명은 URL에서 얻었으니 계속 진행하지만 평점/이미지는 비어 있습니다.")
     if not info["name"]: print("호텔명을 얻지 못해 건너뜁니다. out/debug/expedia.* 를 확인하세요."); return None
+    ll = info.get("lat_lng")
+    geo = (reverse_geo(*ll) or {}) if (ll and not a.no_nearby) else {}
+    city = a.city or geo.get("city_en") or "Osaka"
+    area = a.region or a.area or geo.get("region") or "오사카"
+    cc = (a.country_code or geo.get("country_code") or "jp").lower()
+    region_slug = a.region_slug or geo.get("region_slug") or "osaka"
+    print(f"지역: {geo.get('country') or cc} / {area} ({region_slug}) / 검색용 도시명 {city}")
     ko = korean_name(info["name"])
     variants = lambda: [info["name"]] + ([ko] if ko else [])      # 한국어 이름을 얻으면 이후 검색에 같이 사용
-    results, queue, ko_reviews, plist = [], {}, [], expand_platforms(a.platforms)
+    results, queue, reviews, plist = [], {}, [], expand_platforms(a.platforms)
 
-    def take(r):                                                   # 한국어 후기 문장은 분석용으로만 모으고 JSON에는 남기지 않는다
+    def take(r):                                                   # 후기 문장은 분석용으로만 모으고 JSON에는 남기지 않는다
         d = dict(r.__dict__)
-        for sc, tx in (d.pop("ko_texts", []) or []): ko_reviews.append({"source": d["platform"], "score10": sc, "text": tx})
+        for is_ko, sc, tx in (d.pop("texts", []) or []): reviews.append({"source": d["platform"], "score10": sc, "text": tx, "ko": is_ko})
         return d
 
     if "expedia" in plist and (info["rating"] or info["review_count"]):
@@ -80,20 +94,20 @@ def collect_one(page, url, a, affiliate_url=None):
         if not cfg: print(f"[{key}] 알 수 없는 플랫폼입니다."); continue
         if not a.ignore_health and health.should_skip(key): print(f"[{key}] 최근 연속 실패로 7일간 건너뜁니다. (--ignore-health로 강제 실행)"); continue
         def run():
-            if "direct" in cfg: return cfg["direct"](page, info["name"], a.city, a.limit), key
+            if "direct" in cfg: return cfg["direct"](page, info["name"], city, limit), key
             cands = candidates(page, key, variants())
             if not cands: return None, "search0"
-            pick = cands[0] if cands[0]["score"] >= 1.0 else verify_candidates(page, cands, info["name"], city_words=[a.city, a.area])   # 한글 제목은 페이지 본문으로 확인
+            pick = cands[0] if cands[0]["score"] >= 1.0 else verify_candidates(page, cands, info["name"], city_words=[city, area])   # 한글 제목은 페이지 본문+도시명으로 확인
             if not pick:
                 queue[key] = cands[:3]; return None, f"nomatch|{cands[0]['score']}|{cands[0]['title'][:60]}"
-            return cfg["fetch"](page, pick["url"], a.limit), pick["title"]
+            return cfg["fetch"](page, pick["url"], limit), pick["title"]
         try:
             r, title = run()
             if r is None:
                 if title == "search0": print(f"[{key}] 검색 결과 0건 (검색엔진 차단 또는 쿼리 문제)"); health.record(key, False)
-                else: _, sc, t = title.split("|"); print(f"[{key}] 자동 매칭 실패(최고 {sc}): {t} → review_queue에 저장")
+                else: _, sc, t = title.split("|", 2); print(f"[{key}] 자동 매칭 실패(최고 {sc}): {t} → review_queue에 저장")
                 continue
-            empty = lambda x: x.rating_all is None and x.rating_kr is None and not x.ko_texts
+            empty = lambda x: x.rating_all is None and x.rating_kr is None and not x.texts
             if empty(r) and looks_blocked(page):
                 print(f"[{key}] 봇 차단 화면으로 보입니다.")
                 if a.pause_on_block and not a.headless:
@@ -102,45 +116,45 @@ def collect_one(page, url, a, affiliate_url=None):
                 else: print("  (우회 시도는 하지 않습니다. --cdp로 직접 연 Chrome을 쓰거나 --pause-on-block으로 직접 해결하세요. 반복되면 자동으로 제외됩니다.)")
             if not ko and HANGUL.search(title): ko = ko_from_title(title)                              # 한국어 호텔명 확보
             results.append(take(r)); health.record(key, not empty(r))
-            print(f"[{key}] {title[:40]} | 전체 {r.rating_all}({r.count_all}) 한국인 {r.rating_kr}({r.count_kr}) | {r.note}")
+            print(f"[{key}] {title[:40]} | 전체 {r.rating_all}({r.count_all}) 한국인 {r.rating_kr}({r.count_kr}) | 후기 텍스트 {len(r.texts)}건 | {r.note}")
             if a.debug and empty(r): dump(page, key)
         except Exception as e:
             print(f"[{key}] 오류: {e}"); health.record(key, False)
             if a.debug: dump(page, key)
 
-    if ko: ko_reviews += naver_reviews(ko, a.ko_limit)
-    else: print("  (네이버) 한국어 호텔명을 아직 몰라 블로그 후기 분석을 건너뜁니다 (여기어때/야놀자에서 이름을 얻으면 자동으로 실행됩니다).")
-    analysis = analyze(ko_reviews)
+    if ko: reviews += naver_reviews(ko, ko_limit) + kakao_reviews(ko, min(ko_limit, 200))
+    else: print("  (네이버/다음) 한국어 호텔명을 아직 몰라 블로그 후기 분석을 건너뜁니다 (여기어때/야놀자에서 이름을 얻으면 자동으로 실행됩니다).")
+    analysis = analyze(reviews, evidence=a.evidence)
     if analysis:
-        sat, srcs = analysis["satisfaction"], ", ".join(f"{s['label']} {s['n']}건" for s in analysis["sources"])
-        print(f"한국인 후기 분석: {analysis['n']}건 수집(감정 단서 {analysis['n_used']}건, {srcs}) → " + (f"만족 {sat['satisfied']}% / 보통 {sat['neutral']}% / 불만족 {sat['dissatisfied']}%" if sat else "감정 단서 없음"))
-    else: print("한국인 후기 텍스트를 하나도 못 모아 분석을 건너뜁니다. (네이버 API 키 설정, 여기어때 후기 수집 로그를 확인하세요)")
-
+        sat, srcs, lg = analysis["satisfaction"], ", ".join(f"{s['label']} {s['n']}건" for s in analysis["sources"]), analysis["langs"]
+        print(f"후기 분석: 총 {analysis['n']}건(한국어 {lg.get('ko', 0)} · 영어 {lg.get('en', 0)} · 기타 {analysis['n'] - lg.get('ko', 0) - lg.get('en', 0)}) [{srcs}]")
+        print("  한국인 만족도: " + (f"{analysis['n_used']}건 중 만족 {sat['satisfied']}% / 보통 {sat['neutral']}% / 불만족 {sat['dissatisfied']}%" if sat else "한국어 후기 없음")
+              + f" | 항목 {len(analysis['topics'])}개 감지")
+    else: print("후기 텍스트를 하나도 못 모아 분석을 건너뜁니다. (--debug 로그의 (진단:...) 줄과 네이버 키 설정을 확인하세요)")
     if not any(r.get("rating_all") or r.get("rating_kr") for r in results) and not analysis:
         print("평점도 후기도 하나도 못 모아서 이 숙소는 저장하지 않습니다. (Expedia 차단 여부와 위 로그를 확인하세요)"); return None
     page_text = info.pop("page_text", "")
     facts = extract_facts(page_text)
     if a.debug and page_text: (OUT / "debug" / "expedia_text.txt").write_text(page_text[:30000], encoding="utf-8")
-    ll = info.get("lat_lng")
     near = None if (a.no_nearby or not ll) else osm_nearby(*ll)
-    place = None if (a.no_nearby or not ll) else area_label(*ll)
-    if place: facts["place"] = place
+    if geo.get("place"): facts["place"] = geo["place"]
     if near: facts["nearby"] = near; facts["stations"] = []        # 지도 데이터가 있으면 페이지 텍스트로 추측한 역 정보는 버린다
     print(f"facts: 편의시설 {len(facts['amenities'])}개, 체크인 {facts['checkin']}, 체크아웃 {facts['checkout']}, 성급 {facts['stars']}"
-          + (f" | 주변 역 {len(near['stations'])}곳, 편의점 {near['counts']['convenience']}곳(400m)" if near else " | 주변 정보 없음"))
+          + (f" | 주변 역 {len(near['stations'])}곳, 편의점 {near['counts']['convenience']}곳(400m), 술집 {near['counts']['bar']}곳(150m)" if near else " | 주변 정보 없음"))
     images = info["images"][:10] if a.no_images else (download_images(info["images"], info["slug"], 10, request=page.context.request) or info["images"][:10])
     print(f"이미지 {len(images)}장 {'(원격 URL)' if images and images[0].startswith('http') else '→ public/hotels/' + info['slug'] + '/'}")
     info["images_final"], info["facts"] = images, facts
     summary = make_summary(results, analysis); print("소개 문장:", summary)
     nat = (next((r for r in results if r.get("sample_all") and r.get("rating_kr") and r["count_kr"] >= 20 and r.get("nations")), None)
            or next((r for r in results if r.get("nations")), None))
-    extra = {"analysis": analysis, "lat": ll[0] if ll else None, "lng": ll[1] if ll else None, "nations_source": (nat or {}).get("platform")}
-    payload = {"info": info, "results": results, "review_queue": queue, "name_ko": ko, "summary_ko": summary, "affiliate_url": aff, "area": a.area, **extra}
+    extra = {"analysis": analysis, "lat": ll[0] if ll else None, "lng": ll[1] if ll else None, "nations_source": (nat or {}).get("platform"),
+             "area": area, "region": area, "region_slug": region_slug, "country_code": cc, "country": geo.get("country")}
+    payload = {"info": info, "results": results, "review_queue": queue, "name_ko": ko, "summary_ko": summary, "affiliate_url": aff, **extra}
     (OUT / f"{info['slug'] or 'hotel'}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     if not a.no_site_data:   # 사이트가 읽는 데이터: 커밋하면 Vercel에 반영된다
         site = pathlib.Path("..") / "data" / "hotels"; site.mkdir(parents=True, exist_ok=True)
         keep = ("platform", "url", "rating_all", "count_all", "rating_kr", "count_kr", "sample_all", "sample_n", "kr_basis")
-        sd = {"slug": info["slug"], "name_en": info["name"], "name_ko": ko or info["name"], "area": a.area, "affiliate_url": aff, "images": images, "summary_ko": summary,
+        sd = {"slug": info["slug"], "name_en": info["name"], "name_ko": ko or info["name"], "affiliate_url": aff, "images": images, "summary_ko": summary,
               "stars": facts.get("stars"), "facts": facts, "platforms": [{k: r.get(k) for k in keep} for r in results], "nations": (nat or {}).get("nations", []),
               "updated_at": dt.date.today().isoformat(), **extra}
         (site / f"{info['slug']}.json").write_text(json.dumps(sd, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -149,7 +163,7 @@ def collect_one(page, url, a, affiliate_url=None):
     if a.dry_run: print("--dry-run: Supabase 업로드는 하지 않았습니다. 사이트에 올리려면 --dry-run을 빼고 --publish로 실행하세요.")
     else:
         try: upload(a, aff, info, ko, results, summary, extra)
-        except Exception as e: print("업로드 실패:", e, "\n  → 키가 service_role/Secret 키인지, supabase/migrations/0005~0007 SQL을 실행했는지 확인하세요.")
+        except Exception as e: print("업로드 실패:", e, "\n  → 키가 service_role/Secret 키인지, supabase/migrations/0005~0008 SQL을 실행했는지 확인하세요.")
     return payload
 
 def key_problem(key):
@@ -170,11 +184,11 @@ def upload(a, aff, info, ko, results, summary, extra):
     if bad:
         print(f"SUPABASE_SERVICE_KEY에 {bad} 키가 들어 있습니다. Supabase > Project Settings > API Keys에서 service_role(또는 Secret) 키를 넣으세요. (anon 키에 쓰기 권한을 주지 마세요)"); return
     sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
-    pair = max((r for r in results if r.get("rating_kr") and r.get("sample_all") and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)   # 같은 표본에서 전체/한국인 비교 가능한 곳
+    pair = max((r for r in results if r.get("rating_kr") and r.get("sample_all") and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)
     an = extra.get("analysis") or {}
     published = a.publish or bool((pair and pair["sample_n"] >= 100) or an.get("n_used", 0) >= 50)   # 품질 게이트: 같은 표본 비교 가능 또는 한국인 후기 분석 50건 이상
     nat = pair or next((r for r in results if r.get("nations")), None)
-    h = sb.table("hotels").upsert({"slug": info["slug"], "name_ko": ko or info["name"], "name_en": info["name"], "area": a.area, "affiliate_url": aff,
+    h = sb.table("hotels").upsert({"slug": info["slug"], "name_ko": ko or info["name"], "name_en": info["name"], "affiliate_url": aff,
         "images": (info.get("images_final") or info["images"][:8]), "hero_image": (info.get("images_final") or info["images"][:1] or [None])[0], "facts": info.get("facts"),
         "stars": (info.get("facts") or {}).get("stars"), "summary_ko": summary, "published": published, **extra}, on_conflict="slug").execute().data[0]
     for r in results:
