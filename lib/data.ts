@@ -15,7 +15,7 @@ export type Analysis = { n: number; n_used?: number; langs?: Record<string, numb
   sources: { source: string; label: string; n: number; ko?: number }[];
   satisfaction: { satisfied: number; neutral: number; dissatisfied: number } | null; overall?: { satisfied: number; neutral: number; dissatisfied: number; n: number } | null;
   topics?: Topic[]; aspects?: Topic[]; travelers?: { key: string; label: string; n: number; satisfied: number | null }[];
-  keywords: { pos: { word: string; count: number }[]; neg: { word: string; count: number }[] }; evidence?: Record<string, { src: string; text: string }[]> };
+  keywords: { pos: { word: string; count: number }[]; neg: { word: string; count: number }[] }; evidence?: Record<string, { src: string; text: string }[]>; evidence_positive?: Record<string, { src: string; text: string }[]> };
 export type Hotel = {
   slug: string; name_ko: string; name_en: string; area: string; stars: number | null;
   hero_image: string | null; images?: string[]; affiliate_url: string;
