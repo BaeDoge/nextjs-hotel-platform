@@ -110,7 +110,7 @@ function localHotels(): Hotel[] {
   for (const h of [...readDir("pipeline/out"), ...readDir("data/hotels")]) m.set(h.slug, h);   // data/hotels가 우선
   const hs = [...m.values()];
   const bad = hs.filter((h) => !/\/affiliates\/|affcid=/.test(h.affiliate_url)).map((h) => h.slug);
-  if (bad.length) console.warn(`[Stay-at] 제휴 링크가 아닌 숙소 ${bad.length}곳: 예약돼도 수익이 잡히지 않아요. pipeline의 relink.py로 바꾸세요 → ${bad.join(", ")}`);
+  if (bad.length) console.warn(`[Stay-at] Expedia Creator 제휴 링크가 확인되지 않은 숙소 ${bad.length}곳: data/hotels/<slug>.json의 affiliate_url에 계정에서 발급받은 Creator 링크를 입력하세요 → ${bad.join(", ")}`);
   return hs;
 }
 async function loadHotels(): Promise<Hotel[]> {
