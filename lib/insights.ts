@@ -46,9 +46,9 @@ export function verdictOf(h: Hotel): { tone: Tone; label: string } | undefined {
 export function topAspects(h: Hotel): { praise: Topic[]; gripe: Topic[]; mixed: Topic[] } {
   const a = topicsOf(h).map(koreanTopic);
   return {
-    praise: [...a].filter((x) => x.pos >= 3 && x.neg < 3).sort((p, q) => q.pos - p.pos).slice(0, 3),
-    gripe: [...a].filter((x) => x.neg >= 3 && x.pos < 3 && x.neg / Math.max(1, x.mentions) >= 0.15).sort((p, q) => q.neg - p.neg).slice(0, 3),
-    mixed: [...a].filter((x) => x.pos >= 3 && x.neg >= 3).sort((p, q) => (q.pos + q.neg) - (p.pos + p.neg)).slice(0, 3),
+    praise: [...a].filter((x) => x.pos >= 3 && x.neg === 0).sort((p, q) => q.pos - p.pos).slice(0, 3),
+    gripe: [...a].filter((x) => x.neg >= 3 && x.pos === 0 && x.neg / Math.max(1, x.mentions) >= 0.15).sort((p, q) => q.neg - p.neg).slice(0, 3),
+    mixed: [...a].filter((x) => x.pos > 0 && x.neg > 0).sort((p, q) => (q.pos + q.neg) - (p.pos + p.neg)).slice(0, 3),
   };
 }
 
@@ -60,13 +60,13 @@ function koreanTopic(t: Topic): Topic {
 }
 
 export function topicInsights(h: Hotel): TopicInsight[] {
-  return topicsOf(h).map(koreanTopic).filter((t) => t.pos >= 3 || t.neg >= 3).map((t) => {
+  return topicsOf(h).map(koreanTopic).filter((t) => t.mentions >= 3 && (t.pos > 0 || t.neg > 0)).map((t) => {
     const opinions = t.pos + t.neg;
     const posPct = opinions ? Math.round((t.pos / opinions) * 100) : 0;
     return {
       key: t.key, label: t.label, mentions: t.mentions, pos: t.pos, neg: t.neg,
       posPct, negPct: 100 - posPct, unclassified: Math.max(0, t.mentions - opinions),
-      status: (t.pos >= 3 && t.neg >= 3 ? "mixed" : t.pos >= 3 ? "good" : "warn") as TopicInsight["status"],
+      status: (t.pos > 0 && t.neg > 0 ? "mixed" : t.pos > 0 ? "good" : "warn") as TopicInsight["status"],
       positiveEvidence: h.analysis?.evidence_positive?.[t.key] ?? [],
       negativeEvidence: h.analysis?.evidence?.[t.key] ?? [],
     };
