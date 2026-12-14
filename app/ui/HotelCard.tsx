@@ -4,7 +4,7 @@ import { satisfaction, topAspects } from "@/lib/insights";
 import { Ring } from "./motion";
 
 export function HotelCard({ h, i = 0 }: { h: Hotel; i?: number }) {
-  const sat = satisfaction(h), { praise, gripe } = topAspects(h);
+  const sat = satisfaction(h), { praise, gripe, mixed } = topAspects(h);
   return (
     <Link href={`/hotels/${h.slug}`} className="card" style={{ animationDelay: `${Math.min(i, 10) * 70}ms` }}>
       <div className="card-img">
@@ -21,6 +21,7 @@ export function HotelCard({ h, i = 0 }: { h: Hotel; i?: number }) {
             <span className="pill">후기 {h.analysis?.n_used}건 기준</span>
             {praise[0] && <span className="pill good">칭찬 · {praise[0].label}</span>}
             {gripe[0] && <span className="pill warn">아쉬움 · {gripe[0].label}</span>}
+            {mixed[0] && <span className="pill">평가 엇갈림 · {mixed[0].label}</span>}
           </div>
         ) : <p className="soon-t">한국인 후기를 분석하고 있어요</p>}
       </div>
