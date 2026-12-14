@@ -1,5 +1,9 @@
-// 사이트 주소: Vercel 환경변수 NEXT_PUBLIC_SITE_URL(권장) 또는 Vercel이 주는 프로덕션 도메인을 사용한다.
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, "");
+// NEXT_PUBLIC_SITE_URL을 우선 사용한다. Vercel의 기본값이 placeholder로 설정된 경우 실제 운영 도메인을 사용한다.
+const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const isPlaceholderUrl = !!configuredSiteUrl && /your-domain|example\.com/i.test(configuredSiteUrl);
+const normalizedSiteUrl = configuredSiteUrl
+  ? (configuredSiteUrl.startsWith("http") ? configuredSiteUrl : `https://${configuredSiteUrl}`)
+  : "";
+export const SITE_URL = (isPlaceholderUrl || !normalizedSiteUrl ? "https://naedonstay.vercel.app" : normalizedSiteUrl).replace(/\/$/, "");
 export const SITE_NAME = "Stay-at";
 export const abs = (u: string) => (u.startsWith("http") ? u : `${SITE_URL}${u}`);
