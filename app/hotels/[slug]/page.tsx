@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getHotels } from "@/lib/data";
-import { BAD_LINE, CHECKLIST, GOOD_LINE, coreTopics, fmtDate, issuesOf, koVsOverseas, pname, satisfaction, surroundings, topicInsights } from "@/lib/insights";
+import { BAD_LINE, CHECKLIST, GOOD_LINE, fmtDate, issuesOf, koVsOverseas, pname, satisfaction, surroundings, topicInsights } from "@/lib/insights";
 import { destinationOf } from "@/lib/regions";
 import { SITE_URL, abs } from "@/lib/site";
 import { Gallery } from "../../ui/Gallery";
@@ -11,7 +11,7 @@ import { HotelCard } from "../../ui/HotelCard";
 import { HotelMap } from "../../ui/HotelMap";
 import { Icon } from "../../ui/Icon";
 import { Reveal, Ring } from "../../ui/motion";
-import { CoreGrid, RatingCompare, TopicInsights } from "../../ui/Review";
+import { RatingCompare, TopicInsights } from "../../ui/Review";
 
 export const revalidate = 3600;
 export async function generateStaticParams() { return (await getHotels()).map((h) => ({ slug: h.slug })); }
@@ -36,7 +36,7 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
   const h = all.find((x) => x.slug === slug);
   if (!h) notFound();
   const sat = satisfaction(h), an = h.analysis, ov = an?.overall, near = h.facts?.nearby, am = h.facts?.amenities;
-  const core = coreTopics(h), topicNotes = topicInsights(h), gaps = koVsOverseas(h), around = surroundings(h), trav = an?.travelers ?? [];
+  const topicNotes = topicInsights(h), gaps = koVsOverseas(h), around = surroundings(h), trav = an?.travelers ?? [];
   const yes = CHECKLIST.filter((c) => am?.[c.key] === true);
   const kp = (h.platforms ?? []).find((p) => p.rating_kr && !p.rating_all && (p.count_kr ?? 0) >= 30);
   const imgs = h.images?.length ? h.images : h.hero_image ? [h.hero_image] : [];
@@ -93,10 +93,6 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
       ) : (
         <Reveal><section className="panel"><h2><Icon name="users" size={18} /> 한국인 후기 한눈에</h2><p className="mute">한국인이 남긴 후기를 모아 분석하는 중이에요. 분석이 끝나면 만족도와 칭찬·단점이 여기에 표시돼요.</p></section></Reveal>
       )}
-
-      {core.shown.length > 0 && <Reveal><section className="panel mt"><h2><Icon name="check" size={18} /> 숙박 핵심 체크</h2>
-        <CoreGrid items={core.shown} />
-        {core.unknown.length > 0 && <p className="note mt">후기에서 거의 언급되지 않은 항목: {core.unknown.join(", ")}</p>}</section></Reveal>}
 
       {(trav.length > 0 || gaps.length > 0) && <Reveal><section className="panel mt"><h2><Icon name="users" size={18} /> 누가 어떻게 느꼈나</h2>
         {trav.length > 0 && <div className="nchips">{trav.map((t) => <span key={t.key} className="nchip on">{t.label} 후기 {t.n}건{t.satisfied != null ? ` · 만족 ${t.satisfied}%` : ""}</span>)}</div>}
