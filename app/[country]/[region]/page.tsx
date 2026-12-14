@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getHotels } from "@/lib/data";
 import { satisfaction } from "@/lib/insights";
 import { flag, groupHotels } from "@/lib/regions";
@@ -21,6 +21,7 @@ export default async function RegionPage({ params }: { params: Promise<{ country
   const { country, region } = await params;
   const g = groupHotels(await getHotels()).find((x) => x.cc === country), r = g?.regions.find((x) => x.slug === region || x.subregions.some((s) => s.slug === region));
   if (!g || !r) notFound();
+  if (region !== r.slug) redirect(`/${g.cc}/${r.slug}`);
   const pins = r.hotels.filter((h) => h.lat != null && h.lng != null).map((h) => ({ slug: h.slug, name: h.name_ko, lat: h.lat as number, lng: h.lng as number, sat: satisfaction(h)?.satisfied ?? null }));
   return (
     <main className="wrap detail">
