@@ -122,7 +122,8 @@ def analyze(reviews, evidence=False):
     langs, per, topic = Counter(), {}, {k: Counter() for k, *_ in TOPICS}
     tsrc = {k: Counter() for k, *_ in TOPICS}
     trav = {k: Counter() for k, *_ in TRAV}
-    lab_ko, lab_all, kp, kn, ev = Counter(), Counter(), Counter(), Counter(), {}
+    lab_ko, lab_all, kp, kn = Counter(), Counter(), Counter(), Counter()
+    ev_pos, ev_neg = {}, {}
     for r in reviews:
         text = (r.get("text") or "")[:2000]; lg = lang_of(text); langs[lg] += 1
         ko = bool(r.get("ko")) if "ko" in r else lg == "ko"
@@ -153,9 +154,12 @@ def analyze(reviews, evidence=False):
                 c["m"] += 1; tsrc[k][src] += 1
                 if ko: c["km"] += 1
                 if d > 0: c["p"] += 1; c["kp"] += ko
-                elif d < 0:
-                    c["n"] += 1; c["kn"] += ko
-                    if evidence and len(ev.setdefault(k, [])) < 3 and 15 <= len(s) <= 140: ev[k].append({"src": src, "text": s.strip()[:90]})
+                elif d < 0: c["n"] += 1; c["kn"] += ko
+                # 실제 한국인 작성 문구만 짧게 저장한다. 전체 원문은 저장하지 않는다.
+                if evidence and ko and lg == "ko" and d != 0 and 15 <= len(s) <= 140:
+                    target = ev_pos if d > 0 else ev_neg
+                    examples = target.setdefault(k, [])
+                    if len(examples) < 3: examples.append({"src": src, "text": s.strip()[:90]})
     used = sum(lab_ko.values())
     sat = ({"satisfied": pct(lab_ko["pos"], used), "dissatisfied": pct(lab_ko["neg"], used)} if used else None)
     if sat: sat["neutral"] = 100 - sat["satisfied"] - sat["dissatisfied"]
@@ -170,5 +174,6 @@ def analyze(reviews, evidence=False):
            "travelers": [{"key": k, "label": lb, "n": trav[k]["n"], "satisfied": pct(trav[k]["pos"], trav[k]["pos"] + trav[k]["neu"] + trav[k]["neg"]) if (trav[k]["pos"] + trav[k]["neu"] + trav[k]["neg"]) >= 5 else None}
                          for k, lb, _ in TRAV if trav[k]["n"] >= 3],
            "keywords": {"pos": [{"word": w, "count": c} for w, c in kp.most_common(12)], "neg": [{"word": w, "count": c} for w, c in kn.most_common(12)]}}
-    if evidence and ev: out["evidence"] = ev
+    if evidence and ev_neg: out["evidence"] = ev_neg
+    if evidence and ev_pos: out["evidence_positive"] = ev_pos
     return out
