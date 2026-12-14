@@ -51,7 +51,7 @@ export default async function Home() {
                 <Link href={`/${g.cc}`} className="dtop"><span className="flag">{flag(g.cc)}</span><div><b>{g.country}</b><small>지역 {g.regions.length}곳 · 숙소 {g.regions.reduce((s, r) => s + r.hotels.length, 0)}곳</small></div><Icon name="arrow" size={18} /></Link>
                 <div className="dregions">
                   {g.regions.map((r) => <Link key={r.slug} href={`/${g.cc}/${r.slug}`} className="dchip">{r.name}<em>{r.hotels.length}</em></Link>)}
-                  {(COMING_SOON.find((c) => c.cc === g.cc)?.regions ?? []).filter((n) => !g.regions.some((r) => r.name === n)).map((n) => <span key={n} className="dchip soon">{n}<em>곧</em></span>)}
+                  {(COMING_SOON.find((c) => c.cc === g.cc)?.regions ?? []).filter((n) => !g.regions.some((r) => r.subregions.some((s) => s.name === n))).map((n) => <span key={n} className="dchip soon">{n}<em>곧</em></span>)}
                 </div>
               </div>
             </Reveal>
