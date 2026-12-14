@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getHotels } from "@/lib/data";
-import { BAD_LINE, CHECKLIST, GOOD_LINE, fmtDate, issuesOf, koVsOverseas, pname, satisfaction, surroundings, topicInsights } from "@/lib/insights";
+import { CHECKLIST, fmtDate, issuesOf, koVsOverseas, pname, satisfaction, surroundings, topicInsights } from "@/lib/insights";
 import { destinationOf } from "@/lib/regions";
 import { SITE_URL, abs } from "@/lib/site";
 import { Gallery } from "../../ui/Gallery";
@@ -47,7 +47,7 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
   const upd = fmtDate(h.updated_at), nUsed = an?.n_used ?? 0, lg = an?.langs ?? {};
   const faq = [
     { q: `${h.name_ko} 한국인 후기는 어떤가요?`, a: sat ? `한국인 후기 ${nUsed.toLocaleString()}건을 분석한 결과 ${sat.satisfied}%가 만족했고 ${sat.dissatisfied}%는 불만족이었어요.` : "한국인 후기를 분석하고 있어요." },
-    ...core.shown.filter((t) => t.mentions >= 5).slice(0, 3).map((t) => ({ q: `${h.name_ko} ${t.label}은 어떤가요?`, a: `${t.status === "warn" ? BAD_LINE[t.key] : GOOD_LINE[t.key] ?? ""} (후기 ${t.mentions}건 중 긍정 ${t.pos}건, 부정 ${t.neg}건)` })),
+    ...topicNotes.filter((t) => t.mentions >= 5).slice(0, 3).map((t) => ({ q: `${h.name_ko} ${t.label} 후기는 어떤가요?`, a: `${t.pos > 0 && t.neg > 0 ? "긍정과 부정 의견이 모두 있어요." : t.pos > 0 ? "긍정 의견만 확인됐어요." : "부정 의견만 확인됐어요."} 한국인 리뷰의 해당 항목 ${t.mentions}건 중 감정이 분류된 ${t.pos + t.neg}건에서 긍정 ${t.pos}건(${t.posPct}%), 부정 ${t.neg}건(${t.negPct}%)이에요.` })),
     ...(near?.stations?.[0] ? [{ q: `${h.name_ko}에서 가까운 역은 어디인가요?`, a: `${near.stations[0].name}역까지 도보 약 ${near.stations[0].walk_min}분(약 ${near.stations[0].meters}m)이에요. (OpenStreetMap 기준)` }] : []),
     ...(am && "korean_staff" in am ? [{ q: `${h.name_ko}은 한국어 응대가 가능한가요?`, a: am.korean_staff ? "숙소 정보에 한국어가 지원 언어로 표시돼 있어요." : "숙소 정보에 한국어는 지원 언어로 표시돼 있지 않아요." }] : []),
     { q: `${h.name_ko}은 어디서 예약하나요?`, a: "아래 예약 버튼을 누르면 Expedia 예약 페이지로 이동해요. 가격과 객실은 날짜에 따라 달라지니 예약 화면에서 확인하세요." },
