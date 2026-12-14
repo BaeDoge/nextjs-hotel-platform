@@ -66,7 +66,7 @@ export function topicInsights(h: Hotel): TopicInsight[] {
     return {
       key: t.key, label: t.label, mentions: t.mentions, pos: t.pos, neg: t.neg,
       posPct, negPct: 100 - posPct, unclassified: Math.max(0, t.mentions - opinions),
-      status: t.pos >= 3 && t.neg >= 3 ? "mixed" : t.pos >= 3 ? "good" : "warn",
+      status: (t.pos >= 3 && t.neg >= 3 ? "mixed" : t.pos >= 3 ? "good" : "warn") as TopicInsight["status"],
       positiveEvidence: h.analysis?.evidence_positive?.[t.key] ?? [],
       negativeEvidence: h.analysis?.evidence?.[t.key] ?? [],
     };
