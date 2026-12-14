@@ -32,8 +32,11 @@ function EvidenceList({ items, title }: { items: { src: string; text: string }[]
 
 export function TopicInsights({ items }: { items: TopicInsight[] }) {
   if (!items.length) return <p className="mute">비교할 만큼 반복된 한국인 평가 항목이 아직 없어요.</p>;
+  const hasEvidence = items.some((item) => item.positiveEvidence.length || item.negativeEvidence.length);
   return (
-    <div className="topic-insights-grid">
+    <div className="topic-insights-wrap">
+      {!hasEvidence && <p className="note">현재 저장된 숙소 데이터에는 후기 항목별 집계만 있어요. 실제 한국어 후기 표현은 근거 문구 수집이 적용된 데이터부터 함께 보여드려요.</p>}
+      <div className="topic-insights-grid">
       {items.map((item) => (
         <article className={`topic-insight ${item.status}`} key={item.key}>
           <header className="topic-insight-head">
@@ -53,6 +56,7 @@ export function TopicInsights({ items }: { items: TopicInsight[] }) {
           <EvidenceList items={item.negativeEvidence} title="한국인 부정 후기 표현" />
         </article>
       ))}
+      </div>
     </div>
   );
 }
