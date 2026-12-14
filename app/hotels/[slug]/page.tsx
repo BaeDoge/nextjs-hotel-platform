@@ -40,7 +40,8 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
   const yes = CHECKLIST.filter((c) => am?.[c.key] === true);
   const kp = (h.platforms ?? []).find((p) => p.rating_kr && !p.rating_all && (p.count_kr ?? 0) >= 30);
   const imgs = h.images?.length ? h.images : h.hero_image ? [h.hero_image] : [];
-  const sameRegion = all.filter((x) => x.country_code === h.country_code && x.region_slug === h.region_slug);
+  const parentRegion = destinationOf(h).slug;
+  const sameRegion = all.filter((x) => x.country_code === h.country_code && destinationOf(x).slug === parentRegion);
   const pins = sameRegion.filter((x) => x.lat != null && x.lng != null).map((x) => ({ slug: x.slug, name: x.name_ko, lat: x.lat as number, lng: x.lng as number, sat: satisfaction(x)?.satisfied ?? null }));
   const related = sameRegion.filter((x) => x.slug !== h.slug).slice(0, 3);
   const upd = fmtDate(h.updated_at), nUsed = an?.n_used ?? 0, lg = an?.langs ?? {};
