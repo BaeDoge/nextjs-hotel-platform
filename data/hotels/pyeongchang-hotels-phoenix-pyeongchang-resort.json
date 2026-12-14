@@ -1,631 +1,631 @@
 {
- "slug": "pyeongchang-hotels-phoenix-pyeongchang-resort",
- "name_en": "Phoenix Resort Pyeongchang",
- "name_ko": "Phoenix Resort Pyeongchang",
- "affiliate_url": "https://expedia.com/affiliates/pyeongchang-hotels-phoenix-pyeongchang-resort.xuEcSTU",
- "images": [
-  "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/01.jpg",
-  "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/02.jpg",
-  "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/03.jpg",
-  "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/04.jpg",
-  "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/05.jpg",
-  "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/06.jpg",
-  "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/07.jpg",
-  "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/08.jpg",
-  "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/09.jpg",
-  "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/10.jpg"
- ],
- "summary_ko": "한국인 후기 277건을 분석했더니 54%가 만족했어요. 4개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Booking.com 7.0점부터 Agoda 8.1점까지예요. Trip.com에서 한국인 후기 147건의 평균은 7.7점으로, 같은 표본의 전체 평균 7.8점보다 낮아요. Booking.com에서 한국인 후기 130건의 평균은 7.0점으로, 같은 표본의 전체 평균 7.0점보다 같아요.",
- "stars": null,
- "facts": {
-  "amenities": {
-   "breakfast": true,
-   "bathtub": true,
-   "wifi": true,
-   "aircon": true,
-   "elevator": true
-  },
-  "stations": [
-   {
-    "name": "Airport, Wonju (WJU",
-    "detail": "56 min"
-   }
+  "slug": "pyeongchang-hotels-phoenix-pyeongchang-resort",
+  "name_en": "Phoenix Resort Pyeongchang",
+  "name_ko": "휘닉스 평창",
+  "affiliate_url": "https://expedia.com/affiliates/pyeongchang-hotels-phoenix-pyeongchang-resort.xuEcSTU",
+  "images": [
+    "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/01.jpg",
+    "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/02.jpg",
+    "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/03.jpg",
+    "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/04.jpg",
+    "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/05.jpg",
+    "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/06.jpg",
+    "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/07.jpg",
+    "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/08.jpg",
+    "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/09.jpg",
+    "/hotels/pyeongchang-hotels-phoenix-pyeongchang-resort/10.jpg"
   ],
-  "checkin": "3:00 pm",
-  "checkout": "11:00 am",
+  "summary_ko": "한국인 후기 277건을 분석했더니 54%가 만족했어요. 4개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Booking.com 7.0점부터 Agoda 8.1점까지예요. Trip.com에서 한국인 후기 147건의 평균은 7.7점으로, 같은 표본의 전체 평균 7.8점보다 낮아요. Booking.com에서 한국인 후기 130건의 평균은 7.0점으로, 같은 표본의 전체 평균 7.0점보다 같아요.",
   "stars": null,
-  "place": "봉평면"
- },
- "platforms": [
-  {
-   "platform": "expedia",
-   "url": "https://expedia.com/affiliates/pyeongchang-hotels-phoenix-pyeongchang-resort.xuEcSTU",
-   "rating_all": 7.8,
-   "count_all": 1009,
-   "rating_kr": null,
-   "count_kr": 0,
-   "sample_all": null,
-   "sample_n": 0,
-   "kr_basis": ""
+  "facts": {
+    "amenities": {
+      "breakfast": true,
+      "bathtub": true,
+      "wifi": true,
+      "aircon": true,
+      "elevator": true
+    },
+    "stations": [
+      {
+        "name": "Airport, Wonju (WJU",
+        "detail": "56 min"
+      }
+    ],
+    "checkin": "3:00 pm",
+    "checkout": "11:00 am",
+    "stars": null,
+    "place": "봉평면"
   },
-  {
-   "platform": "booking",
-   "url": "https://www.booking.com/hotel/kr/phoenic-park-the-amp-condominium.html",
-   "rating_all": 7.0,
-   "count_all": 211,
-   "rating_kr": 7.04,
-   "count_kr": 130,
-   "sample_all": 7.05,
-   "sample_n": 211,
-   "kr_basis": "country"
-  },
-  {
-   "platform": "trip",
-   "url": "https://www.trip.com/hotels/pyeongchang-gun-hotel-detail-689087/phoenix-pyeongchang-condominium/",
-   "rating_all": 7.8,
-   "count_all": 216,
-   "rating_kr": 7.65,
-   "count_kr": 147,
-   "sample_all": 7.79,
-   "sample_n": 197,
-   "kr_basis": "lang"
-  },
-  {
-   "platform": "agoda",
-   "url": "https://www.agoda.com/phoenix-pyeongchang-condominium_2/hotel/pyeongchang-gun-kr.html",
-   "rating_all": 8.1,
-   "count_all": 8512,
-   "rating_kr": null,
-   "count_kr": 0,
-   "sample_all": null,
-   "sample_n": 0,
-   "kr_basis": ""
-  },
-  {
-   "platform": "google",
-   "url": "https://www.google.com/maps/search/Phoenix+Resort+Pyeongchang+Bongpyeong-myeon/data=!3m1!4b1?hl=en&entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D",
-   "rating_all": null,
-   "count_all": 0,
-   "rating_kr": null,
-   "count_kr": 0,
-   "sample_all": null,
-   "sample_n": 0,
-   "kr_basis": ""
-  },
-  {
-   "platform": "rakuten",
-   "url": "https://travel.rakuten.com/kor/ko-kr/hotel_info_item/cnt_south_korea/sub_gangwon/cty_pyeongchang_county/34123457207906",
-   "rating_all": null,
-   "count_all": 0,
-   "rating_kr": null,
-   "count_kr": 0,
-   "sample_all": null,
-   "sample_n": 0,
-   "kr_basis": ""
-  }
- ],
- "nations": [
-  {
-   "country": "Cambodia",
-   "count": 2,
-   "avg_rating": 5.5
-  },
-  {
-   "country": "South Korea",
-   "count": 130,
-   "avg_rating": 7.04
-  },
-  {
-   "country": "Australia",
-   "count": 10,
-   "avg_rating": 8.5
-  },
-  {
-   "country": "Singapore",
-   "count": 16,
-   "avg_rating": 7.31
-  },
-  {
-   "country": "Thailand",
-   "count": 6,
-   "avg_rating": 6.17
-  },
-  {
-   "country": "France",
-   "count": 2,
-   "avg_rating": 8.5
-  },
-  {
-   "country": "United Arab Emirates",
-   "count": 1,
-   "avg_rating": 6.0
-  },
-  {
-   "country": "Serbia",
-   "count": 1,
-   "avg_rating": 6.0
-  },
-  {
-   "country": "Malaysia",
-   "count": 1,
-   "avg_rating": 9.0
-  },
-  {
-   "country": "United States",
-   "count": 8,
-   "avg_rating": 6.38
-  },
-  {
-   "country": "Hong Kong",
-   "count": 4,
-   "avg_rating": 7.25
-  },
-  {
-   "country": "Brunei Darussalam",
-   "count": 1,
-   "avg_rating": 9.0
-  },
-  {
-   "country": "Philippines",
-   "count": 1,
-   "avg_rating": 9.0
-  },
-  {
-   "country": "Portugal",
-   "count": 1,
-   "avg_rating": 4.0
-  },
-  {
-   "country": "United Kingdom",
-   "count": 2,
-   "avg_rating": 6.0
-  },
-  {
-   "country": "Italy",
-   "count": 1,
-   "avg_rating": 7.0
-  },
-  {
-   "country": "Vietnam",
-   "count": 4,
-   "avg_rating": 6.75
-  },
-  {
-   "country": "New Zealand",
-   "count": 1,
-   "avg_rating": 8.0
-  },
-  {
-   "country": "Taiwan",
-   "count": 7,
-   "avg_rating": 8.43
-  },
-  {
-   "country": "Russian Federation",
-   "count": 4,
-   "avg_rating": 5.0
-  },
-  {
-   "country": "Saudi Arabia",
-   "count": 2,
-   "avg_rating": 5.0
-  },
-  {
-   "country": "Poland",
-   "count": 1,
-   "avg_rating": 9.0
-  },
-  {
-   "country": "India",
-   "count": 1,
-   "avg_rating": 1.0
-  },
-  {
-   "country": "Canada",
-   "count": 1,
-   "avg_rating": 8.0
-  },
-  {
-   "country": "Netherlands",
-   "count": 1,
-   "avg_rating": 8.0
-  },
-  {
-   "country": "Guam",
-   "count": 1,
-   "avg_rating": 8.0
-  },
-  {
-   "country": "Japan",
-   "count": 1,
-   "avg_rating": 6.0
-  }
- ],
- "updated_at": "2026-12-14",
- "analysis": {
-  "n": 408,
-  "n_used": 277,
-  "langs": {
-   "en": 67,
-   "ko": 209,
-   "other": 132
-  },
-  "satisfaction": {
-   "satisfied": 54,
-   "dissatisfied": 21,
-   "neutral": 25
-  },
-  "overall": {
-   "satisfied": 55,
-   "dissatisfied": 20,
-   "n": 408,
-   "neutral": 25
-  },
-  "sources": [
-   {
-    "source": "booking",
-    "label": "Booking.com",
-    "n": 211,
-    "ko": 130
-   },
-   {
-    "source": "trip",
-    "label": "Trip.com",
-    "n": 197,
-    "ko": 147
-   }
-  ],
-  "topics": [
-   {
-    "key": "clean",
-    "label": "청결",
-    "mentions": 124,
-    "pos": 74,
-    "neg": 39,
-    "ko_mentions": 95,
-    "ko_pos": 52,
-    "ko_neg": 32,
-    "sites": 2
-   },
-   {
-    "key": "room",
-    "label": "객실 크기",
-    "mentions": 110,
-    "pos": 23,
-    "neg": 3,
-    "ko_mentions": 96,
-    "ko_pos": 13,
-    "ko_neg": 3,
-    "sites": 2
-   },
-   {
-    "key": "facility",
-    "label": "시설·노후",
-    "mentions": 109,
-    "pos": 22,
-    "neg": 39,
-    "ko_mentions": 100,
-    "ko_pos": 18,
-    "ko_neg": 38,
-    "sites": 2
-   },
-   {
-    "key": "staff",
-    "label": "직원·서비스",
-    "mentions": 58,
-    "pos": 28,
-    "neg": 6,
-    "ko_mentions": 41,
-    "ko_pos": 21,
-    "ko_neg": 5,
-    "sites": 2
-   },
-   {
-    "key": "value",
-    "label": "가성비",
-    "mentions": 49,
-    "pos": 14,
-    "neg": 8,
-    "ko_mentions": 41,
-    "ko_pos": 13,
-    "ko_neg": 6,
-    "sites": 2
-   },
-   {
-    "key": "bed",
-    "label": "침대·침구",
-    "mentions": 46,
-    "pos": 0,
-    "neg": 4,
-    "ko_mentions": 35,
-    "ko_pos": 0,
-    "ko_neg": 2,
-    "sites": 2
-   },
-   {
-    "key": "around",
-    "label": "주변 편의",
-    "mentions": 41,
-    "pos": 1,
-    "neg": 2,
-    "ko_mentions": 34,
-    "ko_pos": 1,
-    "ko_neg": 2,
-    "sites": 2
-   },
-   {
-    "key": "checkin",
-    "label": "체크인·체크아웃",
-    "mentions": 37,
-    "pos": 2,
-    "neg": 1,
-    "ko_mentions": 30,
-    "ko_pos": 2,
-    "ko_neg": 1,
-    "sites": 2
-   },
-   {
-    "key": "parking",
-    "label": "주차",
-    "mentions": 35,
-    "pos": 2,
-    "neg": 7,
-    "ko_mentions": 31,
-    "ko_pos": 2,
-    "ko_neg": 7,
-    "sites": 2
-   },
-   {
-    "key": "location",
-    "label": "위치·교통",
-    "mentions": 35,
-    "pos": 12,
-    "neg": 0,
-    "ko_mentions": 18,
-    "ko_pos": 9,
-    "ko_neg": 0,
-    "sites": 2
-   },
-   {
-    "key": "bath",
-    "label": "욕실·대욕장",
-    "mentions": 32,
-    "pos": 2,
-    "neg": 1,
-    "ko_mentions": 23,
-    "ko_pos": 0,
-    "ko_neg": 1,
-    "sites": 2
-   },
-   {
-    "key": "food",
-    "label": "조식·라운지",
-    "mentions": 32,
-    "pos": 11,
-    "neg": 0,
-    "ko_mentions": 26,
-    "ko_pos": 10,
-    "ko_neg": 0,
-    "sites": 2
-   },
-   {
-    "key": "noise",
-    "label": "방음·소음",
-    "mentions": 15,
-    "pos": 5,
-    "neg": 8,
-    "ko_mentions": 13,
-    "ko_pos": 4,
-    "ko_neg": 7,
-    "sites": 2
-   },
-   {
-    "key": "water",
-    "label": "수압·온수",
-    "mentions": 15,
-    "pos": 1,
-    "neg": 1,
-    "ko_mentions": 13,
-    "ko_pos": 1,
-    "ko_neg": 1,
-    "sites": 2
-   },
-   {
-    "key": "smell",
-    "label": "냄새·흡연",
-    "mentions": 15,
-    "pos": 0,
-    "neg": 15,
-    "ko_mentions": 12,
-    "ko_pos": 0,
-    "ko_neg": 12,
-    "sites": 2
-   },
-   {
-    "key": "elevator",
-    "label": "엘리베이터",
-    "mentions": 11,
-    "pos": 1,
-    "neg": 5,
-    "ko_mentions": 8,
-    "ko_pos": 1,
-    "ko_neg": 5,
-    "sites": 2
-   },
-   {
-    "key": "bugs",
-    "label": "벌레·해충",
-    "mentions": 8,
-    "pos": 0,
-    "neg": 8,
-    "ko_mentions": 8,
-    "ko_pos": 0,
-    "ko_neg": 8,
-    "sites": 2
-   },
-   {
-    "key": "aircon",
-    "label": "냉난방",
-    "mentions": 6,
-    "pos": 0,
-    "neg": 0,
-    "ko_mentions": 5,
-    "ko_pos": 0,
-    "ko_neg": 0,
-    "sites": 2
-   },
-   {
-    "key": "amenity",
-    "label": "어메니티·비품",
-    "mentions": 6,
-    "pos": 0,
-    "neg": 0,
-    "ko_mentions": 1,
-    "ko_pos": 0,
-    "ko_neg": 0,
-    "sites": 1
-   },
-   {
-    "key": "laundry",
-    "label": "세탁",
-    "mentions": 2,
-    "pos": 1,
-    "neg": 0,
-    "ko_mentions": 2,
-    "ko_pos": 1,
-    "ko_neg": 0,
-    "sites": 1
-   }
-  ],
-  "travelers": [
-   {
-    "key": "family",
-    "label": "가족·아이 동반",
-    "n": 64,
-    "satisfied": 66
-   },
-   {
-    "key": "friends",
-    "label": "친구와 함께",
-    "n": 4,
-    "satisfied": null
-   },
-   {
-    "key": "parents",
-    "label": "부모님과 함께",
-    "n": 3,
-    "satisfied": null
-   }
-  ],
-  "keywords": {
-   "pos": [
+  "platforms": [
     {
-     "word": "좋아요",
-     "count": 140
+      "platform": "expedia",
+      "url": "https://expedia.com/affiliates/pyeongchang-hotels-phoenix-pyeongchang-resort.xuEcSTU",
+      "rating_all": 7.8,
+      "count_all": 1009,
+      "rating_kr": null,
+      "count_kr": 0,
+      "sample_all": null,
+      "sample_n": 0,
+      "kr_basis": ""
     },
     {
-     "word": "만족",
-     "count": 20
+      "platform": "booking",
+      "url": "https://www.booking.com/hotel/kr/phoenic-park-the-amp-condominium.html",
+      "rating_all": 7,
+      "count_all": 211,
+      "rating_kr": 7.04,
+      "count_kr": 130,
+      "sample_all": 7.05,
+      "sample_n": 211,
+      "kr_basis": "country"
     },
     {
-     "word": "깨끗해요",
-     "count": 19
+      "platform": "trip",
+      "url": "https://www.trip.com/hotels/pyeongchang-gun-hotel-detail-689087/phoenix-pyeongchang-condominium/",
+      "rating_all": 7.8,
+      "count_all": 216,
+      "rating_kr": 7.65,
+      "count_kr": 147,
+      "sample_all": 7.79,
+      "sample_n": 197,
+      "kr_basis": "lang"
     },
     {
-     "word": "친절해요",
-     "count": 16
+      "platform": "agoda",
+      "url": "https://www.agoda.com/phoenix-pyeongchang-condominium_2/hotel/pyeongchang-gun-kr.html",
+      "rating_all": 8.1,
+      "count_all": 8512,
+      "rating_kr": null,
+      "count_kr": 0,
+      "sample_all": null,
+      "sample_n": 0,
+      "kr_basis": ""
     },
     {
-     "word": "넓어요",
-     "count": 16
+      "platform": "google",
+      "url": "https://www.google.com/maps/search/Phoenix+Resort+Pyeongchang+Bongpyeong-myeon/data=!3m1!4b1?hl=en&entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D",
+      "rating_all": null,
+      "count_all": 0,
+      "rating_kr": null,
+      "count_kr": 0,
+      "sample_all": null,
+      "sample_n": 0,
+      "kr_basis": ""
     },
     {
-     "word": "가까워요",
-     "count": 13
-    },
-    {
-     "word": "깔끔해요",
-     "count": 13
-    },
-    {
-     "word": "편안해요",
-     "count": 8
-    },
-    {
-     "word": "맛있어요",
-     "count": 8
-    },
-    {
-     "word": "편해요",
-     "count": 8
-    },
-    {
-     "word": "추천",
-     "count": 8
-    },
-    {
-     "word": "편리해요",
-     "count": 7
+      "platform": "rakuten",
+      "url": "https://travel.rakuten.com/kor/ko-kr/hotel_info_item/cnt_south_korea/sub_gangwon/cty_pyeongchang_county/34123457207906",
+      "rating_all": null,
+      "count_all": 0,
+      "rating_kr": null,
+      "count_kr": 0,
+      "sample_all": null,
+      "sample_n": 0,
+      "kr_basis": ""
     }
-   ],
-   "neg": [
+  ],
+  "nations": [
     {
-     "word": "아쉬워요",
-     "count": 25
+      "country": "Cambodia",
+      "count": 2,
+      "avg_rating": 5.5
     },
     {
-     "word": "낡았어요",
-     "count": 14
+      "country": "South Korea",
+      "count": 130,
+      "avg_rating": 7.04
     },
     {
-     "word": "부족",
-     "count": 14
+      "country": "Australia",
+      "count": 10,
+      "avg_rating": 8.5
     },
     {
-     "word": "노후",
-     "count": 13
+      "country": "Singapore",
+      "count": 16,
+      "avg_rating": 7.31
     },
     {
-     "word": "불편해요",
-     "count": 13
+      "country": "Thailand",
+      "count": 6,
+      "avg_rating": 6.17
     },
     {
-     "word": "별로",
-     "count": 12
+      "country": "France",
+      "count": 2,
+      "avg_rating": 8.5
     },
     {
-     "word": "냄새",
-     "count": 11
+      "country": "United Arab Emirates",
+      "count": 1,
+      "avg_rating": 6
     },
     {
-     "word": "벌레",
-     "count": 7
+      "country": "Serbia",
+      "count": 1,
+      "avg_rating": 6
     },
     {
-     "word": "힘들어요",
-     "count": 6
+      "country": "Malaysia",
+      "count": 1,
+      "avg_rating": 9
     },
     {
-     "word": "불친절",
-     "count": 5
+      "country": "United States",
+      "count": 8,
+      "avg_rating": 6.38
     },
     {
-     "word": "실망",
-     "count": 4
+      "country": "Hong Kong",
+      "count": 4,
+      "avg_rating": 7.25
     },
     {
-     "word": "추워요",
-     "count": 4
+      "country": "Brunei Darussalam",
+      "count": 1,
+      "avg_rating": 9
+    },
+    {
+      "country": "Philippines",
+      "count": 1,
+      "avg_rating": 9
+    },
+    {
+      "country": "Portugal",
+      "count": 1,
+      "avg_rating": 4
+    },
+    {
+      "country": "United Kingdom",
+      "count": 2,
+      "avg_rating": 6
+    },
+    {
+      "country": "Italy",
+      "count": 1,
+      "avg_rating": 7
+    },
+    {
+      "country": "Vietnam",
+      "count": 4,
+      "avg_rating": 6.75
+    },
+    {
+      "country": "New Zealand",
+      "count": 1,
+      "avg_rating": 8
+    },
+    {
+      "country": "Taiwan",
+      "count": 7,
+      "avg_rating": 8.43
+    },
+    {
+      "country": "Russian Federation",
+      "count": 4,
+      "avg_rating": 5
+    },
+    {
+      "country": "Saudi Arabia",
+      "count": 2,
+      "avg_rating": 5
+    },
+    {
+      "country": "Poland",
+      "count": 1,
+      "avg_rating": 9
+    },
+    {
+      "country": "India",
+      "count": 1,
+      "avg_rating": 1
+    },
+    {
+      "country": "Canada",
+      "count": 1,
+      "avg_rating": 8
+    },
+    {
+      "country": "Netherlands",
+      "count": 1,
+      "avg_rating": 8
+    },
+    {
+      "country": "Guam",
+      "count": 1,
+      "avg_rating": 8
+    },
+    {
+      "country": "Japan",
+      "count": 1,
+      "avg_rating": 6
     }
-   ]
-  }
- },
- "lat": 37.58139,
- "lng": 128.32747,
- "nations_source": "booking",
- "area": "봉평면",
- "region": "봉평면",
- "region_slug": "bongpyeong-myeon",
- "country_code": "kr",
- "country": "대한민국"
+  ],
+  "updated_at": "2026-12-14",
+  "analysis": {
+    "n": 408,
+    "n_used": 277,
+    "langs": {
+      "en": 67,
+      "ko": 209,
+      "other": 132
+    },
+    "satisfaction": {
+      "satisfied": 54,
+      "dissatisfied": 21,
+      "neutral": 25
+    },
+    "overall": {
+      "satisfied": 55,
+      "dissatisfied": 20,
+      "n": 408,
+      "neutral": 25
+    },
+    "sources": [
+      {
+        "source": "booking",
+        "label": "Booking.com",
+        "n": 211,
+        "ko": 130
+      },
+      {
+        "source": "trip",
+        "label": "Trip.com",
+        "n": 197,
+        "ko": 147
+      }
+    ],
+    "topics": [
+      {
+        "key": "clean",
+        "label": "청결",
+        "mentions": 124,
+        "pos": 74,
+        "neg": 39,
+        "ko_mentions": 95,
+        "ko_pos": 52,
+        "ko_neg": 32,
+        "sites": 2
+      },
+      {
+        "key": "room",
+        "label": "객실 크기",
+        "mentions": 110,
+        "pos": 23,
+        "neg": 3,
+        "ko_mentions": 96,
+        "ko_pos": 13,
+        "ko_neg": 3,
+        "sites": 2
+      },
+      {
+        "key": "facility",
+        "label": "시설·노후",
+        "mentions": 109,
+        "pos": 22,
+        "neg": 39,
+        "ko_mentions": 100,
+        "ko_pos": 18,
+        "ko_neg": 38,
+        "sites": 2
+      },
+      {
+        "key": "staff",
+        "label": "직원·서비스",
+        "mentions": 58,
+        "pos": 28,
+        "neg": 6,
+        "ko_mentions": 41,
+        "ko_pos": 21,
+        "ko_neg": 5,
+        "sites": 2
+      },
+      {
+        "key": "value",
+        "label": "가성비",
+        "mentions": 49,
+        "pos": 14,
+        "neg": 8,
+        "ko_mentions": 41,
+        "ko_pos": 13,
+        "ko_neg": 6,
+        "sites": 2
+      },
+      {
+        "key": "bed",
+        "label": "침대·침구",
+        "mentions": 46,
+        "pos": 0,
+        "neg": 4,
+        "ko_mentions": 35,
+        "ko_pos": 0,
+        "ko_neg": 2,
+        "sites": 2
+      },
+      {
+        "key": "around",
+        "label": "주변 편의",
+        "mentions": 41,
+        "pos": 1,
+        "neg": 2,
+        "ko_mentions": 34,
+        "ko_pos": 1,
+        "ko_neg": 2,
+        "sites": 2
+      },
+      {
+        "key": "checkin",
+        "label": "체크인·체크아웃",
+        "mentions": 37,
+        "pos": 2,
+        "neg": 1,
+        "ko_mentions": 30,
+        "ko_pos": 2,
+        "ko_neg": 1,
+        "sites": 2
+      },
+      {
+        "key": "parking",
+        "label": "주차",
+        "mentions": 35,
+        "pos": 2,
+        "neg": 7,
+        "ko_mentions": 31,
+        "ko_pos": 2,
+        "ko_neg": 7,
+        "sites": 2
+      },
+      {
+        "key": "location",
+        "label": "위치·교통",
+        "mentions": 35,
+        "pos": 12,
+        "neg": 0,
+        "ko_mentions": 18,
+        "ko_pos": 9,
+        "ko_neg": 0,
+        "sites": 2
+      },
+      {
+        "key": "bath",
+        "label": "욕실·대욕장",
+        "mentions": 32,
+        "pos": 2,
+        "neg": 1,
+        "ko_mentions": 23,
+        "ko_pos": 0,
+        "ko_neg": 1,
+        "sites": 2
+      },
+      {
+        "key": "food",
+        "label": "조식·라운지",
+        "mentions": 32,
+        "pos": 11,
+        "neg": 0,
+        "ko_mentions": 26,
+        "ko_pos": 10,
+        "ko_neg": 0,
+        "sites": 2
+      },
+      {
+        "key": "noise",
+        "label": "방음·소음",
+        "mentions": 15,
+        "pos": 5,
+        "neg": 8,
+        "ko_mentions": 13,
+        "ko_pos": 4,
+        "ko_neg": 7,
+        "sites": 2
+      },
+      {
+        "key": "water",
+        "label": "수압·온수",
+        "mentions": 15,
+        "pos": 1,
+        "neg": 1,
+        "ko_mentions": 13,
+        "ko_pos": 1,
+        "ko_neg": 1,
+        "sites": 2
+      },
+      {
+        "key": "smell",
+        "label": "냄새·흡연",
+        "mentions": 15,
+        "pos": 0,
+        "neg": 15,
+        "ko_mentions": 12,
+        "ko_pos": 0,
+        "ko_neg": 12,
+        "sites": 2
+      },
+      {
+        "key": "elevator",
+        "label": "엘리베이터",
+        "mentions": 11,
+        "pos": 1,
+        "neg": 5,
+        "ko_mentions": 8,
+        "ko_pos": 1,
+        "ko_neg": 5,
+        "sites": 2
+      },
+      {
+        "key": "bugs",
+        "label": "벌레·해충",
+        "mentions": 8,
+        "pos": 0,
+        "neg": 8,
+        "ko_mentions": 8,
+        "ko_pos": 0,
+        "ko_neg": 8,
+        "sites": 2
+      },
+      {
+        "key": "aircon",
+        "label": "냉난방",
+        "mentions": 6,
+        "pos": 0,
+        "neg": 0,
+        "ko_mentions": 5,
+        "ko_pos": 0,
+        "ko_neg": 0,
+        "sites": 2
+      },
+      {
+        "key": "amenity",
+        "label": "어메니티·비품",
+        "mentions": 6,
+        "pos": 0,
+        "neg": 0,
+        "ko_mentions": 1,
+        "ko_pos": 0,
+        "ko_neg": 0,
+        "sites": 1
+      },
+      {
+        "key": "laundry",
+        "label": "세탁",
+        "mentions": 2,
+        "pos": 1,
+        "neg": 0,
+        "ko_mentions": 2,
+        "ko_pos": 1,
+        "ko_neg": 0,
+        "sites": 1
+      }
+    ],
+    "travelers": [
+      {
+        "key": "family",
+        "label": "가족·아이 동반",
+        "n": 64,
+        "satisfied": 66
+      },
+      {
+        "key": "friends",
+        "label": "친구와 함께",
+        "n": 4,
+        "satisfied": null
+      },
+      {
+        "key": "parents",
+        "label": "부모님과 함께",
+        "n": 3,
+        "satisfied": null
+      }
+    ],
+    "keywords": {
+      "pos": [
+        {
+          "word": "좋아요",
+          "count": 140
+        },
+        {
+          "word": "만족",
+          "count": 20
+        },
+        {
+          "word": "깨끗해요",
+          "count": 19
+        },
+        {
+          "word": "친절해요",
+          "count": 16
+        },
+        {
+          "word": "넓어요",
+          "count": 16
+        },
+        {
+          "word": "가까워요",
+          "count": 13
+        },
+        {
+          "word": "깔끔해요",
+          "count": 13
+        },
+        {
+          "word": "편안해요",
+          "count": 8
+        },
+        {
+          "word": "맛있어요",
+          "count": 8
+        },
+        {
+          "word": "편해요",
+          "count": 8
+        },
+        {
+          "word": "추천",
+          "count": 8
+        },
+        {
+          "word": "편리해요",
+          "count": 7
+        }
+      ],
+      "neg": [
+        {
+          "word": "아쉬워요",
+          "count": 25
+        },
+        {
+          "word": "낡았어요",
+          "count": 14
+        },
+        {
+          "word": "부족",
+          "count": 14
+        },
+        {
+          "word": "노후",
+          "count": 13
+        },
+        {
+          "word": "불편해요",
+          "count": 13
+        },
+        {
+          "word": "별로",
+          "count": 12
+        },
+        {
+          "word": "냄새",
+          "count": 11
+        },
+        {
+          "word": "벌레",
+          "count": 7
+        },
+        {
+          "word": "힘들어요",
+          "count": 6
+        },
+        {
+          "word": "불친절",
+          "count": 5
+        },
+        {
+          "word": "실망",
+          "count": 4
+        },
+        {
+          "word": "추워요",
+          "count": 4
+        }
+      ]
+    }
+  },
+  "lat": 37.58139,
+  "lng": 128.32747,
+  "nations_source": "booking",
+  "area": "봉평면",
+  "region": "봉평면",
+  "region_slug": "bongpyeong-myeon",
+  "country_code": "kr",
+  "country": "대한민국"
 }
