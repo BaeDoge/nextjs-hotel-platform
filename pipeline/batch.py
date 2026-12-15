@@ -21,6 +21,7 @@ from dotenv import load_dotenv
 from playwright.sync_api import sync_playwright
 
 import collect
+from affiliate import is_affiliate_url
 
 
 HOTEL_URL_RE = re.compile(r"/([A-Za-z0-9-]+)\.h(\d+)\.Hotel-Information", re.I)
@@ -104,7 +105,7 @@ def state_from_result(row, result, attempt, started_at, finished_at, args):
         "expedia_url": row["expedia_url"],
         "affiliate_url": row.get("affiliate_url") or "",
         "hotel_slug": ((result or {}).get("info") or {}).get("slug"),
-        "affiliate_link_status": "present_unverified" if row.get("affiliate_url") else "missing",
+        "affiliate_link_status": "tracked_format_valid",
         "attempt": attempt,
         "started_at": started_at,
         "updated_at": finished_at,
@@ -152,6 +153,7 @@ def main():
     skipped = 0
     duplicates = 0
     invalid = 0
+    missing_links = 0
     outcomes = {}
     seen_ids = set()
     ready = []
@@ -165,6 +167,12 @@ def main():
             invalid += 1
             print(f"[행 {index}] Expedia 숙소 링크와 ID가 올바르지 않거나 서로 다릅니다: {url or '(링크 없음)'}")
             continue
+        affiliate_url = (raw.get("affiliate_url") or "").strip()
+        if not is_affiliate_url(affiliate_url):
+            missing_links += 1
+            print(f"[행 {index}] Creator 추적 링크가 없어 건너뜁니다.")
+            continue
+
         hotel_id = url_id
         if hotel_id in seen_ids:
             duplicates += 1
@@ -174,13 +182,13 @@ def main():
             "expedia_id": hotel_id,
             "name": (raw.get("name") or match.group(1).replace("-", " ")).strip(),
             "expedia_url": url,
-            "affiliate_url": (raw.get("affiliate_url") or "").strip(),
+            "affiliate_url": affiliate_url,
         })
 
-    print(f"대기열 {len(rows)}행 / 유효 숙소 {len(ready)}곳 / 중복 {duplicates}곳 / 잘못된 행 {invalid}개")
+    print(f"대상 {len(rows)}행 / 제휴 링크 확인 {len(ready)}곳 / 링크 없음 {missing_links}곳 / 중복 {duplicates}곳 / 잘못된 행 {invalid}개")
 
     with sync_playwright() as p:
-        ctx = collect.open_ctx(p, a.headless, a.cdp)
+        ctx = collect.open_ctx(p, a.headless)
         try:
             for row in ready:
                 if attempted >= a.max_hotels:
@@ -250,8 +258,7 @@ def main():
                 if a.sleep and attempted < a.max_hotels and row is not ready[-1]:
                     time.sleep(random.uniform(a.sleep * 0.5, a.sleep * 1.5))
         finally:
-            if not a.cdp:
-                ctx.close()
+            ctx.close()
 
     print(f"\n이번 실행: 실제 처리 {attempted}곳 / 최근 완료로 건너뜀 {skipped}곳")
     print("결과:", outcomes or "처리 없음")

@@ -1,55 +1,121 @@
-"""도시의 숙소 목록을 Expedia 검색 결과에서 모아 queue CSV로 저장한다. (다시 실행하면 새 숙소만 추가)
-  uv run python discover.py --out queue/osaka.csv --max 300
-다른 도시: Expedia에서 그 도시를 검색한 주소의 regionId와 destination 값을 --region-id, --destination에 넣는다."""
-import argparse, csv, datetime as dt, pathlib, re, urllib.parse as up
+"""Expedia 목적지 검색 결과에서 추천 숙소를 찾고 Creator 추적 링크를 생성한다."""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import pathlib
+import re
+import urllib.parse as up
+
 from dotenv import load_dotenv
 from playwright.sync_api import sync_playwright
+
+from affiliate import create_affiliate_link, is_affiliate_url
 from collect import dump, open_ctx
 from sources import pause
 
 FIELDS = ["expedia_id", "name", "expedia_url", "affiliate_url"]
+HOTEL_RE = re.compile(r"/([A-Za-z0-9-]+)\.h(\d+)\.Hotel-Information", re.I)
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="queue/osaka.csv"); ap.add_argument("--max", type=int, default=300)
-    ap.add_argument("--region-id", default="2697", help="Expedia 지역 ID (오사카=2697)")
-    ap.add_argument("--destination", default="Osaka, Osaka Prefecture, Japan")
-    ap.add_argument("--headless", action="store_true"); ap.add_argument("--debug", action="store_true"); ap.add_argument("--cdp", help="열어둔 Chrome에 붙기 (예: http://localhost:9222)")
-    a = ap.parse_args(); load_dotenv()
-    out = pathlib.Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
-    rows = {r["expedia_id"]: r for r in csv.DictReader(open(out, encoding="utf-8-sig"))} if out.exists() else {}
-    d1 = dt.date.today() + dt.timedelta(days=30)
-    url = f"https://www.expedia.com/Hotel-Search?destination={up.quote(a.destination)}&regionId={a.region_id}&startDate={d1}&endDate={d1 + dt.timedelta(days=1)}&adults=2&rooms=1&sort=RECOMMENDED"
-    found = {}
-    with sync_playwright() as p:
-        ctx = open_ctx(p, a.headless, a.cdp); page = ctx.new_page()
-        page.goto(url, wait_until="domcontentloaded"); page.wait_for_timeout(7000)
-        stale = 0
-        while len(found) < a.max and stale < 3:
-            before = len(found)
-            for l in page.eval_on_selector_all('a[href*="Hotel-Information"]', "els => els.map(e => e.href)"):
-                m = re.search(r"/([A-Za-z0-9-]+)\.h(\d+)\.Hotel-Information", l)
-                if m: found.setdefault(m.group(2), m.group(1))
-            stale = stale + 1 if len(found) == before else 0
-            print(f"\r찾은 숙소 {len(found)}곳", end="", flush=True)
-            btn = page.get_by_role("button", name=re.compile(r"show more", re.I))
-            try:
-                if btn.count(): btn.first.click(timeout=4000)
-                else: page.mouse.wheel(0, 4000)
-            except Exception: page.mouse.wheel(0, 4000)
-            pause(page, 1800, 3200)
-        if not found and a.debug:
-            (pathlib.Path("out") / "debug").mkdir(parents=True, exist_ok=True); dump(page, "discover")
-        if not a.cdp: ctx.close()
+
+def collect_search_results(page, maximum: int) -> dict[str, str]:
+    found: dict[str, str] = {}
+    stale = 0
+    while len(found) < maximum and stale < 3:
+        before = len(found)
+        links = page.eval_on_selector_all(
+            'a[href*="Hotel-Information"]',
+            "els => els.map(e => e.href)",
+        )
+        for link in links:
+            match = HOTEL_RE.search(link)
+            if match:
+                found.setdefault(match.group(2), match.group(1))
+        stale = stale + 1 if len(found) == before else 0
+        print(f"\r검색 결과에서 찾은 숙소 {len(found)}/{maximum}곳", end="", flush=True)
+        show_more = page.get_by_role("button", name=re.compile(r"show more", re.I))
+        try:
+            if show_more.count():
+                show_more.first.click(timeout=4000)
+            else:
+                page.mouse.wheel(0, 4500)
+        except Exception:
+            page.mouse.wheel(0, 4500)
+        pause(page, 1600, 2600)
     print()
-    new = 0
-    for hid, slug in found.items():
-        if hid in rows: continue
-        base = f"https://www.expedia.com/{slug}.h{hid}.Hotel-Information"
-        rows[hid] = {"expedia_id": hid, "name": re.sub(r"^.*?-Hotels-", "", slug).replace("-", " "), "expedia_url": base, "affiliate_url": ""}; new += 1
-    with open(out, "w", newline="", encoding="utf-8-sig") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS); w.writeheader(); w.writerows(rows.values())
-    print(f"새 숙소 {new}곳 추가, 목록 총 {len(rows)}곳 → {out}")
-    if not found: print("숙소를 하나도 못 찾았습니다. --debug로 out/debug/discover.html을 확인하세요.")
+    return dict(list(found.items())[:maximum])
 
-if __name__ == "__main__": main()
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--destination", required=True, help="도시 또는 지역명")
+    parser.add_argument("--out", required=True, help="내부 대기열 CSV 경로")
+    parser.add_argument("--max", type=int, default=20, help="추천 숙소 최대 수")
+    parser.add_argument("--headless", action="store_true")
+    parser.add_argument("--debug", action="store_true")
+    args = parser.parse_args()
+    if args.max < 1:
+        parser.error("--max는 1 이상이어야 합니다.")
+
+    load_dotenv()
+    output = pathlib.Path(args.out)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    checkin = dt.date.today() + dt.timedelta(days=30)
+    checkout = checkin + dt.timedelta(days=1)
+    search_url = (
+        "https://www.expedia.com/Hotel-Search?"
+        f"destination={up.quote(args.destination)}"
+        f"&startDate={checkin}&endDate={checkout}"
+        "&adults=2&rooms=1&sort=RECOMMENDED"
+    )
+
+    rows = []
+    with sync_playwright() as playwright:
+        context = open_ctx(playwright, args.headless)
+        try:
+            page = context.new_page()
+            page.goto(search_url, wait_until="domcontentloaded", timeout=60000)
+            page.wait_for_timeout(6500)
+            found = collect_search_results(page, args.max)
+            if not found and args.debug:
+                dump(page, "discover")
+            if not found:
+                print("검색 결과에서 Expedia 숙소 상세 페이지를 찾지 못했습니다.")
+                return 2
+
+            print(f"{args.destination}: 추천 숙소 {len(found)}곳에서 Creator 추적 링크를 확인합니다.")
+            for index, (hotel_id, hotel_slug) in enumerate(found.items(), 1):
+                hotel_url = f"https://www.expedia.com/{hotel_slug}.h{hotel_id}.Hotel-Information"
+                hotel_name = re.sub(r"^.*?-Hotels-", "", hotel_slug).replace("-", " ")
+                print(f"\n[{index}/{len(found)}] {hotel_name}")
+                tracked_url = create_affiliate_link(
+                    page, hotel_url, prompt_setup=(index == 1)
+                )
+                if not is_affiliate_url(tracked_url):
+                    print("  추적 링크가 없어 이 숙소는 건너뜁니다.")
+                    continue
+                rows.append({
+                    "expedia_id": hotel_id,
+                    "name": hotel_name,
+                    "expedia_url": hotel_url,
+                    "affiliate_url": tracked_url,
+                })
+
+            with output.open("w", newline="", encoding="utf-8-sig") as file:
+                writer = csv.DictWriter(file, fieldnames=FIELDS)
+                writer.writeheader()
+                writer.writerows(rows)
+        finally:
+            context.close()
+
+    print(f"\n제휴 링크 확인 완료: {len(rows)}/{len(found)}곳")
+    if not rows:
+        print("유효한 Creator 추적 링크가 없어 호텔 수집을 시작할 수 없습니다.")
+        return 2
+    print(f"내부 처리 목록: {output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

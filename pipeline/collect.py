@@ -1,9 +1,10 @@
 """호텔 1개 수집 → JSON 저장(+ Supabase 업로드). 목록 수집은 discover.py, 대량 실행은 batch.py, 갱신은 refresh.py.
   uv run python collect.py --expedia-url <링크> --dry-run      # 수집만 (pipeline/out/*.json + data/hotels/*.json)
   uv run python collect.py --expedia-url <링크> --publish      # 업로드 + 사이트 반영
-흐름: Expedia(호텔명·사진·좌표) → 나라/지역 자동 판별 → 플랫폼별 평점·후기 → 네이버/다음 후기 → 주변 정보(OSM) → 후기 분석 → 사이트용 JSON"""
+흐름: Expedia(호텔명·사진·좌표) → 나라/지역 자동 판별 → 플랫폼별 평점·후기 → 한국어 후기 → 주변 정보(OSM) → 후기 분석 → 사이트용 JSON"""
 import argparse, base64, datetime as dt, json, os, pathlib, re, urllib.parse as up, urllib.request
 from dotenv import load_dotenv
+from affiliate import create_affiliate_link, is_affiliate_url
 from playwright.sync_api import sync_playwright
 import health, sources
 from analysis import analyze
@@ -11,7 +12,6 @@ from content import make_summary
 from facts import extract_facts
 from images import download_images
 from kakao import kakao_reviews
-from naver import naver_reviews
 from nearby import nearby as osm_nearby, reverse_geo
 from net import ctx as ssl_ctx
 from sources import DEFAULT_PLATFORMS, PLATFORMS, PRESETS, candidates, ko_from_title, korean_name, looks_blocked, resolve_expedia, sample_expedia, verify_candidates
@@ -27,11 +27,10 @@ def add_common(ap):
     ap.add_argument("--region-slug", help="지역 주소(예: osaka). 비우면 자동")
     ap.add_argument("--country-code", help="나라 코드(예: jp, kr). 비우면 자동")
     ap.add_argument("--limit", type=int, default=300, help="플랫폼별 리뷰 표본 수")
-    ap.add_argument("--ko-limit", type=int, default=300, help="네이버/다음 후기 최대 수")
+    ap.add_argument("--ko-limit", type=int, default=300, help="한국어 후기 최대 수")
     ap.add_argument("--deep", action="store_true", help="리뷰를 더 많이 모은다(플랫폼별 800건, 네이버 600건). 시간이 훨씬 오래 걸림")
     ap.add_argument("--evidence", action="store_true", help="항목별로 후기 속 짧은 근거 문구를 함께 저장(기본은 집계만 저장)")
     ap.add_argument("--headless", action="store_true", help="기본은 브라우저 창을 띄움(Expedia는 headless를 자주 차단)")
-    ap.add_argument("--cdp", help="이미 열어둔 Chrome에 붙기 (예: http://localhost:9222). pipeline/tools/chrome_cdp.bat으로 연 브라우저를 쓰면 봇으로 의심받을 가능성이 줄어든다")
     ap.add_argument("--pause-on-block", action="store_true", help="봇 차단 화면이 보이면 멈추고, 브라우저에서 직접 확인(캡차 등)한 뒤 Enter로 이어간다")
     ap.add_argument("--ignore-health", action="store_true", help="연속 실패로 자동 제외된 플랫폼도 실행")
     ap.add_argument("--dry-run", action="store_true", help="업로드하지 않고 JSON만 저장")
@@ -46,25 +45,27 @@ def expand_platforms(spec):
     for p in (x.strip() for x in spec.split(",")): out += PRESETS.get(p, [p])
     return [p for i, p in enumerate(out) if p and p not in out[:i]]
 
-def open_ctx(p, headless, cdp=None):
-    if cdp:
-        b = p.chromium.connect_over_cdp(cdp)
-        return b.contexts[0] if b.contexts else b.new_context(locale="en-US")
+def open_ctx(p, headless=False):
+    """브라우저를 자동 실행하고 로그인 쿠키를 .browser-profile에 보존한다."""
     opts = dict(headless=headless, locale="en-US", args=["--disable-blink-features=AutomationControlled"])
-    try: return p.chromium.launch_persistent_context(".browser-profile", channel="chrome", **opts)   # 설치된 Chrome 우선
-    except Exception: return p.chromium.launch_persistent_context(".browser-profile", **opts)
+    try:
+        return p.chromium.launch_persistent_context(".browser-profile", channel="chrome", **opts)
+    except Exception:
+        return p.chromium.launch_persistent_context(".browser-profile", **opts)
 
 def dump(page, tag):
     try: page.screenshot(path=str(OUT / "debug" / f"{tag}.png")); (OUT / "debug" / f"{tag}.html").write_text(page.content(), encoding="utf-8")
     except Exception as e: print("  debug 저장 실패:", e)
 
-def is_affiliate(url): return "/affiliates/" in url or "affcid=" in url
+is_affiliate = is_affiliate_url
 
 def collect_one(page, url, a, affiliate_url=None):
     aff = affiliate_url or url
+    if not is_affiliate_url(aff):
+        print("추적 가능한 Expedia 제휴 링크가 없어 수집을 중단합니다.")
+        return None
     (OUT / "debug").mkdir(parents=True, exist_ok=True); sources.DEBUG_DIR = OUT / "debug" if a.debug else None
     limit, ko_limit = (800, 600) if a.deep else (a.limit, a.ko_limit)
-    if not is_affiliate(aff): print("  ! 제휴 링크가 아닙니다: 예약돼도 수익이 잡히지 않아요. (links.py로 숙소별 제휴 링크를 넣으세요)")
     info = resolve_expedia(page, url)
     print("Expedia:", {k: v for k, v in info.items() if k not in ("images", "final_url", "page_text")}, f"이미지 {len(info['images'])}장")
     if a.debug and (info["blocked"] or info["error"] or not info["rating"]): dump(page, "expedia")
@@ -122,8 +123,10 @@ def collect_one(page, url, a, affiliate_url=None):
             print(f"[{key}] 오류: {e}"); health.record(key, False)
             if a.debug: dump(page, key)
 
-    if ko: reviews += naver_reviews(ko, ko_limit) + kakao_reviews(ko, min(ko_limit, 200))
-    else: print("  (네이버/다음) 한국어 호텔명을 아직 몰라 블로그 후기 분석을 건너뜁니다 (여기어때/야놀자에서 이름을 얻으면 자동으로 실행됩니다).")
+    if ko:
+        reviews += kakao_reviews(ko, min(ko_limit, 200))
+    else:
+        print("  (한국어 후기) 한국어 호텔명을 확인하지 못해 추가 검색을 건너뜁니다.")
     analysis = analyze(reviews, evidence=a.evidence)
     if analysis:
         sat, srcs, lg = analysis["satisfaction"], ", ".join(f"{s['label']} {s['n']}건" for s in analysis["sources"]), analysis["langs"]
@@ -264,11 +267,31 @@ def revalidate(slug):
         return {"status": "failed", "ok": False, "error": str(e)[:300]}
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--expedia-url", required=True); add_common(ap)
-    a = ap.parse_args(); load_dotenv()
-    with sync_playwright() as p:
-        ctx = open_ctx(p, a.headless, a.cdp); page = ctx.new_page(); collect_one(page, a.expedia_url, a)
-        if a.cdp: page.close()
-        else: ctx.close()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--expedia-url", required=True, help="Expedia 숙소 주소 또는 Creator 제휴 링크")
+    add_common(ap)
+    a = ap.parse_args()
+    load_dotenv()
+
+    with sync_playwright() as playwright:
+        context = open_ctx(playwright, a.headless)
+        try:
+            page = context.new_page()
+            input_url = a.expedia_url.strip()
+            if is_affiliate_url(input_url):
+                tracked_url = input_url
+            else:
+                print("Creator Toolbox에서 이 숙소의 추적 링크를 자동으로 생성합니다.")
+                tracked_url = create_affiliate_link(page, input_url)
+
+            if not is_affiliate_url(tracked_url):
+                print("제휴 링크를 확인하지 못해 수집을 진행하지 않았습니다.")
+                raise SystemExit(2)
+
+            result = collect_one(page, input_url, a, affiliate_url=tracked_url)
+            if result is None:
+                raise SystemExit(2)
+        finally:
+            context.close()
 
 if __name__ == "__main__": main()
