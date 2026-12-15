@@ -24,7 +24,7 @@ def collect_search_results(page, maximum):
             if match:
                 found.setdefault(match.group(2), match.group(1))
         stale = stale + 1 if len(found) == before else 0
-        print(f"\r검색 결과에서 찾은 숙소 {len(found)}/{maximum}곳", end="", flush=True)
+        print(f"\r검색 결과에서 찾은 숙소 {min(len(found), maximum)}/{maximum}곳", end="", flush=True)
         button = page.get_by_role("button", name=re.compile(r"show more", re.I))
         try:
             if button.count():
@@ -83,8 +83,9 @@ def main():
                 tracked_url = create_affiliate_link(page, hotel_url, prompt_setup=(index == 1))
                 page = page_with_creator_toolbar(context, page)
                 if not is_affiliate_url(tracked_url):
-                    print("  추적 링크가 없어 이 숙소는 건너뜁니다.")
-                    continue
+                    print("  Creator Toolbox 링크 생성에 실패했습니다.")
+                    print("  계정/툴바 연결이 확인되지 않아 나머지 숙소 발굴도 중단합니다.")
+                    return 3
                 rows.append({
                     "expedia_id": hotel_id,
                     "name": hotel_name,

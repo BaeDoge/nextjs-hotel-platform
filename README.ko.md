@@ -37,6 +37,8 @@ uv run python manage.py
 
 설정 후 파이프라인은 숙소 페이지에서 **Get Link**를 눌러 클립보드에 생성된 추적 링크를 확인합니다. 로그인 유지나 Toolbox 상태가 풀린 경우에는 같은 설정을 다시 해야 할 수 있습니다.
 
+Creator Toolbox를 켜기 전에 Expedia 숙소 페이지가 이미 열려 있었다면 해당 페이지를 새로고침해야 툴바가 나타날 수 있습니다. 파이프라인은 최초 설정 후 이 새로고침을 자동 수행합니다. 툴바가 계속 나타나지 않으면 `pipeline/out/debug/creator_toolbox/`의 탭별 스크린샷과 HTML을 확인하세요.
+
 Expedia 공식 안내:
 - [웹에서 Creator Toolbox 활성화](https://help.creator.expediagroup.com/hc/en-us/articles/18048768072855-How-do-I-activate-the-Creator-Toolbox-on-the-web)
 - [Get Link로 제휴 링크 복사](https://help.creator.expediagroup.com/hc/en-us/articles/18048954202391-How-to-create-and-copy-an-affiliate-link)
