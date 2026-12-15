@@ -3,7 +3,7 @@ import type { Hotel } from "@/lib/data";
 import { satisfaction, topAspects } from "@/lib/insights";
 import { Ring } from "./motion";
 
-export function HotelCard({ h, i = 0 }: { h: Hotel; i?: number }) {
+export function HotelCard({ h, i = 0, distanceKm }: { h: Hotel; i?: number; distanceKm?: number | null }) {
   const sat = satisfaction(h), { praise, gripe, mixed } = topAspects(h);
   return (
     <Link href={`/hotels/${h.slug}`} className="card" style={{ animationDelay: `${Math.min(i, 10) * 70}ms` }}>
@@ -15,7 +15,7 @@ export function HotelCard({ h, i = 0 }: { h: Hotel; i?: number }) {
       </div>
       <div className="card-b">
         <h3>{h.name_ko}</h3>
-        <p className="en">{h.region}{h.stars ? ` · ${h.stars}성급` : ""}</p>
+        <p className="en">{h.region}{h.stars ? ` · ${h.stars}성급` : ""}{distanceKm != null ? ` · 현재 숙소에서 ${distanceKm < 10 ? distanceKm.toFixed(1) : Math.round(distanceKm)}km` : ""}</p>
         {sat ? (
           <div className="pills">
             <span className="pill">후기 {h.analysis?.n_used}건 기준</span>

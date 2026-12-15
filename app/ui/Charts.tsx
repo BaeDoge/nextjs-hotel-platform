@@ -12,14 +12,49 @@ export function SatisfactionBar({ s }: { s: Sat }) {
   );
 }
 
-// 자주 나온 말: 칭찬(초록) / 아쉬움(주황), 많이 나올수록 크게
-export function KeywordChips({ kw }: { kw: { pos: { word: string; count: number }[]; neg: { word: string; count: number }[] } }) {
-  const max = Math.max(1, ...kw.pos.map((k) => k.count), ...kw.neg.map((k) => k.count));
-  const chip = (cls: string) => (k: { word: string; count: number }) => <span key={k.word} className={`kwc ${cls}`} style={{ fontSize: 13 + Math.round((k.count / max) * 7) }}>{k.word}<sup>{k.count}</sup></span>;
+// 일반적인 감탄·평가 표현은 제외하고, 숙소 특징을 구체적으로 설명하는 단어만 시각화한다.
+const KEYWORD_STOPWORDS = new Set([
+  "좋아요", "만족", "추천", "최고", "강추", "아쉬워요", "별로", "실망", "불만",
+]);
+
+export function KeywordCloud({ kw }: { kw: { pos: { word: string; count: number }[]; neg: { word: string; count: number }[] } }) {
+  const select = (items: { word: string; count: number }[]) =>
+    items.filter((item) => !KEYWORD_STOPWORDS.has(item.word)).slice(0, 8);
+
+  const groups = [
+    { key: "pos", title: "칭찬 표현", items: select(kw.pos), className: "positive" },
+    { key: "neg", title: "아쉬움 표현", items: select(kw.neg), className: "negative" },
+  ];
+
   return (
-    <div className="kw">
-      {kw.pos.length > 0 && <div><h3>칭찬 키워드</h3><div className="kwl">{kw.pos.map(chip("pos"))}</div></div>}
-      {kw.neg.length > 0 && <div><h3>아쉬움 키워드</h3><div className="kwl">{kw.neg.map(chip("neg"))}</div></div>}
-    </div>
+    <section className="keyword-cloud" aria-label="한국인 후기에서 자주 나온 구체적인 표현">
+      <header className="keyword-cloud-title">후기에서 자주 나온 표현</header>
+      <div className="keyword-cloud-groups">
+        {groups.filter((group) => group.items.length > 0).map((group) => {
+          const max = Math.max(1, ...group.items.map((item) => item.count));
+          return (
+            <div className="keyword-cloud-group" key={group.key}>
+              <h3 className={group.className}>{group.title}</h3>
+              <div className="keyword-cloud-bubbles">
+                {group.items.map((item) => {
+                  const weight = item.count / max;
+                  return (
+                    <span
+                      className={`keyword-bubble ${group.className}`}
+                      key={item.word}
+                      style={{ fontSize: `${14 + weight * 6}px`, paddingInline: `${10 + weight * 5}px` }}
+                      title={`${item.word}: ${item.count}회`}
+                    >
+                      <b>{item.word}</b>
+                      <small>{item.count}</small>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
