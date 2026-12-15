@@ -12,9 +12,9 @@ def lang_of(t):
     # Keep non-English scripts and accented Latin-language reviews out of English-only rules.
     if re.search(r"[\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u0E00-\u0E7F\u4E00-\u9FFF]", t):
         return "other"
-    latin_markers = ("gracias", "habitacion", "desayuno", "ubicacion", "merci", "chambre", "zimmer",
-                     "nicht", "guten", "ottimo", "molto", "quarto", "obrigado", "muito", "bano")
-    if any(word in t.lower() for word in latin_markers):
+    latin_markers = {"gracias", "habitacion", "desayuno", "ubicacion", "estacion", "bueno", "buena", "muy", "limpia", "limpio", "cerca", "lejos", "chambre", "propre", "accueil", "emplacement", "beaucoup", "merci", "tres", "zimmer", "nicht", "sehr", "guten", "fruehstueck", "camera", "molto", "ottimo", "colazione", "posizione", "pulito", "grazie", "quarto", "obrigado", "muito", "banheiro", "localizacao", "perto", "kamar", "sangat", "bersih", "sarapan", "lokasi", "pelayanan", "kamer", "ontbijt", "schoon", "vriendelijk", "bilik"}
+    tokens = set(re.findall(r"[a-z]+", t.lower()))
+    if tokens & latin_markers:
         return "other"
     return "en" if len(re.findall(r"[A-Za-z]", t)) >= 12 else "other"
 
