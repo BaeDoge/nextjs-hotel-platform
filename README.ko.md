@@ -98,13 +98,13 @@ pipeline/.env:
 | 변수 | 용도 |
 | --- | --- |
 | SUPABASE_URL | Supabase 프로젝트 URL |
-| SUPABASE_SERVICE_KEY | 수집기 전용 서버 측 service-role 또는 secret 키 |
+| SUPABASE_SECRET_KEY | 수집·삭제용 서버 전용 `sb_secret_...` 키 (구버전 `SUPABASE_SERVICE_KEY`도 지원) |
 | SITE_URL | 페이지 재검증에 사용할 배포 사이트 주소 |
 | REVALIDATE_SECRET | 재검증 엔드포인트 공유 비밀값 |
 | KAKAO_REST_API_KEY | 선택적 카카오 검색 API 키 |
 | OMNIROUTE_BASE_URL | 다국어 후기 번역용 OpenAI 호환 API 주소 (예: `http://127.0.0.1:20128/v1`) |\n| OMNIROUTE_API_KEY | OmniRoute API 키 |\n| OMNIROUTE_MODEL | 기본 `Qwen3.6-35B-A3B-UD-Q4_K_M.gguf` |\n| OMNIROUTE_TIMEOUT | 요청 제한 시간(초), 기본 120 |\n| LLM_URL, LLM_MODEL | 한국어 호텔명 변환을 위한 선택적 OpenAI 호환 엔드포인트 |
 
-실제 인증정보는 저장소에 커밋하지 마세요. SUPABASE_SERVICE_KEY를 NEXT_PUBLIC_ 변수로 노출해서도 안 됩니다.
+실제 인증정보는 저장소에 커밋하지 마세요. `SUPABASE_SECRET_KEY`를 `NEXT_PUBLIC_` 변수로 노출해서도 안 됩니다. `SUPABASE_SECRET_KEY`가 설정돼 있으면 기존 `SUPABASE_SERVICE_KEY`보다 우선합니다.
 
 ## 데이터 저장 및 게시
 
