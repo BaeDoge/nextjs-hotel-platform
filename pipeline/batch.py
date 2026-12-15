@@ -70,6 +70,8 @@ def is_fresh(record, row, args, now=None):
     except (TypeError, ValueError):
         return False
     now = now or dt.datetime.now(dt.timezone.utc)
+    if args.max_age_days <= 0:
+        return False
     if (now - updated).total_seconds() > args.max_age_days * 86400:
         return False
 
