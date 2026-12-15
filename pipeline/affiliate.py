@@ -74,17 +74,19 @@ def page_with_creator_toolbar(context, fallback_page=None):
 
 
 def _wait_for_get_link(context, preferred_page, timeout_seconds=25):
-    """툴바 활성화 직후 지연 주입되는 Get Link 컨트롤을 기다린다."""
+    """요청한 숙소 페이지에서 툴바가 표시될 때까지 기다린다.
+
+    다른 Expedia 탭의 Get Link를 클릭하면 현재 숙소가 아닌 홈페이지나
+    이전 숙소의 링크가 만들어질 수 있으므로, 반드시 현재 숙소 탭만 확인한다.
+    """
     deadline = time.monotonic() + timeout_seconds
     while time.monotonic() < deadline:
-        candidate = page_with_creator_toolbar(context, None)
-        if candidate is not None:
-            button = _visible_get_link(candidate)
-            if button is not None:
-                return candidate, button
         try:
             if preferred_page.is_closed():
                 break
+            button = _visible_get_link(preferred_page)
+            if button is not None:
+                return preferred_page, button
             preferred_page.wait_for_timeout(500)
         except Exception:
             time.sleep(0.5)
