@@ -149,6 +149,7 @@ def analyze(reviews, evidence=False):
     trav = {k: Counter() for k, *_ in TRAV}
     lab_ko, lab_all, kp, kn = Counter(), Counter(), Counter(), Counter()
     ev_pos, ev_neg = {}, {}
+    max_evidence = 6 if evidence else 3
     for r in reviews:
         raw_text = (r.get("text") or "")[:2000]
         lg = r.get("lang") or lang_of(raw_text)
@@ -204,8 +205,8 @@ def analyze(reviews, evidence=False):
                     target = ev_pos if d > 0 else ev_neg
                     examples = target.setdefault(k, [])
                     excerpt = safe_excerpt(s)
-                    if excerpt and len(examples) < 3 and all(x.get("text") != excerpt for x in examples):
-                        examples.append({"src": src, "lang": lg, "translated": translated, "text": excerpt})
+                    if excerpt and len(examples) < max_evidence and all(x.get("text") != excerpt for x in examples):
+                        examples.append({"src": src, "lang": "ko" if ko else lg, "translated": translated, "text": excerpt})
 
         for key, sentiments in review_topic_hits.items():
             all_topic_reviews[key]["mentions"] += 1
@@ -231,6 +232,6 @@ def analyze(reviews, evidence=False):
            "travelers": [{"key": k, "label": lb, "n": trav[k]["n"], "satisfied": pct(trav[k]["pos"], trav[k]["pos"] + trav[k]["neu"] + trav[k]["neg"]) if (trav[k]["pos"] + trav[k]["neu"] + trav[k]["neg"]) >= 5 else None}
                          for k, lb, _ in TRAV if trav[k]["n"] >= 3],
            "keywords": {"pos": [{"word": w, "count": c} for w, c in kp.most_common(12)], "neg": [{"word": w, "count": c} for w, c in kn.most_common(12)]}}
-    if evidence and ev_neg: out["evidence"] = ev_neg
-    if evidence and ev_pos: out["evidence_positive"] = ev_pos
+    if ev_neg: out["evidence"] = ev_neg
+    if ev_pos: out["evidence_positive"] = ev_pos
     return out
