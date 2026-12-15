@@ -2,7 +2,7 @@
 키 발급: https://developers.kakao.com → 내 애플리케이션 → 앱 키 → REST API 키   ※ 현재 정책/한도는 카카오 문서에서 확인하세요."""
 import json, math, os, urllib.parse, urllib.request
 from net import ctx
-from naver import AD, core_tokens, strip_tags
+from review_text import AD, core_tokens, strip_tags
 
 def kakao_reviews(name_ko, limit=200):
     key = (os.getenv("KAKAO_REST_API_KEY") or "").strip()
