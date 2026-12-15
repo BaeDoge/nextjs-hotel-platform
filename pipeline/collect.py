@@ -160,10 +160,40 @@ def collect_one(page, url, a, affiliate_url=None):
         (site / f"{info['slug']}.json").write_text(json.dumps(sd, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"사이트 데이터: data/hotels/{info['slug']}.json  → 저장소 루트에서 git add data public && git commit && git push 하면 Vercel에 반영돼요")
     print(f"저장: pipeline/out/{info['slug'] or 'hotel'}.json  (웹은 저장소 루트에서 npm run dev로 로컬 미리보기)")
-    if a.dry_run: print("--dry-run: Supabase 업로드는 하지 않았습니다. 사이트에 올리려면 --dry-run을 빼고 --publish로 실행하세요.")
+    pipeline_status = {
+        "collection": {"status": "completed", "ok": True},
+        "validation": {"status": "passed", "ok": True},
+        "local_data": {"status": "saved" if not a.no_site_data else "disabled", "ok": not a.no_site_data},
+        "supabase_upload": {"status": "not_requested" if a.dry_run else "pending", "ok": False},
+        "supabase_publish": {"status": "not_requested" if a.dry_run else "pending", "ok": False},
+        "revalidation": {"status": "not_requested" if a.dry_run else "pending", "ok": False},
+    }
+    if a.dry_run:
+        print("--dry-run: Supabase 업로드는 하지 않았습니다. 로컬 JSON만 저장했습니다.")
+        pipeline_status["supabase_upload"] = {"status": "dry_run", "ok": False}
+        pipeline_status["supabase_publish"] = {"status": "dry_run", "ok": False}
+        pipeline_status["revalidation"] = {"status": "dry_run", "ok": False}
     else:
-        try: upload(a, aff, info, ko, results, summary, extra)
-        except Exception as e: print("업로드 실패:", e, "\n  → 키가 service_role/Secret 키인지, supabase/migrations/0005~0008 SQL을 실행했는지 확인하세요.")
+        try:
+            result = upload(a, aff, info, ko, results, summary, extra)
+            pipeline_status["supabase_upload"] = {
+                "status": "uploaded" if result.get("uploaded") else result.get("status", "failed"),
+                "ok": bool(result.get("uploaded")),
+                "reason": result.get("reason"),
+            }
+            pipeline_status["supabase_publish"] = {
+                "status": "published" if result.get("published") else result.get("publish_status", "not_published"),
+                "ok": bool(result.get("published")),
+            }
+            pipeline_status["revalidation"] = result.get("revalidation") or {"status": "not_run", "ok": False}
+        except Exception as e:
+            print("업로드 실패:", e, "\n  → 키가 service_role/Secret 키인지, supabase/migrations/0005~0008 SQL을 실행했는지 확인하세요.")
+            pipeline_status["supabase_upload"] = {"status": "failed", "ok": False, "error": str(e)[:300]}
+            pipeline_status["supabase_publish"] = {"status": "not_published", "ok": False}
+            pipeline_status["revalidation"] = {"status": "not_run", "ok": False}
+    payload["_pipeline"] = pipeline_status
+    (OUT / f"{info['slug'] or 'hotel'}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("처리 상태:", {k: v["status"] for k, v in pipeline_status.items()})
     return payload
 
 def key_problem(key):
@@ -179,36 +209,58 @@ def key_problem(key):
 def upload(a, aff, info, ko, results, summary, extra):
     from supabase import create_client
     if not (os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_SERVICE_KEY")):
-        print("SUPABASE_URL/SUPABASE_SERVICE_KEY가 pipeline/.env에 없어 업로드를 건너뜁니다. (결과는 out/*.json에 저장됨)"); return
+        print("SUPABASE_URL/SUPABASE_SERVICE_KEY가 pipeline/.env에 없어 업로드를 건너뜁니다. (결과는 out/*.json에 저장됨)")
+        return {"status": "not_configured", "uploaded": False, "published": False, "reason": "supabase_credentials_missing"}
     bad = key_problem(os.environ["SUPABASE_SERVICE_KEY"])
     if bad:
-        print(f"SUPABASE_SERVICE_KEY에 {bad} 키가 들어 있습니다. Supabase > Project Settings > API Keys에서 service_role(또는 Secret) 키를 넣으세요. (anon 키에 쓰기 권한을 주지 마세요)"); return
+        reason = f"invalid_supabase_key:{bad}"
+        print(f"SUPABASE_SERVICE_KEY에 {bad} 키가 들어 있습니다. Supabase > Project Settings > API Keys에서 service_role(또는 Secret) 키를 넣으세요. (anon 키에 쓰기 권한을 주지 마세요)")
+        return {"status": "invalid_credentials", "uploaded": False, "published": False, "reason": reason}
     sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
     pair = max((r for r in results if r.get("rating_kr") and r.get("sample_all") and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)
     an = extra.get("analysis") or {}
-    published = a.publish or bool((pair and pair["sample_n"] >= 100) or an.get("n_used", 0) >= 50)   # 품질 게이트: 같은 표본 비교 가능 또는 한국인 후기 분석 50건 이상
+    published = a.publish or bool((pair and pair["sample_n"] >= 100) or an.get("n_used", 0) >= 50)
     nat = pair or next((r for r in results if r.get("nations")), None)
-    h = sb.table("hotels").upsert({"slug": info["slug"], "name_ko": ko or info["name"], "name_en": info["name"], "affiliate_url": aff,
+    rows = sb.table("hotels").upsert({"slug": info["slug"], "name_ko": ko or info["name"], "name_en": info["name"], "affiliate_url": aff,
         "images": (info.get("images_final") or info["images"][:8]), "hero_image": (info.get("images_final") or info["images"][:1] or [None])[0], "facts": info.get("facts"),
-        "stars": (info.get("facts") or {}).get("stars"), "summary_ko": summary, "published": published, **extra}, on_conflict="slug").execute().data[0]
+        "stars": (info.get("facts") or {}).get("stars"), "summary_ko": summary, "published": published, **extra}, on_conflict="slug").execute().data
+    if not rows:
+        raise RuntimeError("Supabase hotels upsert returned no row")
+    h = rows[0]
     for r in results:
         sb.table("platform_ratings").upsert({"hotel_id": h["id"], "platform": r["platform"], "url": r["url"], "rating_all": r["rating_all"], "count_all": r["count_all"],
             "rating_kr": r["rating_kr"], "count_kr": r["count_kr"], "sample_all": r.get("sample_all"), "sample_n": r.get("sample_n"), "kr_basis": r.get("kr_basis")}).execute()
-    for n in (nat["nations"] if nat else []): sb.table("nationality_stats").upsert({"hotel_id": h["id"], **n}).execute()
-    print("업로드 완료, published =", published)
-    revalidate(info["slug"])
+    for n in (nat["nations"] if nat else []):
+        sb.table("nationality_stats").upsert({"hotel_id": h["id"], **n}).execute()
+    print("Supabase 업로드 완료, published =", published)
+    revalidation = revalidate(info["slug"])
+    publish_status = "published" if published else "quality_gate_not_met"
+    return {
+        "status": "published" if published else "uploaded_unpublished",
+        "uploaded": True,
+        "published": published,
+        "publish_status": publish_status,
+        "revalidation": revalidation,
+    }
 
 def revalidate(slug):
     site, secret = os.getenv("SITE_URL"), os.getenv("REVALIDATE_SECRET")
-    if not (site and secret): print("SITE_URL/REVALIDATE_SECRET이 없어 즉시 갱신은 건너뜁니다(사이트는 최대 1시간 뒤 반영)."); return
+    if not (site and secret):
+        print("SITE_URL/REVALIDATE_SECRET이 없어 즉시 갱신은 건너뜁니다(사이트는 최대 1시간 뒤 반영).")
+        return {"status": "not_configured", "ok": False}
     req = urllib.request.Request(
         f"{site.rstrip('/')}/api/revalidate?path={up.quote(f'/hotels/{slug}')}",
         method="POST",
         headers={"X-Revalidate-Secret": secret},
     )
-    try: print("사이트 갱신:", urllib.request.urlopen(req, timeout=30, context=ssl_ctx()).status)
-    except Exception as e: print("사이트 갱신 실패:", e)
-    print(f"페이지: {site.rstrip('/')}/hotels/{slug}")
+    try:
+        status = urllib.request.urlopen(req, timeout=30, context=ssl_ctx()).status
+        print("사이트 갱신:", status)
+        print(f"페이지: {site.rstrip('/')}/hotels/{slug}")
+        return {"status": "succeeded" if 200 <= status < 300 else "failed", "ok": 200 <= status < 300, "http_status": status}
+    except Exception as e:
+        print("사이트 갱신 실패:", e)
+        return {"status": "failed", "ok": False, "error": str(e)[:300]}
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--expedia-url", required=True); add_common(ap)
