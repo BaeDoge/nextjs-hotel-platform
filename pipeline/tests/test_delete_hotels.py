@@ -1,12 +1,15 @@
 """등록 숙소 삭제 기능의 안전한 선택/정리 로직 테스트."""
+import csv
 import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from delete_hotels import (
     HotelRecord,
     _safe_child,
+    delete_hotel,
     filter_batch_state,
     filter_queue_rows,
     list_local_hotels,
@@ -100,6 +103,77 @@ class DeleteHotelHelpersTests(unittest.TestCase):
         self.assertTrue(removed)
         self.assertEqual(set(updated), {"456", "789"})
         self.assertIn("123", state)  # helper does not mutate caller state
+
+
+    def test_local_delete_backs_up_files_and_cleans_related_state(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            local_dir = root / "data" / "hotels"
+            raw_dir = root / "pipeline" / "out"
+            queue_dir = raw_dir / "queues"
+            image_dir = root / "public" / "hotels"
+            backup_root = raw_dir / "deleted_hotels"
+            slug = "sample-hotel"
+
+            local_dir.mkdir(parents=True)
+            queue_dir.mkdir(parents=True)
+            (image_dir / slug).mkdir(parents=True)
+            (image_dir / slug / "photo.jpg").write_bytes(b"image")
+            (local_dir / f"{slug}.json").write_text(
+                json.dumps({"slug": slug, "name_en": "Sample Hotel"}),
+                encoding="utf-8",
+            )
+            (raw_dir / f"{slug}.json").write_text(
+                json.dumps({"info": {"slug": slug, "expedia_id": "123"}}),
+                encoding="utf-8",
+            )
+
+            queue = queue_dir / "tokyo.csv"
+            with queue.open("w", encoding="utf-8-sig", newline="") as file:
+                writer = csv.DictWriter(file, fieldnames=["expedia_id", "expedia_url"])
+                writer.writeheader()
+                writer.writerow({
+                    "expedia_id": "123",
+                    "expedia_url": "https://www.expedia.com/sample-hotel.h123.Hotel-Information",
+                })
+                writer.writerow({
+                    "expedia_id": "456",
+                    "expedia_url": "https://www.expedia.com/other-hotel.h456.Hotel-Information",
+                })
+
+            state_path = raw_dir / "batch_state.json"
+            state_path.write_text(json.dumps({
+                "123": {"hotel_slug": slug, "status": "published"},
+                "456": {"hotel_slug": "other-hotel", "status": "published"},
+            }), encoding="utf-8")
+
+            with (
+                patch("delete_hotels.ROOT_DIR", root),
+                patch("delete_hotels.LOCAL_DATA_DIR", local_dir),
+                patch("delete_hotels.RAW_DATA_DIR", raw_dir),
+                patch("delete_hotels.QUEUE_DIR", queue_dir),
+                patch("delete_hotels.BATCH_STATE", state_path),
+                patch("delete_hotels.IMAGE_DIR", image_dir),
+                patch("delete_hotels.BACKUP_ROOT", backup_root),
+            ):
+                result = delete_hotel(
+                    HotelRecord(slug=slug, name_en="Sample Hotel", expedia_id="123"),
+                    client=None,
+                    allow_local_only=True,
+                )
+
+            self.assertFalse((local_dir / f"{slug}.json").exists())
+            self.assertFalse((raw_dir / f"{slug}.json").exists())
+            self.assertFalse((image_dir / slug).exists())
+            backup = Path(result["backup_dir"])
+            self.assertTrue((backup / "data" / f"{slug}.json").exists())
+            self.assertTrue((backup / "pipeline_out" / f"{slug}.json").exists())
+            self.assertTrue((backup / "images" / slug / "photo.jpg").exists())
+            self.assertEqual(result["queue_rows_removed"], 1)
+            self.assertTrue(result["batch_state_removed"])
+            self.assertEqual(set(json.loads(state_path.read_text(encoding="utf-8"))), {"456"})
+            with queue.open("r", encoding="utf-8-sig", newline="") as file:
+                self.assertEqual([row["expedia_id"] for row in csv.DictReader(file)], ["456"])
 
     def test_safe_child_rejects_path_traversal(self):
         with tempfile.TemporaryDirectory() as temp_dir:
