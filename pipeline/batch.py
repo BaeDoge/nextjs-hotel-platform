@@ -122,11 +122,19 @@ def state_from_result(row, result, attempt, started_at, finished_at, args):
     }
 
 
+def env_max_hotels() -> int:
+    try:
+        return max(1, int(os.getenv("DISCOVER_MAX_HOTELS", "20")))
+    except (TypeError, ValueError):
+        print("DISCOVER_MAX_HOTELS 값이 올바르지 않아 기본값 20을 사용합니다.")
+        return 20
+
+
 def main():
     load_dotenv()
     ap = argparse.ArgumentParser()
     ap.add_argument("--queue", default="queue/osaka.csv")
-    ap.add_argument("--max-hotels", type=int, default=max(1, int(os.getenv("DISCOVER_MAX_HOTELS", "20"))), help="이번 실행에서 실제 처리할 숙소 수")
+    ap.add_argument("--max-hotels", type=int, default=env_max_hotels(), help="이번 실행에서 실제 처리할 숙소 수")
     ap.add_argument("--max-age-days", type=float, default=14, help="동일 링크로 완료한 숙소를 다시 처리하지 않는 기간")
     ap.add_argument("--sleep", type=float, default=20, help="숙소 사이 평균 대기(초)")
     ap.add_argument("--force", action="store_true", help="최근 완료 여부와 관계없이 다시 수집")
