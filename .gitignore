@@ -7,7 +7,6 @@ pipeline/.browser-profile
 pipeline/out
 pipeline/.env
 __pycache__
-pipeline/links_todo.csv
 pipeline/expedia_assets/
 *.pyc
 .pytest_cache/
