@@ -530,7 +530,7 @@ wheels = [
 ]
 
 [[package]]
-name = "osaka-stay-pipeline"
+name = "stay-at-pipeline"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

@@ -34,6 +34,10 @@ jobs:
         working-directory: pipeline
         run: uv sync --no-install-project
 
+      - name: Compile pipeline modules and tools
+        working-directory: pipeline
+        run: uv run --no-sync python -m compileall -q .
+
       - name: Run pipeline state tests
         working-directory: pipeline
         run: uv run --no-sync python -m unittest discover -s tests -v
