@@ -7,7 +7,7 @@ on:
       - ".github/workflows/pipeline-tests.yml"
   push:
     branches:
-      - main
+      - "**"
     paths:
       - "pipeline/**"
       - ".github/workflows/pipeline-tests.yml"
