@@ -11,7 +11,7 @@ def lang_of(t):
     # Accent marks and non-Latin scripts are deliberately kept out of the English rules
     # so they can be translated by the local LLM.
     if re.search(r"[\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u0E00-\u0E7F\u4E00-\u9FFF]", t): return "other"
-    if re.search(r"\\b(gracias|habitaci[oó]n|desayuno|ubicaci[oó]n|merci|tr[eè]s|chambre|zimmer|nicht|guten|ottimo|molto|quarto|obrigado|muito|cama|baño)\\b", t, re.I): return "other"
+    if any(word in t.lower() for word in ("gracias", "habitacion", "desayuno", "ubicacion", "merci", "chambre", "zimmer", "nicht", "guten", "ottimo", "molto", "quarto", "obrigado", "muito", "cama", "bano")): return "other"
     if len(re.findall(r"[A-Za-z]", t)) >= 12: return "en"
     return "other"
 
