@@ -226,17 +226,23 @@ def key_problem(key):
         except Exception: pass
     return None
 
+def supabase_service_key():
+    """Prefer the current Supabase secret key; retain the legacy variable as fallback."""
+    return (os.getenv("SUPABASE_SECRET_KEY") or os.getenv("SUPABASE_SERVICE_KEY") or "").strip()
+
+
 def upload(a, aff, info, ko, results, summary, extra):
     from supabase import create_client
-    if not (os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_SERVICE_KEY")):
-        print("SUPABASE_URL/SUPABASE_SERVICE_KEY가 pipeline/.env에 없어 업로드를 건너뜁니다. (결과는 out/*.json에 저장됨)")
+    key = supabase_service_key()
+    if not (os.getenv("SUPABASE_URL") and key):
+        print("SUPABASE_URL/SUPABASE_SECRET_KEY가 pipeline/.env에 없어 업로드를 건너뜁니다. (결과는 out/*.json에 저장됨)")
         return {"status": "not_configured", "uploaded": False, "published": False, "reason": "supabase_credentials_missing"}
-    bad = key_problem(os.environ["SUPABASE_SERVICE_KEY"])
+    bad = key_problem(key)
     if bad:
         reason = f"invalid_supabase_key:{bad}"
-        print(f"SUPABASE_SERVICE_KEY에 {bad} 키가 들어 있습니다. Supabase > Project Settings > API Keys에서 service_role(또는 Secret) 키를 넣으세요. Windows 환경 변수가 pipeline/.env보다 우선할 수도 있으니 확인하세요. (anon 키에 쓰기 권한을 주지 마세요)")
+        print(f"SUPABASE_SECRET_KEY 또는 SUPABASE_SERVICE_KEY에 {bad} 키가 들어 있습니다. Supabase > Project Settings > API Keys에서 service_role(또는 Secret) 키를 넣으세요. Windows 환경 변수가 pipeline/.env보다 우선할 수도 있으니 확인하세요. (anon 키에 쓰기 권한을 주지 마세요)")
         return {"status": "invalid_credentials", "uploaded": False, "published": False, "reason": reason}
-    sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
+    sb = create_client(os.environ["SUPABASE_URL"], key)
     pair = max((r for r in results if r.get("rating_kr") and r.get("sample_all") and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)
     an = extra.get("analysis") or {}
     published = a.publish or bool((pair and pair["sample_n"] >= 100) or an.get("n_used", 0) >= 50 or (an.get("overall") or {}).get("n", 0) >= 50)
