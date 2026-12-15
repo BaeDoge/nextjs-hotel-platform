@@ -10,6 +10,7 @@ MAIN_MENU = [
     "지역 숙소 자동 수집",
     "기존 숙소 정보 갱신",
     "최근 수집 결과",
+    "등록 숙소 삭제",
     "테스트 실행",
     "종료",
 ]
@@ -199,6 +200,10 @@ def show_batch_state():
             print(f"  {timestamp or '-':<28} {hotel_id:<14} {value.get('status', 'unknown')}")
 
 
+def delete_registered_hotels():
+    run_script("delete_hotels.py")
+
+
 def run_tests():
     result = subprocess.run(
         [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
@@ -209,7 +214,7 @@ def run_tests():
 
 
 def main():
-    actions = [collect_one, discover_and_collect, refresh, show_batch_state, run_tests]
+    actions = [collect_one, discover_and_collect, refresh, show_batch_state, delete_registered_hotels, run_tests]
     while True:
         selected = choose("수집 작업 선택", MAIN_MENU)
         if selected is None or selected == len(MAIN_MENU) - 1:
