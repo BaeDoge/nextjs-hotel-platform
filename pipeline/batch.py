@@ -157,11 +157,13 @@ def main():
     for index, raw in enumerate(rows, start=2):
         url = (raw.get("expedia_url") or "").strip()
         match = HOTEL_URL_RE.search(url)
-        hotel_id = (raw.get("expedia_id") or "").strip() or (match.group(2) if match else "")
-        if not match or not hotel_id:
+        csv_id = (raw.get("expedia_id") or "").strip()
+        url_id = match.group(2) if match else ""
+        if not match or not url_id or (csv_id and csv_id != url_id):
             invalid += 1
-            print(f"[행 {index}] Expedia 숙소 링크 또는 ID가 올바르지 않아 건너뜁니다: {url or '(링크 없음)'}")
+            print(f"[행 {index}] Expedia 숙소 링크와 ID가 올바르지 않거나 서로 다릅니다: {url or '(링크 없음)'}")
             continue
+        hotel_id = url_id
         if hotel_id in seen_ids:
             duplicates += 1
             continue
@@ -182,13 +184,18 @@ def main():
                 if attempted >= a.max_hotels:
                     break
                 hotel_id = row["expedia_id"]
-                previous = state.get(hotel_id) or {}
+                previous = state.get(hotel_id)
+                if not isinstance(previous, dict):
+                    previous = {}
                 if not a.force and is_fresh(previous, row, a):
                     skipped += 1
                     outcomes["already_complete"] = outcomes.get("already_complete", 0) + 1
                     continue
 
-                attempt = int(previous.get("attempt", 0) or 0) + 1
+                try:
+                    attempt = int(previous.get("attempt", 0) or 0) + 1
+                except (TypeError, ValueError):
+                    attempt = 1
                 started_at = now_iso()
                 state[hotel_id] = {
                     "status": "collecting",
@@ -238,7 +245,7 @@ def main():
 
                 save_state(state_path, state)
                 attempted += 1
-                if a.sleep and attempted < a.max_hotels:
+                if a.sleep and attempted < a.max_hotels and row is not ready[-1]:
                     time.sleep(random.uniform(a.sleep * 0.5, a.sleep * 1.5))
         finally:
             if not a.cdp:
