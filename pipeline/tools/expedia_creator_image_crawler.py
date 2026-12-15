@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
 
-import aiohttp
+from urllib.request import Request, urlopen
 from playwright.async_api import async_playwright
 
 
@@ -318,113 +318,57 @@ async def collect_all_photos(page):
     return all_photos
 
 
-async def download_images(photos, hotel_dir):
-    """
-    수집한 이미지 URL을 직접 다운로드한다.
-    """
-
-    image_dir = hotel_dir / "images"
-
-    image_dir.mkdir(
-        parents=True,
-        exist_ok=True,
+def _download_image(url):
+    request = Request(
+        url,
+        headers={
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/153.0.0.0 Safari/537.36"
+            )
+        },
     )
+    with urlopen(request, timeout=60) as response:
+        return getattr(response, "status", 200), response.read()
+
+
+async def download_images(photos, hotel_dir):
+    """표준 라이브러리로 이미지를 다운로드해 별도 HTTP 패키지 의존성을 없앤다."""
+    image_dir = hotel_dir / "images"
+    image_dir.mkdir(parents=True, exist_ok=True)
 
     print()
     print("=" * 70)
     print("이미지 다운로드")
     print("=" * 70)
 
-    timeout = aiohttp.ClientTimeout(total=60)
+    for photo in photos:
+        index = photo["index"]
+        url = photo["download_url"]
+        filename = Path(urlparse(url).path).name or f"{index:03d}.jpg"
+        filename = f"{index:03d}_{make_safe_filename(filename)}"
+        output_path = image_dir / filename
 
-    connector = aiohttp.TCPConnector(
-        limit=5
-    )
-
-    async with aiohttp.ClientSession(
-        timeout=timeout,
-        connector=connector,
-        headers={
-            "User-Agent": (
-                "Mozilla/5.0 "
-                "(Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 "
-                "(KHTML, like Gecko) "
-                "Chrome/153.0.0.0 Safari/537.36"
-            )
-        },
-    ) as session:
-
-        for photo in photos:
-
-            index = photo["index"]
-
-            url = photo["download_url"]
-
-            parsed = urlparse(url)
-
-            filename = Path(
-                parsed.path
-            ).name
-
-            if not filename:
-                filename = f"{index:03d}.jpg"
-
-            # 혹시 파일명이 중복될 경우 방지
-            filename = make_safe_filename(filename)
-
-            filename = (
-                f"{index:03d}_{filename}"
-            )
-
-            output_path = image_dir / filename
-
-            print()
-            print(
-                f"[{index:03d}/{len(photos):03d}] "
-                f"{filename}"
-            )
-
-            try:
-
-                async with session.get(
-                    url,
-                    allow_redirects=True,
-                ) as response:
-
-                    if response.status != 200:
-
-                        print(
-                            f"  ❌ HTTP {response.status}"
-                        )
-
-                        continue
-
-                    content = await response.read()
-
-                    if not content:
-                        print("  ❌ 빈 파일")
-                        continue
-
-                    output_path.write_bytes(content)
-
-                    print(
-                        f"  ✓ {len(content) / 1024:.1f} KB"
-                    )
-
-                    photo["downloaded_file"] = str(
-                        output_path
-                    )
-
-                    photo["download_status"] = "success"
-
-            except Exception as e:
-
-                print(
-                    f"  ❌ 다운로드 실패: {e}"
-                )
-
+        print()
+        print(f"[{index:03d}/{len(photos):03d}] {filename}")
+        try:
+            status, content = await asyncio.to_thread(_download_image, url)
+            if status != 200:
+                print(f"  HTTP {status}")
                 photo["download_status"] = "failed"
+                continue
+            if not content:
+                print("  빈 파일")
+                photo["download_status"] = "failed"
+                continue
+            output_path.write_bytes(content)
+            print(f"  완료: {len(content) / 1024:.1f} KB")
+            photo["downloaded_file"] = str(output_path)
+            photo["download_status"] = "success"
+        except Exception as exc:
+            print(f"  다운로드 실패: {exc}")
+            photo["download_status"] = "failed"
 
     return photos
 

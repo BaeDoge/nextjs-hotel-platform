@@ -31,32 +31,66 @@ function EvidenceList({ items, title }: { items: { src: string; text: string }[]
 }
 
 export function TopicInsights({ items }: { items: TopicInsight[] }) {
-  if (!items.length) return <p className="mute">비교할 만큼 반복된 한국인 평가 항목이 아직 없어요.</p>;
-  const hasEvidence = items.some((item) => item.positiveEvidence.length || item.negativeEvidence.length);
+  if (!items.length) return <p className="mute">아직 반복해서 나타난 후기 주제가 없어요.</p>;
+
+  const sentiment = items.filter((item) => item.mode === "sentiment");
+  const incidents = items.filter((item) => item.mode === "incident");
+
   return (
     <div className="topic-insights-wrap">
-      {!hasEvidence && <p className="note">현재 저장된 숙소 데이터에는 후기 항목별 집계만 있어요. 실제 한국어 후기 표현은 근거 문구 수집이 적용된 데이터부터 함께 보여드려요.</p>}
-      <div className="topic-insights-grid">
-      {items.map((item) => (
-        <article className={`topic-insight ${item.status}`} key={item.key}>
-          <header className="topic-insight-head">
-            <div><b>{item.label}</b><small>한국인 언급 {item.mentions}건</small></div>
-            <span>{ST[item.status]}</span>
+      {sentiment.length > 0 && (
+        <div className="topic-insights-grid">
+          {sentiment.map((item) => (
+            <article className={`topic-insight ${item.status}`} key={item.key}>
+              <header className="topic-insight-head">
+                <b>{item.label}</b>
+                <span>{item.status === "good" ? "긍정 우세" : item.status === "warn" ? "부정 우세" : "평가 엇갈림"}</span>
+              </header>
+              <div className="topic-insight-bar" role="img" aria-label={`${item.label}: 긍정 ${item.posPct}%, 부정 ${item.negPct}%`}>
+                <i className="positive" style={{ width: `${item.posPct}%` }} />
+                <i className="negative" style={{ width: `${item.negPct}%` }} />
+              </div>
+              <div className="topic-insight-counts">
+                <span className="positive-text">긍정 <b>{item.pos}건</b> · {item.posPct}%</span>
+                <span className="negative-text">부정 <b>{item.neg}건</b> · {item.negPct}%</span>
+              </div>
+              <EvidenceList items={item.positiveEvidence} title="칭찬 후기 표현" />
+              <EvidenceList items={item.negativeEvidence} title="아쉬움 후기 표현" />
+            </article>
+          ))}
+        </div>
+      )}
+
+      {incidents.length > 0 && (
+        <section className="incident-insights">
+          <header className="incident-insights-title">
+            <b>문제·불편 언급 빈도</b>
+            <span>긍정 비율 대신 부정 경험이 나온 빈도로 표시</span>
           </header>
-          <div className="topic-insight-bar" role="img" aria-label={`${item.label}: 긍정 ${item.posPct}%, 부정 ${item.negPct}%`}>
-            <i className="positive" style={{ width: `${item.posPct}%` }} />
-            <i className="negative" style={{ width: `${item.negPct}%` }} />
+          <div className="incident-insights-list">
+            {incidents.map((item) => {
+              const rate = item.incidentRate ?? 0;
+              const width = Math.min(100, (rate / 10) * 100);
+              return (
+                <article className="incident-insight" key={item.key}>
+                  <div className="incident-insight-head">
+                    <b>{item.label}</b>
+                    <strong>{item.incidentCount ?? item.neg}건</strong>
+                  </div>
+                  <div className="incident-meter" role="img" aria-label={`${item.label} ${rate.toFixed(1)}${item.incidentIsReviewCount ? "%" : "건"}`}>
+                    <i style={{ width: `${width}%` }} />
+                  </div>
+                  <p>
+                    {item.incidentIsReviewCount
+                      ? `한국인 후기 ${item.baseReviews ?? 0}건 중 ${item.incidentCount ?? item.neg}건 · ${rate.toFixed(1)}%`
+                      : `분석 후기 100건당 ${rate.toFixed(1)}회 언급`}
+                  </p>
+                </article>
+              );
+            })}
           </div>
-          <div className="topic-insight-counts">
-            <span className="positive-text">긍정 {item.pos}건 <b>{item.posPct}%</b></span>
-            <span className="negative-text">부정 {item.neg}건 <b>{item.negPct}%</b></span>
-          </div>
-          <p className="topic-insight-note">긍·부정이 분류된 {item.pos + item.neg}건 기준{item.unclassified > 0 ? ` · 감정 분류가 어려운 언급 ${item.unclassified}건` : ""}</p>
-          <EvidenceList items={item.positiveEvidence} title="한국인 긍정 후기 표현" />
-          <EvidenceList items={item.negativeEvidence} title="한국인 부정 후기 표현" />
-        </article>
-      ))}
-      </div>
+        </section>
+      )}
     </div>
   );
 }

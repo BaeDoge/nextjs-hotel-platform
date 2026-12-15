@@ -1,5 +1,5 @@
 {
-  "name": "osaka-stay",
+  "name": "stay-at",
   "private": true,
   "scripts": {
     "dev": "next dev",

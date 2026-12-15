@@ -10,7 +10,7 @@ export type PlatformRating = { platform: string; rating_all: number | null; coun
   peer_avg_all?: number | null; peer_n_all?: number; peer_avg_kr?: number | null; peer_n_kr?: number };
 export type Nearby = { stations: { name: string; meters: number; walk_min: number; operator?: string | null }[]; counts: Record<string, number>; nearest?: Record<string, number> };
 export type Facts = { place?: string | null; amenities?: Record<string, boolean>; stations?: { name: string; detail: string }[]; nearby?: Nearby | null; checkin?: string | null; checkout?: string | null; stars?: number | null };
-export type Topic = { key: string; label: string; mentions: number; pos: number; neg: number; ko_mentions?: number; ko_pos?: number; ko_neg?: number; sites?: number };
+export type Topic = { key: string; label: string; mentions: number; pos: number; neg: number; ko_mentions?: number; ko_pos?: number; ko_neg?: number; ko_review_mentions?: number; ko_review_pos?: number; ko_review_neg?: number; sites?: number };
 export type Analysis = { n: number; n_used?: number; langs?: Record<string, number>; updated?: string;
   sources: { source: string; label: string; n: number; ko?: number }[];
   satisfaction: { satisfied: number; neutral: number; dissatisfied: number } | null; overall?: { satisfied: number; neutral: number; dissatisfied: number; n: number } | null;

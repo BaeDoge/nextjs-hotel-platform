@@ -31,7 +31,7 @@ def add_common(ap):
     ap.add_argument("--deep", action="store_true", help="리뷰를 더 많이 모은다(플랫폼별 800건, 네이버 600건). 시간이 훨씬 오래 걸림")
     ap.add_argument("--evidence", action="store_true", help="항목별로 후기 속 짧은 근거 문구를 함께 저장(기본은 집계만 저장)")
     ap.add_argument("--headless", action="store_true", help="기본은 브라우저 창을 띄움(Expedia는 headless를 자주 차단)")
-    ap.add_argument("--cdp", help="이미 열어둔 Chrome에 붙기 (예: http://localhost:9222). pipeline/utils/chrome.bat으로 연 브라우저를 쓰면 봇으로 의심받을 가능성이 줄어든다")
+    ap.add_argument("--cdp", help="이미 열어둔 Chrome에 붙기 (예: http://localhost:9222). pipeline/tools/chrome_cdp.bat으로 연 브라우저를 쓰면 봇으로 의심받을 가능성이 줄어든다")
     ap.add_argument("--pause-on-block", action="store_true", help="봇 차단 화면이 보이면 멈추고, 브라우저에서 직접 확인(캡차 등)한 뒤 Enter로 이어간다")
     ap.add_argument("--ignore-health", action="store_true", help="연속 실패로 자동 제외된 플랫폼도 실행")
     ap.add_argument("--dry-run", action="store_true", help="업로드하지 않고 JSON만 저장")
