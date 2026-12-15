@@ -37,6 +37,8 @@ class HotelRecord:
     sources: set[str] = field(default_factory=set)
     db_id: str | None = None
     expedia_id: str | None = None
+    country_code: str | None = None
+    region_slug: str | None = None
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
@@ -69,6 +71,8 @@ def list_local_hotels(directory: Path = LOCAL_DATA_DIR) -> dict[str, HotelRecord
         record.name_en = str(data.get("name_en") or record.name_en)
         record.name_ko = str(data.get("name_ko") or record.name_ko)
         record.region = str(data.get("region") or data.get("area") or record.region)
+        record.country_code = str(data.get("country_code") or record.country_code or "") or None
+        record.region_slug = str(data.get("region_slug") or record.region_slug or "") or None
         record.sources.add("로컬 JSON")
         info = data.get("info") if isinstance(data.get("info"), dict) else {}
         record.expedia_id = str(info.get("expedia_id") or record.expedia_id or "")
@@ -92,6 +96,8 @@ def merge_hotel_records(
         record.name_en = str(row.get("name_en") or record.name_en)
         record.name_ko = str(row.get("name_ko") or record.name_ko)
         record.region = str(row.get("region") or row.get("area") or record.region)
+        record.country_code = str(row.get("country_code") or record.country_code or "") or None
+        record.region_slug = str(row.get("region_slug") or record.region_slug or "") or None
         record.db_id = str(row.get("id") or "") or None
         record.published = row.get("published")
         record.sources.add("Supabase")
@@ -196,6 +202,22 @@ def _remove_queue_rows(slug: str, expedia_id: str | None) -> int:
     return removed
 
 
+def filter_batch_state(state: dict[str, Any], slug: str, expedia_id: str | None) -> tuple[dict[str, Any], bool]:
+    """숙소 slug 또는 Expedia ID에 해당하는 배치 이력만 제거한다."""
+    updated = dict(state)
+    removed = False
+    for key, record in list(updated.items()):
+        if not isinstance(record, dict):
+            continue
+        same_slug = str(record.get("hotel_slug") or "").lower() == slug.lower()
+        same_id = bool(expedia_id and str(key) == expedia_id)
+        same_url_id = bool(expedia_id and _expedia_id_from_url(record.get("expedia_url")) == expedia_id)
+        if same_slug or same_id or same_url_id:
+            del updated[key]
+            removed = True
+    return updated, removed
+
+
 def _remove_batch_state(slug: str, expedia_id: str | None) -> bool:
     if not BATCH_STATE.exists():
         return False
@@ -203,21 +225,49 @@ def _remove_batch_state(slug: str, expedia_id: str | None) -> bool:
     if state is None:
         raise RuntimeError(f"수집 상태 파일을 읽지 못해 삭제할 수 없습니다: {BATCH_STATE}")
 
-    removed = False
-    for key, record in list(state.items()):
-        if not isinstance(record, dict):
-            continue
-        same_slug = str(record.get("hotel_slug") or "").lower() == slug.lower()
-        same_id = bool(expedia_id and str(key) == expedia_id)
-        same_url_id = bool(expedia_id and _expedia_id_from_url(record.get("expedia_url")) == expedia_id)
-        if same_slug or same_id or same_url_id:
-            del state[key]
-            removed = True
+    updated, removed = filter_batch_state(state, slug, expedia_id)
     if removed:
         temp = BATCH_STATE.with_name(BATCH_STATE.name + ".tmp")
-        temp.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+        temp.write_text(json.dumps(updated, ensure_ascii=False, indent=2), encoding="utf-8")
         temp.replace(BATCH_STATE)
     return removed
+
+
+def _revalidate_site(record: HotelRecord) -> bool | None:
+    """배포된 목록/지역/숙소 페이지 캐시를 갱신한다. 미설정이면 None."""
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
+    site = (os.getenv("SITE_URL") or "").strip()
+    secret = (os.getenv("REVALIDATE_SECRET") or "").strip()
+    if not site and not secret:
+        return None
+    if not site or not secret:
+        print("  SITE_URL/REVALIDATE_SECRET 설정이 불완전해 배포 캐시 갱신을 건너뜁니다.")
+        return False
+
+    paths = {"/", f"/hotels/{record.slug}", "/sitemap.xml"}
+    if record.country_code and record.region_slug:
+        paths.add(f"/{record.country_code.lower()}/{record.region_slug}")
+    success = True
+    for path in sorted(paths):
+        url = (
+            f"{site.rstrip('/')}/api/revalidate?"
+            f"path={urllib.parse.quote(path, safe='/')}"
+        )
+        request = urllib.request.Request(
+            url,
+            method="POST",
+            headers={"X-Revalidate-Secret": secret},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                success = success and 200 <= response.status < 300
+        except (OSError, urllib.error.URLError) as exc:
+            print(f"  캐시 갱신 실패 ({path}): {str(exc)[:180]}")
+            success = False
+    return success
 
 
 def _fetch_remote_snapshot(client, slug: str) -> dict[str, Any] | None:
@@ -239,6 +289,10 @@ def _fetch_remote_snapshot(client, slug: str) -> dict[str, Any] | None:
 def delete_hotel(record: HotelRecord, client=None, *, allow_local_only: bool = False) -> dict[str, Any]:
     """DB 부모 row를 먼저 삭제해 FK cascade를 실행한 뒤 로컬 산출물을 제거한다."""
     slug = record.slug
+    raw_record = _read_json(RAW_DATA_DIR / f"{slug}.json") or {}
+    raw_info = raw_record.get("info") if isinstance(raw_record.get("info"), dict) else {}
+    if not record.expedia_id:
+        record.expedia_id = str(raw_info.get("expedia_id") or "") or None
     if not SAFE_SLUG.fullmatch(slug):
         raise ValueError(f"안전하지 않은 숙소 slug입니다: {slug!r}")
 
@@ -298,10 +352,12 @@ def delete_hotel(record: HotelRecord, client=None, *, allow_local_only: bool = F
 
     queue_rows = _remove_queue_rows(slug, record.expedia_id)
     state_removed = _remove_batch_state(slug, record.expedia_id)
+    revalidated = _revalidate_site(record)
     backup_manifest["deleted_files"] = deleted_files
     backup_manifest["removed_queue_rows"] = queue_rows
     backup_manifest["removed_batch_state"] = state_removed
     backup_manifest["supabase_deleted"] = remote_deleted
+    backup_manifest["site_revalidated"] = revalidated
     manifest_path.write_text(
         json.dumps(backup_manifest, ensure_ascii=False, indent=2, default=str),
         encoding="utf-8",
@@ -314,6 +370,7 @@ def delete_hotel(record: HotelRecord, client=None, *, allow_local_only: bool = F
         "local_files_deleted": deleted_files,
         "queue_rows_removed": queue_rows,
         "batch_state_removed": state_removed,
+        "site_revalidated": revalidated,
         "backup_dir": str(backup_dir),
     }
 
