@@ -129,16 +129,17 @@ def analyze(reviews, evidence=False):
     lab_ko, lab_all, kp, kn = Counter(), Counter(), Counter(), Counter()
     ev_pos, ev_neg = {}, {}
     for r in reviews:
-        text = (r.get("text") or "")[:2000]; lg = lang_of(text); langs[lg] += 1
+        raw_text = (r.get("text") or "")[:2000]; lg = r.get("lang") or lang_of(raw_text); langs[lg] += 1
+        text = (r.get("analysis_text") or raw_text)[:2400]
         ko = bool(r.get("ko")) if "ko" in r else lg == "ko"
         src = r.get("source", "?"); e = per.setdefault(src, Counter()); e["n"] += 1; e["ko"] += ko
         score = r.get("score10"); low = text.lower()
         review_topic_hits = {}
         pol = 0
-        if lg == "ko": hs = [h for s in SPLIT.split(low) for h in kr_hits(s)]; pol = sum(h[0] for h in hs)
+        if lg == "ko" or r.get("analysis_text"): hs = [h for s in SPLIT.split(low) for h in kr_hits(s)]; pol = sum(h[0] for h in hs)
         elif lg == "en": pol = len(EN_POS.findall(low)) - len(EN_NEG.findall(low))
         if score is not None: lab = label_score(score)
-        elif lg in ("ko", "en") and pol != 0: lab = "pos" if pol > 0 else "neg"
+        elif (lg in ("ko", "en") or r.get("analysis_text")) and pol != 0: lab = "pos" if pol > 0 else "neg"
         else: lab = None
         if lab:
             lab_all[lab] += 1
@@ -151,7 +152,7 @@ def analyze(reviews, evidence=False):
         if lg == "ko" and ko:
             for sg, w, fl in hs:
                 if not fl: (kp if sg > 0 else kn)[w] += 1
-        if lg not in ("ko", "en"): continue
+        if lg not in ("ko", "en") and not r.get("analysis_text"): continue
         for s in (x for x in SPLIT.split(low) if x.strip()):
             for k, _, m, n, p in TOPICS:
                 if not m.search(s): continue
