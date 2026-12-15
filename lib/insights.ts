@@ -67,6 +67,9 @@ export type TopicInsight = {
   mode: "sentiment" | "incident";
   positiveEvidence: ReviewExcerpt[];
   negativeEvidence: ReviewExcerpt[];
+  reviewMentions?: number;
+  reviewPos?: number;
+  reviewNeg?: number;
   incidentCount?: number;
   incidentRate?: number;
   incidentIsReviewCount?: boolean;
