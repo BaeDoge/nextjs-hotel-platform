@@ -1,12 +1,13 @@
 """등록된 숙소를 사이트 데이터, Supabase 및 로컬 산출물에서 안전하게 삭제한다."""
 from __future__ import annotations
 
+import base64
 import csv
 import json
 import os
 import re
 import shutil
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -121,8 +122,20 @@ def load_supabase():
             "pipeline/.env에 SUPABASE_URL과 SUPABASE_SERVICE_KEY를 모두 설정해야 합니다. "
             "DB 삭제 여부를 확인할 수 없어 작업을 중단했습니다."
         )
+    if key.startswith("sb_secret_"):
+        return create_client(url, key)
     if key.startswith("sb_publishable_"):
         raise RuntimeError("SUPABASE_SERVICE_KEY에 publishable 키가 들어 있습니다. service_role/Secret 키를 사용하세요.")
+    parts = key.split(".")
+    if len(parts) != 3:
+        raise RuntimeError("SUPABASE_SERVICE_KEY가 service_role JWT 또는 sb_secret_ 형식인지 확인하세요.")
+    try:
+        payload = parts[1] + "=" * (-len(parts[1]) % 4)
+        claims = json.loads(base64.urlsafe_b64decode(payload.encode("ascii")))
+    except (ValueError, json.JSONDecodeError, UnicodeError) as exc:
+        raise RuntimeError("SUPABASE_SERVICE_KEY의 권한을 확인하지 못했습니다.") from exc
+    if claims.get("role") != "service_role":
+        raise RuntimeError("SUPABASE_SERVICE_KEY가 service_role 키가 아닙니다. anon 키로는 DB 삭제를 진행할 수 없습니다.")
     return create_client(url, key)
 
 
