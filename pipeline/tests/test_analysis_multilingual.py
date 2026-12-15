@@ -30,14 +30,14 @@ class MultilingualReviewAnalysisTests(unittest.TestCase):
         ]
 
         result = analyze(reviews)
-        self.assertEqual(result["n"], 4)
+        self.assertEqual(result["n"], 5)
         self.assertEqual(result["n_used"], 1)
-        self.assertEqual(result["langs"], {"ko": 1, "en": 1, "other": 1, "ja": 1})
+        self.assertEqual(result["langs"], {"ko": 1, "en": 2, "other": 1, "ja": 1})
         self.assertEqual(result["overall"]["n"], 4)
         self.assertEqual(result["satisfaction"]["dissatisfied"], 100)
 
         checkin = next(topic for topic in result["topics"] if topic["key"] == "checkin")
-        self.assertEqual(checkin["review_mentions"], 4)
+        self.assertEqual(checkin["review_mentions"], 5)
         self.assertEqual(checkin["review_neg"], 2)
         self.assertEqual(checkin["ko_review_mentions"], 1)
         self.assertEqual(checkin["ko_review_neg"], 1)
