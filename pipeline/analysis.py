@@ -2,14 +2,19 @@
 투숙 유형, 자주 나온 말. 키워드·패턴 기반이라 '경향'이다. 후기 원문은 저장하지 않고 집계만 남긴다(evidence=True일 때만 짧은 근거 문구 저장)."""
 import re
 from collections import Counter
+from langdetect import DetectorFactory, LangDetectException, detect
 
+DetectorFactory.seed = 0
 KO_RX, JA_RX = re.compile(r"[\uac00-\ud7a3]"), re.compile(r"[\u3040-\u30ff]")
 SPLIT = re.compile(r"[.!?。\n~]+|(?<=[요다음죠])\s+|;\s*")
 
 def lang_of(t):
     if KO_RX.search(t): return "ko"
     if JA_RX.search(t): return "ja"
-    return "en" if len(re.findall(r"[A-Za-z]", t)) >= 12 else "other"
+    try:
+        return detect(t[:1000]) if len(t.strip()) >= 12 else "other"
+    except LangDetectException:
+        return "other"
 
 # (key, 라벨, 언급 패턴, 부정 패턴, 긍정 패턴)  — 한국어/영어 패턴을 하나의 정규식에 함께 둔다
 T = [
