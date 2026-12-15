@@ -28,7 +28,7 @@ def safe_excerpt(value):
     text = re.sub(r"\s+", " ", text).strip()
     if re.search(r"\b(my name is|contact me|call me|email me|passport|reservation number|booking number)\b", text, re.I):
         return ""
-    return text[:117].rstrip() + ("…" if len(text) > 117 else "")
+    return text[:116].rstrip() + ("…" if len(text) > 116 else "")
 
 # (key, 라벨, 언급 패턴, 부정 패턴, 긍정 패턴)  — 한국어/영어 패턴을 하나의 정규식에 함께 둔다
 T = [
