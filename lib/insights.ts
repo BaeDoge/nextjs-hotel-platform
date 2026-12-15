@@ -144,11 +144,18 @@ export function prebookFaq(h: Hotel): PrebookFaq[] {
       a: "일부 한국인 후기에서 냄새나 흡연 관련 불편이 언급됐어요. 예약 단계에서 금연 객실을 요청하고, 입실 직후 객실 상태를 확인해 문제가 있으면 바로 프런트에 알려주세요.",
     });
   }
-  const bugs = topics.find((t) => (t.key === "bugs" || t.key === "mold") && t.neg > 0);
+  const bugs = topics.find((t) => t.key === "bugs" && t.neg > 0);
   if (bugs) {
     faq.push({
-      q: `${bugs.label} 관련해 확인할 점이 있나요?`,
-      a: "일부 후기에서 위생·해충 관련 불편이 언급됐어요. 입실 직후 침구와 욕실 상태를 확인하고, 문제가 있으면 사진을 남겨 프런트에 객실 점검이나 변경을 요청하세요.",
+      q: "벌레·해충 관련해 확인할 점이 있나요?",
+      a: "일부 한국인 후기에서 벌레 관련 불편이 언급됐어요. 입실 직후 침구와 바닥, 욕실 주변을 확인하고 문제가 있으면 사진을 남겨 프런트에 객실 점검이나 변경을 요청하세요.",
+    });
+  }
+  const mold = topics.find((t) => t.key === "mold" && t.neg > 0);
+  if (mold) {
+    faq.push({
+      q: "곰팡이나 습기 문제가 걱정되나요?",
+      a: "일부 후기에서 곰팡이·습기 관련 불편이 언급됐어요. 객실 사진과 최근 리뉴얼 정보를 확인하고, 입실 후 냄새나 결로가 심하면 바로 객실 변경 가능 여부를 문의하세요.",
     });
   }
   if (h.facts?.checkin || h.facts?.checkout) {
