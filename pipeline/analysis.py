@@ -121,6 +121,7 @@ def analyze(reviews, evidence=False):
     if not reviews: return None
     langs, per, topic = Counter(), {}, {k: Counter() for k, *_ in TOPICS}
     tsrc = {k: Counter() for k, *_ in TOPICS}
+    topic_reviews = {k: Counter() for k, *_ in TOPICS}
     trav = {k: Counter() for k, *_ in TRAV}
     lab_ko, lab_all, kp, kn = Counter(), Counter(), Counter(), Counter()
     ev_pos, ev_neg = {}, {}
@@ -129,6 +130,7 @@ def analyze(reviews, evidence=False):
         ko = bool(r.get("ko")) if "ko" in r else lg == "ko"
         src = r.get("source", "?"); e = per.setdefault(src, Counter()); e["n"] += 1; e["ko"] += ko
         score = r.get("score10"); low = text.lower()
+        review_topic_hits = {}
         pol = 0
         if lg == "ko": hs = [h for s in SPLIT.split(low) for h in kr_hits(s)]; pol = sum(h[0] for h in hs)
         elif lg == "en": pol = len(EN_POS.findall(low)) - len(EN_NEG.findall(low))
@@ -153,13 +155,21 @@ def analyze(reviews, evidence=False):
                 d = decide(n, p, s); c = topic[k]
                 c["m"] += 1; tsrc[k][src] += 1
                 if ko: c["km"] += 1
-                if d > 0: c["p"] += 1; c["kp"] += ko
-                elif d < 0: c["n"] += 1; c["kn"] += ko
+                if d > 0:
+                    c["p"] += 1; c["kp"] += ko
+                    if ko: review_topic_hits.setdefault(k, set()).add("pos")
+                elif d < 0:
+                    c["n"] += 1; c["kn"] += ko
+                    if ko: review_topic_hits.setdefault(k, set()).add("neg")
                 # 실제 한국인 작성 문구만 짧게 저장한다. 전체 원문은 저장하지 않는다.
                 if evidence and ko and lg == "ko" and d != 0 and 15 <= len(s) <= 140:
                     target = ev_pos if d > 0 else ev_neg
                     examples = target.setdefault(k, [])
                     if len(examples) < 3: examples.append({"src": src, "text": s.strip()[:90]})
+        for key, sentiments in review_topic_hits.items():
+            topic_reviews[key]["mentions"] += 1
+            if "pos" in sentiments: topic_reviews[key]["pos"] += 1
+            if "neg" in sentiments: topic_reviews[key]["neg"] += 1
     used = sum(lab_ko.values())
     sat = ({"satisfied": pct(lab_ko["pos"], used), "dissatisfied": pct(lab_ko["neg"], used)} if used else None)
     if sat: sat["neutral"] = 100 - sat["satisfied"] - sat["dissatisfied"]
@@ -167,6 +177,7 @@ def analyze(reviews, evidence=False):
     overall = ({"satisfied": pct(lab_all["pos"], ua), "dissatisfied": pct(lab_all["neg"], ua), "n": ua} if ua else None)
     if overall: overall["neutral"] = 100 - overall["satisfied"] - overall["dissatisfied"]
     topics = [{"key": k, "label": lb, "mentions": topic[k]["m"], "pos": topic[k]["p"], "neg": topic[k]["n"], "ko_mentions": topic[k]["km"], "ko_pos": topic[k]["kp"], "ko_neg": topic[k]["kn"],
+               "ko_review_mentions": topic_reviews[k]["mentions"], "ko_review_pos": topic_reviews[k]["pos"], "ko_review_neg": topic_reviews[k]["neg"],
                "sites": sum(1 for v in tsrc[k].values() if v >= 2)} for k, lb, *_ in TOPICS if topic[k]["m"] >= 2]
     out = {"n": len(reviews), "n_used": used, "langs": dict(langs), "satisfaction": sat, "overall": overall,
            "sources": [{"source": s, "label": SRC_LABEL.get(s, s), "n": c["n"], "ko": c["ko"]} for s, c in per.items()],
