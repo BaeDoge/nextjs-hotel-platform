@@ -23,6 +23,10 @@ function distanceKm(a: Hotel, b: Hotel): number | null {
   return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
+function formatTravelDetail(value: string): string {
+  return value.replace(/(\\d+)\\s*min(?:ute)?s?/i, "$1분");
+}
+
 export async function generateStaticParams() { return (await getHotels()).map((h) => ({ slug: h.slug })); }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -68,7 +72,7 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
   for (const point of h.facts?.stations ?? []) {
     const airport = /airport/i.test(point.name);
     const pointName = /wonju|wju/i.test(point.name) ? "원주공항" : point.name.replace(/^Airport,\s*/i, "").replace(/\s*Airport$/i, " 공항");
-    practicalFacts.push({ label: airport ? "주요 공항" : "주요 이동 지점", value: `${pointName} · ${point.detail}` });
+    practicalFacts.push({ label: airport ? "주요 공항" : "주요 이동 지점", value: `${pointName} · ${formatTravelDetail(point.detail)}` });
   }
   if (near) {
     const countFacts = [
