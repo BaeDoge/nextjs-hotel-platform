@@ -166,6 +166,23 @@ def _copy_if_present(source: Path, destination: Path) -> bool:
     return True
 
 
+def filter_queue_rows(
+    rows: list[dict[str, Any]], slug: str, expedia_id: str | None
+) -> tuple[list[dict[str, Any]], int]:
+    """숙소 slug 또는 Expedia ID가 정확히 일치하는 대기열 행만 제거한다."""
+    kept = []
+    removed = 0
+    for row in rows:
+        row_slug = (row.get("expedia_url") or "").lower()
+        same_slug = f"/{slug.lower()}.h" in row_slug
+        same_id = bool(expedia_id and (row.get("expedia_id") or "").strip() == expedia_id)
+        if same_slug or same_id:
+            removed += 1
+        else:
+            kept.append(row)
+    return kept, removed
+
+
 def _remove_queue_rows(slug: str, expedia_id: str | None) -> int:
     removed = 0
     if not QUEUE_DIR.exists():
@@ -181,16 +198,9 @@ def _remove_queue_rows(slug: str, expedia_id: str | None) -> int:
         except (OSError, csv.Error):
             continue
 
-        kept = []
-        for row in rows:
-            row_slug = (row.get("expedia_url") or "").lower()
-            same_slug = f"/{slug.lower()}.h" in row_slug
-            same_id = bool(expedia_id and (row.get("expedia_id") or "").strip() == expedia_id)
-            if same_slug or same_id:
-                removed += 1
-            else:
-                kept.append(row)
-        if len(kept) == len(rows):
+        kept, removed_count = filter_queue_rows(rows, slug, expedia_id)
+        removed += removed_count
+        if not removed_count:
             continue
 
         temp = path.with_name(path.name + ".tmp")
