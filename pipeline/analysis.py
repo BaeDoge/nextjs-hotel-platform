@@ -1,5 +1,4 @@
-"""후기 텍스트 분석 (한국어 + 영어): 한국인 만족도, 숙박 핵심 항목(방음·수압/온수·주차·엘리베이터·벌레·체크인 등) 긍/부정,
-투숙 유형, 자주 나온 말. 키워드·패턴 기반이라 '경향'이다. 후기 원문은 저장하지 않고 집계만 남긴다(evidence=True일 때만 짧은 근거 문구 저장)."""
+"""Analyze Korean and multilingual hotel reviews. Store aggregates and short, redacted evidence only; never persist full review bodies."""
 import re
 from collections import Counter
 
