@@ -1,7 +1,9 @@
 """Expedia Creator Toolbox 링크 생성과 추적 URL 검증."""
 from __future__ import annotations
 
+import pathlib
 import re
+import time
 from urllib.parse import urlsplit
 
 CREATOR_DASHBOARD_URL = "https://creator.expediagroup.com/app/dash"
@@ -25,17 +27,27 @@ def is_affiliate_url(url: str | None) -> bool:
     return "/affiliates/" in parsed.path.lower() or "affcid=" in parsed.query.lower()
 
 
+def is_expedia_page(page) -> bool:
+    """페이지가 Expedia Group 도메인에서 열렸는지 확인한다."""
+    try:
+        host = (urlsplit(page.url).hostname or "").lower()
+    except ValueError:
+        return False
+    return host == "expedia.com" or host.endswith(".expedia.com")
+
+
 def _visible_get_link(page):
     """페이지 또는 iframe에서 노출된 Get Link 컨트롤을 찾는다."""
     for frame in page.frames:
         locators = (
             frame.get_by_role("button", name=GET_LINK_RE),
             frame.get_by_role("link", name=GET_LINK_RE),
+            frame.locator("button, [role='button'], a").filter(has_text=GET_LINK_RE),
             frame.get_by_text(GET_LINK_RE),
         )
         for locator in locators:
             try:
-                total = min(locator.count(), 8)
+                total = min(locator.count(), 12)
             except Exception:
                 continue
             for index in range(total):
@@ -49,14 +61,59 @@ def _visible_get_link(page):
 
 
 def page_with_creator_toolbar(context, fallback_page=None):
-    """Creator Toolbox가 실제로 표시된 Expedia 탭을 돌려준다."""
+    """Creator Toolbox의 Get Link 컨트롤이 실제로 표시된 Expedia 탭을 찾는다."""
     for candidate in reversed(context.pages):
+        if not is_expedia_page(candidate):
+            continue
         try:
             if _visible_get_link(candidate) is not None:
                 return candidate
         except Exception:
             continue
     return fallback_page
+
+
+def _wait_for_get_link(context, preferred_page, timeout_seconds=25):
+    """요청한 숙소 페이지에서 툴바가 표시될 때까지 기다린다.
+
+    다른 Expedia 탭의 Get Link를 클릭하면 현재 숙소가 아닌 홈페이지나
+    이전 숙소의 링크가 만들어질 수 있으므로, 반드시 현재 숙소 탭만 확인한다.
+    """
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        try:
+            if preferred_page.is_closed():
+                break
+            button = _visible_get_link(preferred_page)
+            if button is not None:
+                return preferred_page, button
+            preferred_page.wait_for_timeout(500)
+        except Exception:
+            time.sleep(0.5)
+    return preferred_page, None
+
+
+def _save_toolbox_diagnostics(context, preferred_page):
+    """실패 원인 확인을 위해 탭별 화면과 DOM을 로컬 디버그 폴더에 저장한다."""
+    output = pathlib.Path("out") / "debug" / "creator_toolbox"
+    output.mkdir(parents=True, exist_ok=True)
+    print("Creator Toolbox 진단 정보:")
+    for index, candidate in enumerate(context.pages, 1):
+        try:
+            title = candidate.title()
+            url = candidate.url
+            frames = [frame.url for frame in candidate.frames]
+            print(f"  탭 {index}: {title[:70]} | {url}")
+            print(f"    프레임: {frames[:8]}")
+            if candidate is preferred_page or is_expedia_page(candidate):
+                candidate.screenshot(path=str(output / f"tab-{index}.png"), full_page=False)
+                (output / f"tab-{index}.html").write_text(
+                    candidate.content(),
+                    encoding="utf-8",
+                )
+        except Exception as exc:
+            print(f"  탭 {index}: 진단 저장 실패 ({str(exc)[:120]})")
+    print(f"  화면 및 HTML 저장 위치: {output.resolve()}")
 
 
 def _read_clipboard(page) -> str:
@@ -79,6 +136,7 @@ def create_affiliate_link(page, hotel_url: str, *, prompt_setup: bool = True) ->
     """호텔 페이지에서 Creator Toolbox의 Get Link를 눌러 추적 링크를 가져온다.
 
     최초 한 번은 사용자가 Creator 계정 로그인과 Toolbox 활성화를 끝내야 한다.
+    Expedia 안내에 따라 이미 열려 있던 숙소 페이지를 다시 로드해 툴바를 주입한다.
     CAPTCHA나 접근 제한은 우회하지 않고, 링크 확인에 실패하면 None을 반환한다.
     """
     page.goto(hotel_url, wait_until="domcontentloaded", timeout=60000)
@@ -88,47 +146,76 @@ def create_affiliate_link(page, hotel_url: str, *, prompt_setup: bool = True) ->
 
     if button is None and prompt_setup:
         print()
-        print("Expedia Creator Toolbox를 처음 연결해야 합니다.")
-        print("새 브라우저 탭에서 Creator 계정에 로그인한 뒤 다음을 설정해 주세요.")
-        print("  1. Tool Settings에서 Creator Toolbox를 On으로 변경")
+        print("Expedia Creator Toolbox를 연결해야 합니다.")
+        print("열린 자동화 Chrome에서 Creator 계정 로그인과 다음 설정을 완료해 주세요.")
+        print("  1. Tool Settings에서 Creator Toolbox를 On으로 설정")
         print("  2. Creator Toolbox 탭에서 Expedia 사이트 선택")
         print("  3. Open Creator Toolbox를 눌러 Expedia 페이지 열기")
-        print("설정이 끝나면 이 터미널로 돌아와 Enter를 눌러 주세요.")
+        print("  4. Expedia 페이지 상단에 남색 Creator Toolbox 막대가 나타나는지 확인")
+        print("설정 후 이 터미널로 돌아와 Enter를 누르면 숙소 페이지를 자동 새로고침합니다.")
         try:
             setup_page = page.context.new_page()
-            setup_page.goto(CREATOR_DASHBOARD_URL, wait_until="domcontentloaded", timeout=60000)
+            setup_page.goto(
+                CREATOR_DASHBOARD_URL,
+                wait_until="domcontentloaded",
+                timeout=60000,
+            )
         except Exception as exc:
             print(f"Creator 대시보드를 열지 못했습니다: {exc}")
+
         try:
             input("Creator Toolbox 설정을 마친 뒤 Enter: ")
         except (EOFError, KeyboardInterrupt):
             return None
 
-        target_page = page_with_creator_toolbar(page.context, page)
+        # Expedia says pages that were already open in the background must be
+        # refreshed after enabling the Toolbox. This was missing previously.
         try:
-            if target_page.url != hotel_url:
-                target_page.goto(hotel_url, wait_until="domcontentloaded", timeout=60000)
-                target_page.wait_for_timeout(1500)
+            if not page.is_closed() and page.url == hotel_url:
+                print("Creator Toolbox 적용을 위해 기존 Expedia 숙소 페이지를 새로고침합니다.")
+                page.reload(wait_until="domcontentloaded", timeout=60000)
+                page.wait_for_timeout(2200)
+            elif not page.is_closed():
+                page.goto(hotel_url, wait_until="domcontentloaded", timeout=60000)
+                page.wait_for_timeout(2200)
         except Exception as exc:
-            print(f"Creator Toolbox가 열린 Expedia 페이지를 준비하지 못했습니다: {exc}")
+            print(f"Expedia 숙소 페이지 새로고침 실패: {exc}")
             return None
-        button = _visible_get_link(target_page)
+
+        target_page, button = _wait_for_get_link(page.context, page, timeout_seconds=25)
+        if button is None:
+            _save_toolbox_diagnostics(page.context, target_page)
+            print("Expedia 페이지에서 Creator Toolbox 막대를 확인하지 못했습니다.")
+            print("페이지 새로고침 후에도 표시되지 않아 자동 수집을 중단합니다.")
+            print("Expedia Creator Toolbox 설정 상태와 계정 이메일을 확인해 주세요.")
+            return None
 
     if button is None:
+        # A pre-activated Toolbox may need a little longer to inject its bar.
+        target_page, button = _wait_for_get_link(
+            page.context,
+            target_page,
+            timeout_seconds=8,
+        )
+
+    if button is None:
+        _save_toolbox_diagnostics(page.context, target_page)
         print("Creator Toolbox의 Get Link 버튼을 찾지 못했습니다.")
-        print("링크를 만들지 못했으므로 이 숙소는 수집하지 않습니다.")
         return None
+
     try:
         button.click(timeout=15000)
-        target_page.wait_for_timeout(900)
+        target_page.wait_for_timeout(1200)
     except Exception as exc:
         print(f"Get Link 실행에 실패했습니다: {exc}")
+        _save_toolbox_diagnostics(page.context, target_page)
         return None
 
     tracked_url = _read_clipboard(target_page)
     if not is_affiliate_url(tracked_url):
         print("클립보드에서 유효한 Expedia 추적 링크를 확인하지 못했습니다.")
         print("일반 Expedia 주소를 제휴 링크로 간주하지 않고 이 숙소를 건너뜁니다.")
+        _save_toolbox_diagnostics(page.context, target_page)
         return None
     print("Expedia 추적 링크 확인 완료.")
     return tracked_url
