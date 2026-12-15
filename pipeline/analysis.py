@@ -154,7 +154,9 @@ def analyze(reviews, evidence=False):
                 if not m.search(s): continue
                 d = decide(n, p, s); c = topic[k]
                 c["m"] += 1; tsrc[k][src] += 1
-                if ko: c["km"] += 1
+                if ko:
+                    c["km"] += 1
+                    review_topic_hits.setdefault(k, set())
                 if d > 0:
                     c["p"] += 1; c["kp"] += ko
                     if ko: review_topic_hits.setdefault(k, set()).add("pos")
