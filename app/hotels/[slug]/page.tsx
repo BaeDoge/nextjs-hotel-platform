@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getHotels } from "@/lib/data";
-import { BAD_LINE, CHECKLIST, GOOD_LINE, coreTopics, fmtDate, issuesOf, koVsOverseas, pname, satisfaction, surroundings, topAspects } from "@/lib/insights";
+import { CHECKLIST, fmtDate, issuesOf, koVsOverseas, pname, satisfaction, surroundings, topicInsights } from "@/lib/insights";
+import { destinationOf } from "@/lib/regions";
 import { SITE_URL, abs } from "@/lib/site";
 import { Gallery } from "../../ui/Gallery";
 import { KeywordChips, SatisfactionBar } from "../../ui/Charts";
@@ -10,7 +11,7 @@ import { HotelCard } from "../../ui/HotelCard";
 import { HotelMap } from "../../ui/HotelMap";
 import { Icon } from "../../ui/Icon";
 import { Reveal, Ring } from "../../ui/motion";
-import { CoreGrid, RatingCompare } from "../../ui/Review";
+import { RatingCompare, TopicInsights } from "../../ui/Review";
 
 export const revalidate = 3600;
 export async function generateStaticParams() { return (await getHotels()).map((h) => ({ slug: h.slug })); }
@@ -35,17 +36,18 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
   const h = all.find((x) => x.slug === slug);
   if (!h) notFound();
   const sat = satisfaction(h), an = h.analysis, ov = an?.overall, near = h.facts?.nearby, am = h.facts?.amenities;
-  const { praise, gripe } = topAspects(h), core = coreTopics(h), issues = issuesOf(h), gaps = koVsOverseas(h), around = surroundings(h), trav = an?.travelers ?? [];
+  const topicNotes = topicInsights(h), gaps = koVsOverseas(h), around = surroundings(h), trav = an?.travelers ?? [];
   const yes = CHECKLIST.filter((c) => am?.[c.key] === true);
   const kp = (h.platforms ?? []).find((p) => p.rating_kr && !p.rating_all && (p.count_kr ?? 0) >= 30);
   const imgs = h.images?.length ? h.images : h.hero_image ? [h.hero_image] : [];
-  const sameRegion = all.filter((x) => x.country_code === h.country_code && x.region_slug === h.region_slug);
+  const parentRegion = destinationOf(h).slug;
+  const sameRegion = all.filter((x) => x.country_code === h.country_code && destinationOf(x).slug === parentRegion);
   const pins = sameRegion.filter((x) => x.lat != null && x.lng != null).map((x) => ({ slug: x.slug, name: x.name_ko, lat: x.lat as number, lng: x.lng as number, sat: satisfaction(x)?.satisfied ?? null }));
   const related = sameRegion.filter((x) => x.slug !== h.slug).slice(0, 3);
   const upd = fmtDate(h.updated_at), nUsed = an?.n_used ?? 0, lg = an?.langs ?? {};
   const faq = [
     { q: `${h.name_ko} 한국인 후기는 어떤가요?`, a: sat ? `한국인 후기 ${nUsed.toLocaleString()}건을 분석한 결과 ${sat.satisfied}%가 만족했고 ${sat.dissatisfied}%는 불만족이었어요.` : "한국인 후기를 분석하고 있어요." },
-    ...core.shown.filter((t) => t.mentions >= 5).slice(0, 3).map((t) => ({ q: `${h.name_ko} ${t.label}은 어떤가요?`, a: `${t.status === "warn" ? BAD_LINE[t.key] : GOOD_LINE[t.key] ?? ""} (후기 ${t.mentions}건 중 긍정 ${t.pos}건, 부정 ${t.neg}건)` })),
+    ...topicNotes.filter((t) => t.mentions >= 5).slice(0, 3).map((t) => ({ q: `${h.name_ko} ${t.label} 후기는 어떤가요?`, a: `${t.pos > 0 && t.neg > 0 ? "긍정과 부정 의견이 모두 있어요." : t.pos > 0 ? "긍정 의견만 확인됐어요." : "부정 의견만 확인됐어요."} 한국인 리뷰의 해당 항목 ${t.mentions}건 중 감정이 분류된 ${t.pos + t.neg}건에서 긍정 ${t.pos}건(${t.posPct}%), 부정 ${t.neg}건(${t.negPct}%)이에요.` })),
     ...(near?.stations?.[0] ? [{ q: `${h.name_ko}에서 가까운 역은 어디인가요?`, a: `${near.stations[0].name}역까지 도보 약 ${near.stations[0].walk_min}분(약 ${near.stations[0].meters}m)이에요. (OpenStreetMap 기준)` }] : []),
     ...(am && "korean_staff" in am ? [{ q: `${h.name_ko}은 한국어 응대가 가능한가요?`, a: am.korean_staff ? "숙소 정보에 한국어가 지원 언어로 표시돼 있어요." : "숙소 정보에 한국어는 지원 언어로 표시돼 있지 않아요." }] : []),
     { q: `${h.name_ko}은 어디서 예약하나요?`, a: "아래 예약 버튼을 누르면 Expedia 예약 페이지로 이동해요. 가격과 객실은 날짜에 따라 달라지니 예약 화면에서 확인하세요." },
@@ -57,11 +59,11 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
   };
   const crumbs = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
     { "@type": "ListItem", position: 1, name: "Stay-at", item: SITE_URL }, { "@type": "ListItem", position: 2, name: h.country || h.country_code, item: `${SITE_URL}/${h.country_code}` },
-    { "@type": "ListItem", position: 3, name: h.region, item: `${SITE_URL}/${h.country_code}/${h.region_slug}` }, { "@type": "ListItem", position: 4, name: h.name_ko, item: `${SITE_URL}/hotels/${h.slug}` }] };
+    { "@type": "ListItem", position: 3, name: destinationOf(h).name, item: `${SITE_URL}/${h.country_code}/${destinationOf(h).slug}` }, { "@type": "ListItem", position: 4, name: h.name_ko, item: `${SITE_URL}/hotels/${h.slug}` }] };
   return (
     <main className="wrap detail">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([ld, crumbs]) }} />
-      <Link href={`/${h.country_code}/${h.region_slug}`} className="back"><Icon name="back" size={16} /> {h.region} 숙소 목록</Link>
+      <Link href={`/${h.country_code}/${destinationOf(h).slug}`} className="back"><Icon name="back" size={16} /> {destinationOf(h).name} 숙소 목록</Link>
       <Reveal><Gallery images={imgs} alt={h.name_ko} /></Reveal>
 
       <Reveal>
@@ -81,11 +83,10 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
           <p className="big-sat"><b>{nUsed.toLocaleString()}건</b> 중 <b className="gt">{sat.satisfied}%</b>가 만족했어요</p>
           <SatisfactionBar s={sat} />
           <p className="note mt">분석한 후기 {an.n.toLocaleString()}건(한국어 {lg.ko ?? 0} · 영어 {lg.en ?? 0}){nUsed < 30 ? " · 한국어 후기가 적어 참고용이에요" : ""}{ov && ov.n >= 30 ? ` · 해외 투숙객 포함 전체 후기 ${ov.n.toLocaleString()}건 기준 만족 ${ov.satisfied}%` : ""}</p>
-          <div className="pc">
-            <div><h3>칭찬이 많은 점</h3>
-              {praise.length ? <ul className="plist">{praise.map((a) => <li key={a.key} className="good"><b>{a.label}</b><span>{GOOD_LINE[a.key]}</span><em>{(a.sites ?? 0) >= 2 ? `${a.sites}개 사이트 공통` : `${a.pos}건`}</em></li>)}</ul> : <p className="mute">뚜렷한 칭찬 항목이 아직 없어요.</p>}</div>
-            <div><h3>아쉬운 점</h3>
-              {gripe.length ? <ul className="plist">{gripe.map((a) => <li key={a.key} className="warn"><b>{a.label}</b><span>{BAD_LINE[a.key]}</span><em>{(a.sites ?? 0) >= 2 ? `${a.sites}개 사이트 공통` : `${a.neg}건`}</em></li>)}</ul> : <p className="mute">눈에 띄는 불만 항목은 없었어요.</p>}</div>
+          <div className="topic-summary">
+            <h3>항목별 한국인 평가</h3>
+            <p className="note">각 항목의 긍정·부정 비율은 감정이 분류된 한국인 투숙객 리뷰를 기준으로 계산했어요. 같은 항목에 양쪽 평가가 있으면 하나의 카드에서 함께 보여드려요.</p>
+            <TopicInsights items={topicNotes} />
           </div>
           <KeywordChips kw={{ pos: an.keywords.pos.slice(0, 8), neg: an.keywords.neg.slice(0, 8) }} />
           <p className="note mt">{an.sources.map((s) => `${s.label} ${s.n}건`).join(" · ")}. 후기 문장의 키워드로 분류한 경향이에요. 블로그·카페 글은 긍정 쪽으로 치우칠 수 있어요.</p>
@@ -93,14 +94,6 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
       ) : (
         <Reveal><section className="panel"><h2><Icon name="users" size={18} /> 한국인 후기 한눈에</h2><p className="mute">한국인이 남긴 후기를 모아 분석하는 중이에요. 분석이 끝나면 만족도와 칭찬·단점이 여기에 표시돼요.</p></section></Reveal>
       )}
-
-      {core.shown.length > 0 && <Reveal><section className="panel mt"><h2><Icon name="check" size={18} /> 숙박 핵심 체크</h2>
-        <CoreGrid items={core.shown} />
-        {core.unknown.length > 0 && <p className="note mt">후기에서 거의 언급되지 않은 항목: {core.unknown.join(", ")}</p>}</section></Reveal>}
-
-      {issues.length > 0 && <Reveal><section className="panel mt danger"><h2><Icon name="alert" size={18} /> 예약 전에 알아둘 단점</h2>
-        <ul className="issues">{issues.map((i) => <li key={i.key}><b>{i.label}</b><span>{i.line}</span><em>후기 {i.neg}건에서 언급 (해당 항목 언급의 {i.share}%){i.ko > 0 ? ` · 한국인 ${i.ko}건` : ""}</em>
-          {i.evidence.length > 0 && <div className="evid">{i.evidence.map((e, k) => <q key={k}>{e.text}<small> — {pname(e.src)}</small></q>)}</div>}</li>)}</ul></section></Reveal>}
 
       {(trav.length > 0 || gaps.length > 0) && <Reveal><section className="panel mt"><h2><Icon name="users" size={18} /> 누가 어떻게 느꼈나</h2>
         {trav.length > 0 && <div className="nchips">{trav.map((t) => <span key={t.key} className="nchip on">{t.label} 후기 {t.n}건{t.satisfied != null ? ` · 만족 ${t.satisfied}%` : ""}</span>)}</div>}

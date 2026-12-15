@@ -15,7 +15,7 @@ export type Analysis = { n: number; n_used?: number; langs?: Record<string, numb
   sources: { source: string; label: string; n: number; ko?: number }[];
   satisfaction: { satisfied: number; neutral: number; dissatisfied: number } | null; overall?: { satisfied: number; neutral: number; dissatisfied: number; n: number } | null;
   topics?: Topic[]; aspects?: Topic[]; travelers?: { key: string; label: string; n: number; satisfied: number | null }[];
-  keywords: { pos: { word: string; count: number }[]; neg: { word: string; count: number }[] }; evidence?: Record<string, { src: string; text: string }[]> };
+  keywords: { pos: { word: string; count: number }[]; neg: { word: string; count: number }[] }; evidence?: Record<string, { src: string; text: string }[]>; evidence_positive?: Record<string, { src: string; text: string }[]> };
 export type Hotel = {
   slug: string; name_ko: string; name_en: string; area: string; stars: number | null;
   hero_image: string | null; images?: string[]; affiliate_url: string;
@@ -110,7 +110,7 @@ function localHotels(): Hotel[] {
   for (const h of [...readDir("pipeline/out"), ...readDir("data/hotels")]) m.set(h.slug, h);   // data/hotels가 우선
   const hs = [...m.values()];
   const bad = hs.filter((h) => !/\/affiliates\/|affcid=/.test(h.affiliate_url)).map((h) => h.slug);
-  if (bad.length) console.warn(`[Stay-at] 제휴 링크가 아닌 숙소 ${bad.length}곳: 예약돼도 수익이 잡히지 않아요. pipeline의 relink.py로 바꾸세요 → ${bad.join(", ")}`);
+  if (bad.length) console.warn(`[Stay-at] Expedia Creator 제휴 링크가 확인되지 않은 숙소 ${bad.length}곳: data/hotels/<slug>.json의 affiliate_url에 계정에서 발급받은 Creator 링크를 입력하세요 → ${bad.join(", ")}`);
   return hs;
 }
 async function loadHotels(): Promise<Hotel[]> {

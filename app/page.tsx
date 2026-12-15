@@ -8,9 +8,9 @@ import { Icon } from "./ui/Icon";
 export const revalidate = 3600;
 const PLATFORMS = ["Expedia", "Booking.com", "Trip.com", "Agoda", "Google", "여기어때", "야놀자", "네이버 블로그"];
 const STEPS = [
-  { icon: "layers", t: "후기를 모아요", d: "여러 사이트와 구글·네이버의 후기를 모아요." },
-  { icon: "users", t: "한국인 기준으로 읽어요", d: "만족과 불만족, 방음·수압·주차 같은 항목을 정리해요." },
-  { icon: "check", t: "예약 전 필요한 것만", d: "칭찬과 단점, 위치를 한눈에 보여드려요." },
+  { icon: "layers", t: "숙소 정보를 모아요", d: "Expedia 숙소 정보와 여러 예약 플랫폼에서 확인 가능한 평점·후기를 모아요." },
+  { icon: "users", t: "한국인 리뷰를 따로 살펴요", d: "한국인 투숙객으로 확인되는 후기에서 만족·불만족과 항목별 평가를 나눠요." },
+  { icon: "check", t: "예약 전 핵심을 보여드려요", d: "청결·객실·조식·시설 등 실제 후기에서 나온 긍정·부정 비율을 정리해요." },
 ];
 
 export default async function Home() {
@@ -25,7 +25,7 @@ export default async function Home() {
         <div className="hero-copy">
           <span className="eyebrow"><Icon name="sparkle" size={14} /> Stay-at</span>
           <h1>한국인을 위한<br /><span className="gt">숙소 분석기</span></h1>
-          <p className="lead">여러 사이트의 후기를 모아 <b>한국인은 만족했는지, 방음·수압·주차 같은 단점은 없는지</b> 먼저 알려드려요.</p>
+          <p className="lead">여러 플랫폼의 평점과 <b>한국인 투숙객 후기를 바탕으로 만족도와 예약 전에 확인할 점</b>을 먼저 정리해드려요.</p>
           <div className="hero-cta"><Link href="#destinations" className="btn primary">여행지 고르기 <Icon name="arrow" size={18} /></Link></div>
         </div>
         <div className="hero-vis">
@@ -51,7 +51,7 @@ export default async function Home() {
                 <Link href={`/${g.cc}`} className="dtop"><span className="flag">{flag(g.cc)}</span><div><b>{g.country}</b><small>지역 {g.regions.length}곳 · 숙소 {g.regions.reduce((s, r) => s + r.hotels.length, 0)}곳</small></div><Icon name="arrow" size={18} /></Link>
                 <div className="dregions">
                   {g.regions.map((r) => <Link key={r.slug} href={`/${g.cc}/${r.slug}`} className="dchip">{r.name}<em>{r.hotels.length}</em></Link>)}
-                  {(COMING_SOON.find((c) => c.cc === g.cc)?.regions ?? []).filter((n) => !g.regions.some((r) => r.name === n)).map((n) => <span key={n} className="dchip soon">{n}<em>곧</em></span>)}
+                  {(COMING_SOON.find((c) => c.cc === g.cc)?.regions ?? []).filter((n) => !g.regions.some((r) => r.subregions.some((s) => s.name === n))).map((n) => <span key={n} className="dchip soon">{n}<em>곧</em></span>)}
                 </div>
               </div>
             </Reveal>

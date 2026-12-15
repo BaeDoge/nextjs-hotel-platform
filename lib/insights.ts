@@ -43,17 +43,39 @@ export function verdictOf(h: Hotel): { tone: Tone; label: string } | undefined {
   return s.satisfied >= 80 ? { tone: "good", label: "한국인 추천" } : s.satisfied < 60 ? { tone: "warn", label: "확인 필요" } : { tone: "info", label: "무난해요" };
 }
 
-export function topAspects(h: Hotel): { praise: Topic[]; gripe: Topic[] } {
-  const a = topicsOf(h);
+export function topAspects(h: Hotel): { praise: Topic[]; gripe: Topic[]; mixed: Topic[] } {
+  const a = topicsOf(h).map(koreanTopic);
   return {
-    praise: [...a].filter((x) => x.pos >= 3 && x.pos > x.neg).sort((p, q) => q.pos - p.pos).slice(0, 3),
-    gripe: [...a].filter((x) => x.neg >= 3 && x.neg / Math.max(1, x.mentions) >= 0.15).sort((p, q) => q.neg - p.neg).slice(0, 3),
+    praise: [...a].filter((x) => x.pos >= 3 && x.neg === 0).sort((p, q) => q.pos - p.pos).slice(0, 3),
+    gripe: [...a].filter((x) => x.neg >= 3 && x.pos === 0 && x.neg / Math.max(1, x.mentions) >= 0.15).sort((p, q) => q.neg - p.neg).slice(0, 3),
+    mixed: [...a].filter((x) => x.pos > 0 && x.neg > 0).sort((p, q) => (q.pos + q.neg) - (p.pos + p.neg)).slice(0, 3),
   };
+}
+
+type ReviewExcerpt = { src: string; text: string };
+export type TopicInsight = { key: string; label: string; mentions: number; pos: number; neg: number; posPct: number; negPct: number; unclassified: number; status: "good" | "mixed" | "warn"; positiveEvidence: ReviewExcerpt[]; negativeEvidence: ReviewExcerpt[] };
+
+function koreanTopic(t: Topic): Topic {
+  return { ...t, mentions: t.ko_mentions ?? t.mentions, pos: t.ko_pos ?? t.pos, neg: t.ko_neg ?? t.neg };
+}
+
+export function topicInsights(h: Hotel): TopicInsight[] {
+  return topicsOf(h).map(koreanTopic).filter((t) => t.mentions >= 3 && (t.pos > 0 || t.neg > 0)).map((t) => {
+    const opinions = t.pos + t.neg;
+    const posPct = opinions ? Math.round((t.pos / opinions) * 100) : 0;
+    return {
+      key: t.key, label: t.label, mentions: t.mentions, pos: t.pos, neg: t.neg,
+      posPct, negPct: 100 - posPct, unclassified: Math.max(0, t.mentions - opinions),
+      status: (t.pos > 0 && t.neg > 0 ? "mixed" : t.pos > 0 ? "good" : "warn") as TopicInsight["status"],
+      positiveEvidence: h.analysis?.evidence_positive?.[t.key] ?? [],
+      negativeEvidence: h.analysis?.evidence?.[t.key] ?? [],
+    };
+  }).sort((a, b) => b.mentions - a.mentions);
 }
 
 // 숙박 핵심 체크: 후기에 3번 이상 나온 항목만 상태를 보여주고, 안 나온 항목은 따로 모아서 알려준다
 export function coreTopics(h: Hotel): { shown: (Topic & { status: "good" | "mixed" | "warn" })[]; unknown: string[] } {
-  const by = new Map(topicsOf(h).map((t) => [t.key, t]));
+  const by = new Map(topicsOf(h).map((t) => [t.key, koreanTopic(t)]));
   const shown = CORE.map((k) => by.get(k)).filter((t): t is Topic => !!t && t.mentions >= 3)
     .map((t) => ({ ...t, status: (t.pos >= 2 * t.neg && t.pos >= 2 ? "good" : t.neg >= 2 && t.neg >= t.pos ? "warn" : "mixed") as "good" | "mixed" | "warn" }));
   return { shown, unknown: CORE.filter((k) => !by.get(k) || (by.get(k)?.mentions ?? 0) < 3).map((k) => TOPIC_LABEL[k]) };
@@ -62,8 +84,8 @@ export function coreTopics(h: Hotel): { shown: (Topic & { status: "good" | "mixe
 // 단점 사전 고지: 부정 언급이 눈에 띄는 항목 TOP3
 export function issuesOf(h: Hotel) {
   const ev = h.analysis?.evidence ?? {};
-  return topicsOf(h).filter((t) => t.neg >= 3 && t.neg / Math.max(1, t.mentions) >= 0.15).sort((a, b) => b.neg - a.neg).slice(0, 3)
-    .map((t) => ({ key: t.key, label: t.label, neg: t.neg, share: Math.round((t.neg / t.mentions) * 100), ko: t.ko_neg ?? 0, line: BAD_LINE[t.key] ?? "", evidence: ev[t.key] ?? [] }));
+  return topicsOf(h).map(koreanTopic).filter((t) => t.neg >= 3 && t.neg / Math.max(1, t.mentions) >= 0.15).sort((a, b) => b.neg - a.neg).slice(0, 3)
+    .map((t) => ({ key: t.key, label: t.label, neg: t.neg, share: Math.round((t.neg / t.mentions) * 100), ko: t.neg, line: BAD_LINE[t.key] ?? "", evidence: ev[t.key] ?? [] }));
 }
 
 // 한국인과 해외 투숙객이 다르게 느낀 항목

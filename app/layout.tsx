@@ -4,14 +4,14 @@ import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const TITLE = "Stay-at · 한국인을 위한 숙소 분석기";
-const DESC = "여러 예약 사이트의 후기를 모아, 한국인 투숙객은 만족했는지 불만족했는지 항목별로 보여주는 숙소 분석기. 오사카 호텔 한국인 후기와 평점을 한눈에 비교하세요.";
+const DESC = "Expedia에 등록된 호텔과 리조트의 정보, 여러 예약 사이트의 평점과 한국인 투숙객 후기를 모아 예약 전에 궁금한 정보를 정리합니다.";
 const g = process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION, n = process.env.NEXT_PUBLIC_NAVER_VERIFICATION;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: TITLE, template: `%s · ${SITE_NAME}` },
   description: DESC,
-  keywords: ["오사카 호텔", "오사카 숙소 추천", "한국인 후기", "호텔 후기 분석", "일본 호텔 평점", "숙소 비교"],
+  keywords: ["호텔 추천", "리조트", "한국인 후기", "한국인 리뷰", "호텔 후기 분석", "숙소 비교", "Expedia"],
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
   openGraph: { title: TITLE, description: DESC, type: "website", locale: "ko_KR", siteName: SITE_NAME, url: "/" },
@@ -34,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="nav">
           <div className="nav-in">
             <Link href="/" className="brand"><span className="logo" aria-hidden="true" />Stay-at</Link>
-            <nav aria-label="주요 메뉴"><Link href="/#explore">숙소 분석</Link><Link href="/#how">분석 방법</Link></nav>
+            <nav aria-label="주요 메뉴"><Link href="/#destinations">숙소 찾기</Link><Link href="/#how">분석 방법</Link></nav>
           </div>
         </header>
         {children}

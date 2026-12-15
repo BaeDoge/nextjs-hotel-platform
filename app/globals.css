@@ -161,3 +161,28 @@ a.dchip:hover{background:var(--ink);color:#0b1020}.dchip em{font-style:normal;fo
 .pin span{display:block;width:100%;height:100%;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 3px rgba(0,0,0,.25)}.pin span.cur{border-width:3px;box-shadow:0 0 0 5px rgba(255,255,255,.28)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0d1428;color:#f3f5ff}.leaflet-popup-content a{color:#9db0ff}.leaflet-container{font-family:var(--font)}
 @media(max-width:720px){.rc-r{grid-template-columns:96px 1fr 38px 44px}}
+
+
+/* 한국인 리뷰 항목별 감정 비율 */
+.topic-summary{margin:22px 0 12px}.topic-summary>h3{margin-bottom:5px}
+.topic-insights-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:12px;margin-top:14px}
+.topic-insight{min-width:0;padding:16px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.035)}
+.topic-insight.mixed{border-color:rgba(167,139,250,.4)}.topic-insight.warn{border-color:rgba(255,184,77,.35)}
+.topic-insight-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.topic-insight-head>div{display:grid;gap:2px}.topic-insight-head b{font-size:16px}.topic-insight-head small{font-size:12px;color:var(--dim)}
+.topic-insight-head>span{padding:3px 9px;border-radius:99px;background:var(--card2);font-size:11px;font-weight:800;color:var(--mute);white-space:nowrap}
+.topic-insight.good .topic-insight-head>span{color:var(--good);background:rgba(52,224,161,.1)}
+.topic-insight.warn .topic-insight-head>span{color:var(--warn);background:rgba(255,184,77,.1)}
+.topic-insight-bar{display:flex;height:11px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.08)}
+.topic-insight-bar i{display:block;height:100%}.topic-insight-bar .positive{background:var(--good)}.topic-insight-bar .negative{background:var(--warn)}
+.topic-insight-counts{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:9px;font-size:13px}
+.positive-text{color:var(--good)}.negative-text{color:var(--warn)}
+.topic-insight-note{font-size:11px;color:var(--dim);margin:7px 0 0}
+.topic-evidence{display:grid;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.topic-evidence>small{font-size:11px;font-weight:800;color:var(--mute)}
+.topic-evidence q{font-size:13px;line-height:1.5;color:var(--ink);quotes:"“" "”"}
+.topic-evidence q span{display:block;margin-top:2px;font-size:11px;color:var(--dim)}
+.map-fallback{position:relative;display:flex;flex-direction:column;justify-content:space-between;background:#101827}
+.map-fallback iframe{width:100%;height:calc(100% - 62px);min-height:180px;border:0;filter:none}
+.map-fallback>a{position:absolute;right:10px;top:10px;padding:7px 11px;border:1px solid rgba(255,255,255,.22);border-radius:99px;background:rgba(7,11,23,.88);font-size:12px;font-weight:700}
+.map-fallback>p{margin:0;padding:8px 12px;color:var(--mute);font-size:11px}

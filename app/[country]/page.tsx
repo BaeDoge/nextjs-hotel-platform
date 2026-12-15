@@ -26,7 +26,7 @@ export default async function CountryPage({ params }: { params: Promise<{ countr
         {g.regions.map((r, i) => (
           <Link key={r.slug} href={`/${g.cc}/${r.slug}`} className="card region" style={{ animationDelay: `${i * 70}ms` }}>
             <div className="card-img">{r.hotels[0]?.hero_image ? <img src={r.hotels[0].hero_image} alt={`${r.name} 대표 사진`} referrerPolicy="no-referrer" loading="lazy" /> : <div className="ph" />}<div className="card-shade" /></div>
-            <div className="card-b"><h3>{r.name}</h3><p className="en">숙소 {r.hotels.length}곳 분석</p></div>
+            <div className="card-b"><h3>{r.name}</h3><p className="en">세부 지역 {r.subregions.length}곳 · 숙소 {r.hotels.length}곳 분석</p></div>
           </Link>
         ))}
       </div>

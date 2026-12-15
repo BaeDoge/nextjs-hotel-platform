@@ -83,7 +83,7 @@ cd pipeline
 uv sync
 uv run playwright install chromium
 Copy-Item .env.example .env
-uv run python collect.py --expedia-url "<Expedia 숙소 링크 또는 Creator 제휴 링크>" --dry-run
+uv run python collect.py --expedia-url "<Expedia 숙소 링크 또는 Creator 제휴 링크>" --dry-run --evidence
 ~~~
 
 수집 결과는 pipeline/out에 저장되고, 기본 설정에서는 웹사이트가 읽을 수 있는 JSON 파일도 저장소 루트의 data/hotels에 생성됩니다. --dry-run 옵션은 Supabase 업로드를 건너뜁니다.
@@ -173,8 +173,8 @@ relink.py를 이용하면 Creator 링크의 추적 파라미터를 기존 Expedi
 
 ## 데이터 처리 원칙
 
-- 한국어 후기 문장은 분석 과정에서 사용하며 웹사이트의 숙소 JSON에는 저장하지 않습니다.
-- 저장되는 후기 정보는 집계된 평점, 표본 수, 감정 비율, 키워드 및 항목별 언급 횟수입니다.
+- 후기 원문 전체는 저장하지 않습니다. `--evidence` 옵션을 사용하면 한국인 투숙객이 한국어로 작성한 짧은 근거 문구를 항목별 긍정·부정 각각 최대 3개까지 저장합니다.
+- 저장되는 후기 정보는 집계된 평점, 표본 수, 감정 비율, 키워드 및 항목별 언급 횟수입니다. `--evidence`를 지정한 경우에만 한국인 투숙객의 한국어 리뷰에서 추출한 짧은 근거 문구도 함께 저장됩니다.
 - 숙소 정보, 플랫폼별 평점, 이미지 URL, 일부 편의시설 정보와 주변 장소 집계는 웹사이트 데이터에 저장됩니다.
 - 숙소별 후기 표본과 플랫폼 수집 범위는 다를 수 있습니다. 점수가 비어 있다면 필요한 데이터나 표본 기준이 충족되지 않았다는 의미입니다.
 
