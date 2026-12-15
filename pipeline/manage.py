@@ -147,7 +147,8 @@ def discover_and_collect():
         return
     slug = re.sub(r"[^\w-]+", "-", destination.lower(), flags=re.UNICODE).strip("-") or "destination"
     queue_path = f"out/queues/{slug}.csv"
-    print(f"\n{destination}의 Expedia 추천 숙소를 찾고 제휴 링크를 생성합니다.")
+    maximum = discover_max_hotels()
+    print(f"\n{destination}의 Expedia 추천 숙소를 최대 {maximum}곳까지 찾고 제휴 링크를 생성합니다.")
     print("추적 링크가 확인된 숙소만 상세 정보와 후기를 수집합니다.")
     result = run_script("discover.py", ["--destination", destination, "--out", queue_path, "--max", str(maximum)])
     if result not in (0, 3):
