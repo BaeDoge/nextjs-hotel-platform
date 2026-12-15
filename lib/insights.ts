@@ -10,12 +10,14 @@ export const topicsOf = (h: Hotel): Topic[] => h.analysis?.topics ?? h.analysis?
 export const fmtDate = (d?: string | null) => (d ? d.replace(/-/g, ".") : null);
 
 // 한국인이 예약 전에 자주 확인하는 항목 (Expedia 숙소 페이지에 표시된 정보 기준, '있어요'로 확인된 것만 보여준다)
+// 숙소라면 당연히 있을 법한 기본 편의시설은 제외하고, 예약 결정에 차이를 만드는 정보만 노출한다.
 export const CHECKLIST = [
-  { key: "korean_staff", label: "한국어 응대", icon: "language" }, { key: "breakfast", label: "조식", icon: "coffee" },
-  { key: "bathtub", label: "욕조", icon: "bath" }, { key: "washer", label: "세탁", icon: "washer" },
-  { key: "nosmoking", label: "금연", icon: "ban" }, { key: "front24", label: "24시간 프런트", icon: "clock" },
-  { key: "luggage", label: "짐 보관", icon: "luggage" }, { key: "wifi", label: "무료 Wi-Fi", icon: "wifi" },
-  { key: "aircon", label: "에어컨", icon: "snow" }, { key: "elevator", label: "엘리베이터", icon: "elevator" }, { key: "fridge", label: "냉장고", icon: "fridge" },
+  { key: "korean_staff", label: "한국어 응대", icon: "language" },
+  { key: "front24", label: "24시간 프런트", icon: "clock" },
+  { key: "luggage", label: "짐 보관", icon: "luggage" },
+  { key: "washer", label: "세탁 시설", icon: "washer" },
+  { key: "nosmoking", label: "금연 시설", icon: "ban" },
+  { key: "fridge", label: "객실 냉장고", icon: "fridge" },
 ] as const;
 
 export const GOOD_LINE: Record<string, string> = {
@@ -53,24 +55,103 @@ export function topAspects(h: Hotel): { praise: Topic[]; gripe: Topic[]; mixed: 
 }
 
 type ReviewExcerpt = { src: string; text: string };
-export type TopicInsight = { key: string; label: string; mentions: number; pos: number; neg: number; posPct: number; negPct: number; unclassified: number; status: "good" | "mixed" | "warn"; positiveEvidence: ReviewExcerpt[]; negativeEvidence: ReviewExcerpt[] };
+export type TopicInsight = {
+  key: string;
+  label: string;
+  mentions: number;
+  pos: number;
+  neg: number;
+  posPct: number;
+  negPct: number;
+  status: "good" | "mixed" | "warn";
+  mode: "sentiment" | "incident";
+  positiveEvidence: ReviewExcerpt[];
+  negativeEvidence: ReviewExcerpt[];
+  incidentCount?: number;
+  incidentRate?: number;
+  incidentIsReviewCount?: boolean;
+  baseReviews?: number;
+};
 
 function koreanTopic(t: Topic): Topic {
   return { ...t, mentions: t.ko_mentions ?? t.mentions, pos: t.ko_pos ?? t.pos, neg: t.ko_neg ?? t.neg };
 }
 
+// 일반 품질 항목과 문제 발생형 항목은 서로 다른 기준으로 보여준다.
+export const INCIDENT_TOPICS = new Set([
+  "smell", "bugs", "mold", "smoking", "safety", "theft", "harassment", "fire", "leak",
+]);
+
 export function topicInsights(h: Hotel): TopicInsight[] {
-  return topicsOf(h).map(koreanTopic).filter((t) => t.mentions >= 3 && (t.pos > 0 || t.neg > 0)).map((t) => {
-    const opinions = t.pos + t.neg;
-    const posPct = opinions ? Math.round((t.pos / opinions) * 100) : 0;
-    return {
-      key: t.key, label: t.label, mentions: t.mentions, pos: t.pos, neg: t.neg,
-      posPct, negPct: 100 - posPct, unclassified: Math.max(0, t.mentions - opinions),
-      status: (t.pos > 0 && t.neg > 0 ? "mixed" : t.pos > 0 ? "good" : "warn") as TopicInsight["status"],
-      positiveEvidence: h.analysis?.evidence_positive?.[t.key] ?? [],
-      negativeEvidence: h.analysis?.evidence?.[t.key] ?? [],
-    };
-  }).sort((a, b) => b.mentions - a.mentions);
+  const baseReviews = Math.max(0, h.analysis?.n_used ?? 0);
+  const all = topicsOf(h).map(koreanTopic).filter((t) => t.mentions >= 3);
+  const sentiment = all
+    .filter((t) => !INCIDENT_TOPICS.has(t.key) && t.pos + t.neg >= 3)
+    .map((t) => {
+      const opinions = t.pos + t.neg;
+      const posPct = opinions ? Math.round((t.pos / opinions) * 100) : 0;
+      return {
+        key: t.key, label: t.label, mentions: t.mentions, pos: t.pos, neg: t.neg,
+        posPct, negPct: 100 - posPct,
+        status: (t.pos > 0 && t.neg > 0 ? "mixed" : t.pos > 0 ? "good" : "warn") as TopicInsight["status"],
+        mode: "sentiment" as const,
+        positiveEvidence: h.analysis?.evidence_positive?.[t.key] ?? [],
+        negativeEvidence: h.analysis?.evidence?.[t.key] ?? [],
+      };
+    })
+    .sort((a, b) => b.mentions - a.mentions)
+    .slice(0, 6);
+
+  const incidents = all
+    .filter((t) => INCIDENT_TOPICS.has(t.key) && t.neg > 0)
+    .map((t) => {
+      const reviewCount = t.ko_review_neg;
+      const incidentCount = reviewCount ?? t.neg;
+      const rate = baseReviews ? (incidentCount / baseReviews) * 100 : 0;
+      return {
+        key: t.key, label: t.label, mentions: t.mentions, pos: 0, neg: incidentCount,
+        posPct: 0, negPct: 100, status: "warn" as const, mode: "incident" as const,
+        positiveEvidence: [],
+        negativeEvidence: h.analysis?.evidence?.[t.key] ?? [],
+        incidentCount,
+        incidentRate: rate,
+        incidentIsReviewCount: reviewCount != null,
+        baseReviews,
+      };
+    })
+    .sort((a, b) => b.incidentCount - a.incidentCount);
+
+  return [...sentiment, ...incidents];
+}
+
+export type PrebookFaq = { q: string; a: string };
+
+// FAQ는 비율을 반복하지 않고, 집계에서 확인된 내용을 실제 예약·입실 전 행동으로 연결한다.
+export function prebookFaq(h: Hotel): PrebookFaq[] {
+  const topics = topicsOf(h).map(koreanTopic);
+  const faq: PrebookFaq[] = [];
+  const facility = topics.find((t) => t.key === "facility" && t.neg >= 3);
+  if (facility) {
+    faq.push({
+      q: "객실 상태를 예약 전에 확인해야 할까요?",
+      a: "시설 상태와 노후도에 관한 의견이 확인돼요. 객실 타입이나 동에 따라 차이가 있을 수 있으니 예약 화면의 객실 사진과 최근 리뉴얼 여부를 확인하는 편이 좋아요.",
+    });
+  }
+  const incidents = topics.filter((t) => INCIDENT_TOPICS.has(t.key) && t.neg > 0);
+  if (incidents.length) {
+    const labels = incidents.slice(0, 2).map((t) => t.label).join("·");
+    faq.push({
+      q: `${labels} 관련해 확인할 점이 있나요?`,
+      a: "일부 한국인 후기에서 관련 불편이 언급됐어요. 금연 객실 여부와 객실 위치를 예약 단계에서 확인하고, 입실 직후 문제가 발견되면 머무르기 전에 프런트에 알려 조치를 요청하세요.",
+    });
+  }
+  if (h.facts?.checkin || h.facts?.checkout) {
+    faq.push({
+      q: "체크인과 체크아웃은 몇 시인가요?",
+      a: `체크인은 ${h.facts.checkin ?? "숙소에 확인 필요"}, 체크아웃은 ${h.facts.checkout ?? "숙소에 확인 필요"}예요. 이른 도착이나 늦은 출발이 필요하면 사전에 가능 여부를 문의하세요.`,
+    });
+  }
+  return faq.slice(0, 3);
 }
 
 // 숙박 핵심 체크: 후기에 3번 이상 나온 항목만 상태를 보여주고, 안 나온 항목은 따로 모아서 알려준다
