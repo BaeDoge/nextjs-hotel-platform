@@ -140,10 +140,26 @@ def discover_and_collect():
     print(f"\n{destination}의 Expedia 추천 숙소를 찾고 제휴 링크를 생성합니다.")
     print("추적 링크가 확인된 숙소만 상세 정보와 후기를 수집합니다.")
     result = run_script("discover.py", ["--destination", destination, "--out", queue_path, "--max", "20"])
-    if result != 0:
-        print("\n제휴 링크가 준비된 숙소가 없어 후속 수집을 실행하지 않았습니다.")
+    if result not in (0, 3):
+        print("\n숙소 검색 단계에서 실패해 후속 수집을 실행하지 않았습니다.")
         return
-    print("\n제휴 링크 생성이 끝났습니다. 호텔 정보와 후기를 수집합니다.")
+
+    queue_file = PIPELINE_DIR / queue_path
+    try:
+        with queue_file.open("r", encoding="utf-8-sig", newline="") as file:
+            rows = list(csv.DictReader(file))
+    except OSError:
+        rows = []
+    ready = [row for row in rows if (row.get("affiliate_url") or "").strip()]
+    if not ready:
+        print("\n확인된 제휴 링크가 없어 후속 수집을 실행하지 않았습니다.")
+        return
+
+    if result == 3:
+        print(f"\n일부 숙소에서 링크 생성이 중단됐지만, 확인된 {len(ready)}곳은 대기열에 저장돼 있습니다.")
+        print("확인된 숙소부터 호텔 정보와 후기를 수집합니다.")
+    else:
+        print(f"\n제휴 링크 생성 완료: {len(ready)}곳. 호텔 정보와 후기를 수집합니다.")
     run_script("batch.py", ["--queue", queue_path, "--max-hotels", "20", "--sleep", "20"])
 
 
