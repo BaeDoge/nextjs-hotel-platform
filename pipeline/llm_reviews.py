@@ -20,15 +20,17 @@ def translate_reviews(reviews: list[dict[str, Any]], batch_size: int = 12) -> di
     if not enabled():
         return {"enabled": False, "translated": 0, "failed": 0, "model": None}
     model = os.getenv("OMNIROUTE_MODEL", "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf")
+    translate_english = os.getenv("OMNIROUTE_TRANSLATE_EN", "true").strip().lower() not in {"0", "false", "no", "off"}
+    skipped_languages = ("ko", None) if translate_english else ("ko", "en", None)
     pending = [(i, r) for i, r in enumerate(reviews)
-               if r.get("text") and r.get("lang") not in ("ko", "en", None)]
+               if r.get("text") and r.get("lang") not in skipped_languages]
     translated = failed = 0
     for start in range(0, len(pending), max(1, batch_size)):
         chunk = pending[start:start + max(1, batch_size)]
         items = [{"id": i, "text": (r.get("text") or "")[:1800]} for i, r in chunk]
         prompt = (
             "Translate each hotel guest review into natural Korean. Preserve meaning, "
-            "negation, severity, named amenities and specific complaints. Do not summarize, "
+            "negation, severity, named amenities and specific complaints. Redact guest names, email addresses, phone numbers, booking identifiers and room numbers as [개인정보]. Do not summarize, "
             "do not add facts. Return ONLY JSON: {\"items\":[{\"id\":integer,"
             "\"translation_ko\":string}]}.\nINPUT:\n" + json.dumps(items, ensure_ascii=False)
         )

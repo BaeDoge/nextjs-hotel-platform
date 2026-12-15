@@ -22,15 +22,22 @@ def main():
         if age >= a.older_than and d.get("affiliate_url"): rows.append((age, d))
     rows.sort(key=lambda x: -x[0]); rows = rows[:a.max_hotels]
     print(f"갱신 대상 {len(rows)}곳 (기준: {a.older_than:g}일 이상 지난 숙소)")
+    deployed_slugs = set()
     with sync_playwright() as p:
         ctx = collect.open_ctx(p, a.headless)
         for i, (age, d) in enumerate(rows, 1):
             print(f"\n=== [{i}/{len(rows)}] {d.get('name_ko') or d['slug']} (마지막 갱신 {age}일 전) ===")
             page = ctx.new_page()
-            try: collect.collect_one(page, d["affiliate_url"], a, affiliate_url=d["affiliate_url"])
+            try:
+                result = collect.collect_one(page, d["affiliate_url"], a, affiliate_url=d["affiliate_url"])
+                if result and (result.get("info") or {}).get("slug"):
+                    deployed_slugs.add(result["info"]["slug"])
             except Exception as e: print("오류:", e)
             finally: page.close()
             time.sleep(random.uniform(a.sleep * 0.5, a.sleep * 1.5))
         ctx.close()
+    if deployed_slugs and not a.dry_run and not a.no_site_data:
+        from git_deploy import deploy_generated
+        deploy_generated(deployed_slugs)
 
 if __name__ == "__main__": main()

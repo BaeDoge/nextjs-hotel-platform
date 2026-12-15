@@ -30,7 +30,7 @@ def add_common(ap):
     ap.add_argument("--limit", type=int, default=300, help="플랫폼별 리뷰 표본 수")
     ap.add_argument("--ko-limit", type=int, default=300, help="한국어 후기 최대 수")
     ap.add_argument("--deep", action="store_true", help="리뷰를 더 많이 모은다(플랫폼별 800건, 네이버 600건). 시간이 훨씬 오래 걸림")
-    ap.add_argument("--evidence", action="store_true", help="항목별로 후기 속 짧은 근거 문구를 함께 저장(기본은 집계만 저장)")
+    ap.add_argument("--evidence", action="store_true", help="항목별 상세 근거 문구를 기본 3개에서 최대 6개로 늘립니다")
     ap.add_argument("--headless", action="store_true", help="기본은 브라우저 창을 띄움(Expedia는 headless를 자주 차단)")
     ap.add_argument("--pause-on-block", action="store_true", help="봇 차단 화면이 보이면 멈추고, 브라우저에서 직접 확인(캡차 등)한 뒤 Enter로 이어간다")
     ap.add_argument("--ignore-health", action="store_true", help="연속 실패로 자동 제외된 플랫폼도 실행")
@@ -223,20 +223,26 @@ def key_problem(key):
         except Exception: pass
     return None
 
+def supabase_service_key():
+    """Prefer the current Supabase secret key; retain the legacy variable as fallback."""
+    return (os.getenv("SUPABASE_SECRET_KEY") or os.getenv("SUPABASE_SERVICE_KEY") or "").strip()
+
+
 def upload(a, aff, info, ko, results, summary, extra):
     from supabase import create_client
-    if not (os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_SERVICE_KEY")):
-        print("SUPABASE_URL/SUPABASE_SERVICE_KEY가 pipeline/.env에 없어 업로드를 건너뜁니다. (결과는 out/*.json에 저장됨)")
+    key = supabase_service_key()
+    if not (os.getenv("SUPABASE_URL") and key):
+        print("SUPABASE_URL/SUPABASE_SECRET_KEY가 pipeline/.env에 없어 업로드를 건너뜁니다. (결과는 out/*.json에 저장됨)")
         return {"status": "not_configured", "uploaded": False, "published": False, "reason": "supabase_credentials_missing"}
-    bad = key_problem(os.environ["SUPABASE_SERVICE_KEY"])
+    bad = key_problem(key)
     if bad:
         reason = f"invalid_supabase_key:{bad}"
-        print(f"SUPABASE_SERVICE_KEY에 {bad} 키가 들어 있습니다. Supabase > Project Settings > API Keys에서 service_role(또는 Secret) 키를 넣으세요. (anon 키에 쓰기 권한을 주지 마세요)")
+        print(f"SUPABASE_SECRET_KEY 또는 SUPABASE_SERVICE_KEY에 {bad} 키가 들어 있습니다. Supabase > Project Settings > API Keys에서 service_role(또는 Secret) 키를 넣으세요. (anon 키에 쓰기 권한을 주지 마세요)")
         return {"status": "invalid_credentials", "uploaded": False, "published": False, "reason": reason}
-    sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
+    sb = create_client(os.environ["SUPABASE_URL"], key)
     pair = max((r for r in results if r.get("rating_kr") and r.get("sample_all") and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)
     an = extra.get("analysis") or {}
-    published = a.publish or bool((pair and pair["sample_n"] >= 100) or an.get("n_used", 0) >= 50)
+    published = a.publish or bool((pair and pair["sample_n"] >= 100) or an.get("n_used", 0) >= 50 or (an.get("overall") or {}).get("n", 0) >= 50)
     nat = pair or next((r for r in results if r.get("nations")), None)
     rows = sb.table("hotels").upsert({"slug": info["slug"], "name_ko": ko or info["name"], "name_en": info["name"], "affiliate_url": aff,
         "images": (info.get("images_final") or info["images"][:8]), "hero_image": (info.get("images_final") or info["images"][:1] or [None])[0], "facts": info.get("facts"),
@@ -304,6 +310,9 @@ def main():
             result = collect_one(page, input_url, a, affiliate_url=tracked_url)
             if result is None:
                 raise SystemExit(2)
+            if not a.dry_run and not a.no_site_data:
+                from git_deploy import deploy_generated
+                deploy_generated([result.get("info", {}).get("slug")])
         finally:
             context.close()
 

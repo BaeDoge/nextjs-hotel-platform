@@ -93,24 +93,35 @@ discover.py와 batch.py는 지역 자동 수집 메뉴에서 연속 실행하는
 
 ## 환경변수
 
-pipeline/.env:
+설정 파일은 `pipeline/.env`입니다.
 
 | 변수 | 용도 |
 | --- | --- |
-| SUPABASE_URL | Supabase 프로젝트 URL |
-| SUPABASE_SERVICE_KEY | 수집기 전용 서버 측 service-role 또는 secret 키 |
-| SITE_URL | 페이지 재검증에 사용할 배포 사이트 주소 |
-| REVALIDATE_SECRET | 재검증 엔드포인트 공유 비밀값 |
-| KAKAO_REST_API_KEY | 선택적 카카오 검색 API 키 |
-| OMNIROUTE_BASE_URL | 다국어 후기 번역용 OpenAI 호환 API 주소 (예: `http://127.0.0.1:20128/v1`) |\n| OMNIROUTE_API_KEY | OmniRoute API 키 |\n| OMNIROUTE_MODEL | 기본 `Qwen3.6-35B-A3B-UD-Q4_K_M.gguf` |\n| OMNIROUTE_TIMEOUT | 요청 제한 시간(초), 기본 120 |\n| LLM_URL, LLM_MODEL | 한국어 호텔명 변환을 위한 선택적 OpenAI 호환 엔드포인트 |
+| `SUPABASE_URL` | Supabase 프로젝트 URL |
+| `SUPABASE_SECRET_KEY` | 수집·삭제용 서버 전용 `sb_secret_...` 키 |
+| `SUPABASE_SERVICE_KEY` | 기존 환경변수 이름도 하위 호환으로 지원합니다. `SUPABASE_SECRET_KEY`가 우선합니다. |
+| `OMNIROUTE_BASE_URL` | 다국어 후기 번역용 OpenAI 호환 API 주소 (예: `http://127.0.0.1:20128/v1`) |
+| `OMNIROUTE_API_KEY` | 로컬 OmniRoute API 키 |
+| `OMNIROUTE_MODEL` | 기본 `Qwen3.6-35B-A3B-UD-Q4_K_M.gguf` |
+| `OMNIROUTE_TIMEOUT` | LLM 요청 제한 시간(초), 기본 120 |\n| `OMNIROUTE_TRANSLATE_EN` | 영어 리뷰도 로컬 LLM 번역·분석, 기본 `true` (`false`이면 기존 규칙 사용) |
+| `DISCOVER_MAX_HOTELS` | 지역 자동 수집 최대 숙소 수, 기본 20 |
+| `AUTO_GIT_DEPLOY` | `true`이면 수집 완료 후 생성된 숙소 JSON과 이미지를 Git에 push |
+| `AUTO_GIT_REMOTE` | Git remote 이름, 기본 `origin` |
+| `AUTO_GIT_BRANCH` | 자동 배포를 허용할 브랜치, 기본 `main` |
+| `SITE_URL` | 페이지 재검증에 사용할 배포 사이트 주소 |
+| `REVALIDATE_SECRET` | 재검증 엔드포인트 공유 비밀값 |
+| `KAKAO_REST_API_KEY` | 선택적 카카오 검색 API 키 |
+| `LLM_URL`, `LLM_MODEL` | 한국어 호텔명 변환을 위한 선택적 OpenAI 호환 엔드포인트 |
 
-실제 인증정보는 저장소에 커밋하지 마세요. SUPABASE_SERVICE_KEY를 NEXT_PUBLIC_ 변수로 노출해서도 안 됩니다.
+실제 인증정보는 저장소에 커밋하지 마세요. `SUPABASE_SECRET_KEY`는 `NEXT_PUBLIC_` 변수로 노출해서는 안 됩니다. Secret 키는 서버 측 수집·삭제 작업에만 사용하고, 웹사이트 공개 조회에는 Publishable 키를 사용합니다.
 
 ## 데이터 저장 및 게시
 
 수집 결과는 pipeline/out/과 웹사이트용 data/hotels/에 저장되고, 호텔 이미지는 public/hotels/에 내려받습니다. 로컬 JSON 및 이미지 변경 사항은 저장소에 반영되어야 배포 웹사이트에 반영됩니다.
 
-Supabase가 설정된 환경에서는 수집 결과를 업로드합니다. 데이터는 게시 품질 기준을 충족할 때만 공개 처리합니다. 제휴 링크가 없거나 추적 링크 형식이 유효하지 않은 숙소는 로컬 숙소 데이터와 Supabase 업로드 단계로 넘어가지 않습니다.
+Supabase에는 수집 결과를 업로드합니다. 공개 조건은 한국어 평가 가능 리뷰 표본 또는 전체 언어 평가 가능 리뷰 표본으로 판단합니다. 전체 언어 리뷰가 충분하면 한국어 리뷰 수가 적더라도 공개할 수 있습니다. 제휴 링크가 없거나 추적 링크 형식이 유효하지 않은 숙소는 업로드하지 않습니다.
+
+`AUTO_GIT_DEPLOY=true`이면 단일 수집, 지역 수집, 기존 숙소 갱신이 끝난 뒤 생성된 숙소 JSON과 이미지 경로만 `git add`, `commit`, `push`합니다. 다른 파일이 이미 Git stage에 있으면 함께 배포되지 않도록 자동 배포를 중단합니다. `AUTO_GIT_BRANCH=main`을 지정하면 main 브랜치에서만 실행합니다. Git push에 성공하면 Vercel은 연결된 Git 브랜치 설정에 따라 배포를 시작합니다.
 
 ## 저장소 구조
 
@@ -137,6 +148,9 @@ pipeline/
 ## 데이터 처리 원칙
 
 - 후기 원문 전체를 웹사이트에 리뷰 코퍼스로 저장하지 않습니다.
-- 집계 평점, 실제 수집한 리뷰 텍스트 표본 수, 플랫폼 전체 표시 리뷰 수, 항목별 언급 수 및 만족도 비율을 저장합니다.\n- 전체 언어 만족도와 한국어 리뷰 만족도는 별도 지표로 유지하며, 서로 다른 모집단을 섞어 한국어 만족도로 표시하지 않습니다.\n- 외국어 원문은 호텔 JSON에 저장하지 않습니다. 로컬 LLM 번역은 분석 중 메모리에서만 사용하고, 사이트에는 집계 결과만 저장합니다.
-- 리뷰 감정 분석은 키워드와 패턴 기반이므로 전반적인 경향을 나타냅니다.
+- 상세 분석에는 개인정보 패턴을 제거한 짧은 발췌 일부만 표시합니다. 이메일, 연락처, URL, 예약 식별번호 등은 저장 전에 가리며, 전체 리뷰를 노출하지 않습니다.
+- 집계 평점, 실제 수집한 리뷰 텍스트 표본 수, 플랫폼 전체 표시 리뷰 수, 항목별 언급 수 및 만족도 비율을 저장합니다.
+- 전체 언어 만족도와 한국어 리뷰 만족도는 별도 지표로 유지하며, 서로 다른 모집단을 섞어 한국어 만족도로 표시하지 않습니다.
+- 외국어 원문은 호텔 JSON에 저장하지 않습니다. 로컬 LLM 번역은 분석 중 메모리에서만 사용하고, 사이트에는 집계 및 짧은 근거 발췌만 저장합니다.
+- 리뷰 감정 분석은 키워드·패턴 기반이며, 번역된 외국어 리뷰는 같은 항목 체계로 분석합니다. 결과는 수집된 표본의 경향이지 전체 투숙객의 확정적 의견은 아닙니다.
 - CAPTCHA나 접근 제어를 우회하지 않습니다. 외부 자료와 이미지의 재배포 전에는 각 제공자의 이용 조건을 확인해야 합니다.
