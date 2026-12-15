@@ -1,10 +1,11 @@
 """Expedia Creator Toolbox 링크 생성과 추적 URL 검증."""
 from __future__ import annotations
 
+import json
 import pathlib
 import re
 import time
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 CREATOR_DASHBOARD_URL = "https://creator.expediagroup.com/app/dash"
 GET_LINK_RE = re.compile(r"get\s*link", re.IGNORECASE)
@@ -93,27 +94,99 @@ def _wait_for_get_link(context, preferred_page, timeout_seconds=25):
     return preferred_page, None
 
 
+def _display_url(value: str) -> str:
+    """로그에 URL 쿼리/프래그먼트(토큰 등이 들어갈 수 있음)를 노출하지 않는다."""
+    try:
+        parsed = urlsplit(value)
+        return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, "", ""))
+    except ValueError:
+        return value.split("?", 1)[0].split("#", 1)[0]
+
+
+def _watch_creator_tabs(context):
+    """Creator Toolbox 수동 실행 중 새 탭 생성과 실제 URL 이동을 기록한다."""
+    watched = set()
+
+    def watch(candidate):
+        marker = id(candidate)
+        if marker in watched:
+            return
+        watched.add(marker)
+        try:
+            print(f"  [브라우저 탭 생성] {_display_url(candidate.url)}")
+        except Exception:
+            pass
+
+        def on_navigate(frame):
+            try:
+                if frame == candidate.main_frame:
+                    print(f"  [브라우저 탭 이동] {_display_url(candidate.url)}")
+            except Exception:
+                pass
+
+        def on_page_error(error):
+            print(f"  [브라우저 페이지 오류] {str(error)[:240]}")
+
+        def on_request_failed(request):
+            try:
+                print(
+                    "  [브라우저 요청 실패] "
+                    f"{request.method} {_display_url(request.url)} | "
+                    f"{(request.failure or 'unknown')[:160]}"
+                )
+            except Exception:
+                pass
+
+        candidate.on("framenavigated", on_navigate)
+        candidate.on("pageerror", on_page_error)
+        candidate.on("requestfailed", on_request_failed)
+
+    for candidate in context.pages:
+        watch(candidate)
+    context.on("page", watch)
+    return watch
+
+
 def _save_toolbox_diagnostics(context, preferred_page):
-    """실패 원인 확인을 위해 탭별 화면과 DOM을 로컬 디버그 폴더에 저장한다."""
+    """실패 원인 확인을 위해 about:blank를 포함한 모든 탭의 화면과 DOM을 저장한다."""
     output = pathlib.Path("out") / "debug" / "creator_toolbox"
     output.mkdir(parents=True, exist_ok=True)
     print("Creator Toolbox 진단 정보:")
+    tabs = []
     for index, candidate in enumerate(context.pages, 1):
         try:
             title = candidate.title()
             url = candidate.url
             frames = [frame.url for frame in candidate.frames]
-            print(f"  탭 {index}: {title[:70]} | {url}")
-            print(f"    프레임: {frames[:8]}")
-            if candidate is preferred_page or is_expedia_page(candidate):
-                candidate.screenshot(path=str(output / f"tab-{index}.png"), full_page=False)
-                (output / f"tab-{index}.html").write_text(
-                    candidate.content(),
-                    encoding="utf-8",
-                )
+            print(f"  탭 {index}: {title[:70]} | {_display_url(url)}")
+            print(f"    프레임: {[_display_url(item) for item in frames[:8]]}")
+            record = {
+                "index": index,
+                "title": title,
+                "url": _display_url(url),
+                "frames": [_display_url(item) for item in frames],
+                "is_closed": candidate.is_closed(),
+            }
+            tabs.append(record)
+            # Include Creator dashboard and about:blank tabs, not only Expedia.
+            candidate.screenshot(
+                path=str(output / f"tab-{index}.png"),
+                full_page=False,
+                timeout=10000,
+            )
+            (output / f"tab-{index}.html").write_text(
+                candidate.content(),
+                encoding="utf-8",
+            )
         except Exception as exc:
             print(f"  탭 {index}: 진단 저장 실패 ({str(exc)[:120]})")
-    print(f"  화면 및 HTML 저장 위치: {output.resolve()}")
+            tabs.append({"index": index, "error": str(exc)[:240]})
+    (output / "tabs.json").write_text(
+        json.dumps(tabs, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    print(f"  모든 탭의 화면·HTML·목록 저장 위치: {output.resolve()}")
+    print("  HTML/화면에는 계정 정보가 포함될 수 있으니 공유 전에 개인정보를 확인하세요.")
 
 
 def _read_clipboard(page) -> str:
@@ -153,6 +226,9 @@ def create_affiliate_link(page, hotel_url: str, *, prompt_setup: bool = True) ->
         print("  3. Open Creator Toolbox를 눌러 Expedia 페이지 열기")
         print("  4. Expedia 페이지 상단에 남색 Creator Toolbox 막대가 나타나는지 확인")
         print("설정 후 이 터미널로 돌아와 Enter를 누르면 숙소 페이지를 자동 새로고침합니다.")
+        # Open Creator Toolbox may create a separate tab or popup. Record its
+        # initial about:blank URL and any subsequent navigation before proceeding.
+        _watch_creator_tabs(page.context)
         try:
             setup_page = page.context.new_page()
             setup_page.goto(
@@ -167,6 +243,23 @@ def create_affiliate_link(page, hotel_url: str, *, prompt_setup: bool = True) ->
             input("Creator Toolbox 설정을 마친 뒤 Enter: ")
         except (EOFError, KeyboardInterrupt):
             return None
+
+        # Some web launch flows create about:blank first and navigate it later.
+        # Give that popup a short settling window and report if it remains blank.
+        blank_pages = [
+            candidate for candidate in page.context.pages
+            if not candidate.is_closed() and candidate.url == "about:blank"
+        ]
+        for candidate in blank_pages:
+            try:
+                candidate.wait_for_timeout(3500)
+                print(
+                    "  [Creator Toolbox 팝업 확인] "
+                    f"{_display_url(candidate.url)}"
+                    + (" (주소 이동 없이 about:blank 유지)" if candidate.url == "about:blank" else "")
+                )
+            except Exception:
+                pass
 
         # Expedia says pages that were already open in the background must be
         # refreshed after enabling the Toolbox. This was missing previously.
