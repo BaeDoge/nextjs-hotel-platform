@@ -11,7 +11,7 @@ import { HotelCard } from "../../ui/HotelCard";
 import { HotelMap } from "../../ui/HotelMap";
 import { Icon } from "../../ui/Icon";
 import { Reveal, Ring } from "../../ui/motion";
-import { RatingCompare, TopicInsights } from "../../ui/Review";
+import { OverallReviewInsights, RatingCompare, TopicInsights } from "../../ui/Review";
 
 export const revalidate = 3600;
 function distanceKm(a: Hotel, b: Hotel): number | null {
@@ -128,6 +128,8 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
       ) : (
         <Reveal><section className="panel"><h2><Icon name="users" size={18} /> 한국인 후기 한눈에</h2><p className="mute">한국인이 남긴 후기를 모아 분석하는 중이에요. 분석이 끝나면 만족도와 칭찬·단점이 여기에 표시돼요.</p></section></Reveal>
       )}
+
+      {an && <Reveal><OverallReviewInsights analysis={an} /></Reveal>}
 
       <div className="bento">
         {pins.length > 0 && <Reveal className={practicalFacts.length || yes.length ? "b7" : "b12"}><section className="panel"><h2><Icon name="train" size={18} /> 위치 <small className="mute">{h.facts?.place ?? h.region}</small></h2>
