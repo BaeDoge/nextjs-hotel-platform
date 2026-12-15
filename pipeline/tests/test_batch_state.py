@@ -54,6 +54,9 @@ class BatchStateTests(unittest.TestCase):
     def test_expired_record_is_not_skipped(self):
         self.assertFalse(is_fresh(self.record, self.row, self.args(max_age_days=1), now=self.now + dt.timedelta(days=2)))
 
+    def test_zero_age_window_always_reprocesses(self):
+        self.assertFalse(is_fresh(self.record, self.row, self.args(max_age_days=0), now=self.now))
+
     def test_state_file_round_trip(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "out" / "batch_state.json"
