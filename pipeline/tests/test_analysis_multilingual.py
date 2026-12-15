@@ -13,10 +13,10 @@ class MultilingualReviewAnalysisTests(unittest.TestCase):
 
     def test_korean_and_all_language_cohorts_are_separate(self):
         reviews = [
-            {"source": "booking", "text": "체크인 대기 시간이 길고 너무 불편했어요.", "score10": None, "ko": True, "lang": "ko"},
+            {"source": "booking", "text": "체크인 대기와 절차가 불편했어요.", "score10": None, "ko": True, "lang": "ko"},
             {"source": "trip", "text": "The check-in was quick and excellent.", "score10": None, "ko": False, "lang": "en"},
-            {"source": "trip", "text": "办理入住排队很久", "analysis_text": "체크인 절차가 복잡하고 불편했어요.", "score10": None, "ko": False, "lang": "other"},
-            {"source": "booking", "text": "チェックインがとてもスムーズでした", "analysis_text": "체크인이 빠르고 좋았어요.", "score10": None, "ko": False, "lang": "ja"},
+            {"source": "trip", "text": "办理入住排队很久", "analysis_text": "체크인 과정이 불편하고 복잡했어요.", "score10": None, "ko": False, "lang": "other"},
+            {"source": "booking", "text": "チェックインがとてもスムーズでした", "analysis_text": "체크인 과정이 빠르고 좋았어요.", "score10": None, "ko": False, "lang": "ja"},
         ]
 
         result = analyze(reviews)
