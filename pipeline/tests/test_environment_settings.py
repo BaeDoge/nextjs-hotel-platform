@@ -26,6 +26,16 @@ class EnvironmentSettingsTests(unittest.TestCase):
             self.assertEqual(discover_max_hotels(), 1)
             self.assertEqual(batch_max_hotels(), 1)
 
+    def test_secret_key_takes_priority_over_legacy_windows_key(self):
+        with patch.dict(os.environ, {
+            "SUPABASE_URL": "https://example.supabase.co",
+            "SUPABASE_SECRET_KEY": "sb_secret_new",
+            "SUPABASE_SERVICE_KEY": "sb_publishable_legacy",
+        }, clear=False), patch("delete_hotels.create_client") as create:
+            client = load_supabase()
+            self.assertIs(client, create.return_value)
+            create.assert_called_once_with("https://example.supabase.co", "sb_secret_new")
+
     def test_delete_rejects_publishable_key_but_accepts_secret(self):
         with patch.dict(os.environ, {"SUPABASE_URL": "https://example.supabase.co", "SUPABASE_SECRET_KEY": "sb_publishable_test"}, clear=False):
             with self.assertRaisesRegex(RuntimeError, "Windows"):
