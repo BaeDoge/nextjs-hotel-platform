@@ -24,7 +24,7 @@ function distanceKm(a: Hotel, b: Hotel): number | null {
 }
 
 function formatTravelDetail(value: string): string {
-  return value.replace(/(\\d+)\\s*min(?:ute)?s?/i, "$1분");
+  return value.replace(/(\d+)\s*min(?:ute)?s?/i, "$1분");
 }
 
 export async function generateStaticParams() { return (await getHotels()).map((h) => ({ slug: h.slug })); }
