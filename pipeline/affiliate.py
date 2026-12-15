@@ -104,8 +104,9 @@ def _display_url(value: str) -> str:
 
 
 def _watch_creator_tabs(context):
-    """Creator Toolbox 수동 실행 중 새 탭 생성과 실제 URL 이동을 기록한다."""
+    """Creator Toolbox 설정 중 생성되는 새 탭과 주소 이동을 기록한다."""
     watched = set()
+    subscriptions = []
 
     def watch(candidate):
         marker = id(candidate)
@@ -129,10 +130,14 @@ def _watch_creator_tabs(context):
 
         def on_request_failed(request):
             try:
+                failure = request.failure or "unknown"
+                # Navigation cancellations and ordinary analytics timeouts are
+                # noisy and do not explain why the Toolbox popup stayed blank.
+                if failure == "net::ERR_ABORTED":
+                    return
                 print(
                     "  [브라우저 요청 실패] "
-                    f"{request.method} {_display_url(request.url)} | "
-                    f"{(request.failure or 'unknown')[:160]}"
+                    f"{request.method} {_display_url(request.url)} | {failure[:160]}"
                 )
             except Exception:
                 pass
@@ -140,11 +145,28 @@ def _watch_creator_tabs(context):
         candidate.on("framenavigated", on_navigate)
         candidate.on("pageerror", on_page_error)
         candidate.on("requestfailed", on_request_failed)
+        subscriptions.append((candidate, on_navigate, on_page_error, on_request_failed))
+
+    def stop():
+        try:
+            context.remove_listener("page", watch)
+        except Exception:
+            pass
+        for candidate, on_navigate, on_page_error, on_request_failed in subscriptions:
+            for event, handler in (
+                ("framenavigated", on_navigate),
+                ("pageerror", on_page_error),
+                ("requestfailed", on_request_failed),
+            ):
+                try:
+                    candidate.remove_listener(event, handler)
+                except Exception:
+                    pass
 
     for candidate in context.pages:
         watch(candidate)
     context.on("page", watch)
-    return watch
+    return stop
 
 
 def _save_toolbox_diagnostics(context, preferred_page):
@@ -205,14 +227,21 @@ def _read_clipboard(page) -> str:
         return ""
 
 
-def create_affiliate_link(page, hotel_url: str, *, prompt_setup: bool = True) -> str | None:
+def create_affiliate_link(
+    page,
+    hotel_url: str,
+    *,
+    prompt_setup: bool = True,
+    reuse_current_page: bool = False,
+) -> str | None:
     """호텔 페이지에서 Creator Toolbox의 Get Link를 눌러 추적 링크를 가져온다.
 
     최초 한 번은 사용자가 Creator 계정 로그인과 Toolbox 활성화를 끝내야 한다.
     Expedia 안내에 따라 이미 열려 있던 숙소 페이지를 다시 로드해 툴바를 주입한다.
     CAPTCHA나 접근 제한은 우회하지 않고, 링크 확인에 실패하면 None을 반환한다.
     """
-    page.goto(hotel_url, wait_until="domcontentloaded", timeout=60000)
+    if not reuse_current_page or page.url != hotel_url:
+        page.goto(hotel_url, wait_until="domcontentloaded", timeout=60000)
     page.wait_for_timeout(1800)
     target_page = page
     button = _visible_get_link(target_page)
@@ -228,7 +257,7 @@ def create_affiliate_link(page, hotel_url: str, *, prompt_setup: bool = True) ->
         print("설정 후 이 터미널로 돌아와 Enter를 누르면 숙소 페이지를 자동 새로고침합니다.")
         # Open Creator Toolbox may create a separate tab or popup. Record its
         # initial about:blank URL and any subsequent navigation before proceeding.
-        _watch_creator_tabs(page.context)
+        stop_watching = _watch_creator_tabs(page.context)
         try:
             setup_page = page.context.new_page()
             setup_page.goto(
@@ -242,7 +271,10 @@ def create_affiliate_link(page, hotel_url: str, *, prompt_setup: bool = True) ->
         try:
             input("Creator Toolbox 설정을 마친 뒤 Enter: ")
         except (EOFError, KeyboardInterrupt):
+            stop_watching()
             return None
+        finally:
+            stop_watching()
 
         # Some web launch flows create about:blank first and navigate it later.
         # Give that popup a short settling window and report if it remains blank.
