@@ -125,7 +125,7 @@ def load_supabase():
     if key.startswith("sb_secret_"):
         return create_client(url, key)
     if key.startswith("sb_publishable_"):
-        raise RuntimeError("SUPABASE_SERVICE_KEY에 publishable 키가 들어 있습니다. service_role/Secret 키를 사용하세요.")
+        raise RuntimeError("현재 SUPABASE_SERVICE_KEY가 publishable 키입니다. Secret/service_role 키를 넣으세요. pipeline/.env에 Secret이 있는데도 이 오류가 나면 Windows 사용자/시스템 환경 변수의 SUPABASE_SERVICE_KEY가 .env보다 우선 적용되고 있는지 확인하세요.")
     parts = key.split(".")
     if len(parts) != 3:
         raise RuntimeError("SUPABASE_SERVICE_KEY가 service_role JWT 또는 sb_secret_ 형식인지 확인하세요.")
