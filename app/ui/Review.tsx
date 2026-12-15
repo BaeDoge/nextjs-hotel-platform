@@ -117,3 +117,54 @@ export function RatingCompare({ items, region }: { items: PlatformRating[]; regi
     </div>
   );
 }
+
+
+export function OverallReviewInsights({ analysis }: { analysis: NonNullable<import("@/lib/data").Hotel["analysis"]> }) {
+  const overall = analysis.overall;
+  const topics = (analysis.topics ?? []).filter((t) => t.pos + t.neg > 0).slice(0, 10);
+  const sources = [...(analysis.sources ?? [])].sort((a, b) => (b.collected_texts ?? b.n) - (a.collected_texts ?? a.n));
+  return (
+    <section className="panel mt">
+      <h2><Icon name="globe" size={18} /> 전 세계 투숙객 후기 분석</h2>
+      <p className="mute">한국어 후기 분석과 별도로, 수집된 모든 언어의 후기를 번역·분석한 결과예요.</p>
+      {overall ? (
+        <>
+          <p className="big-sat"><b>{overall.n.toLocaleString()}건</b>의 평가 가능 후기 중 <b className="gt">{overall.satisfied}%</b>가 긍정적이에요</p>
+          <div className="topic-insight-bar" role="img" aria-label={`전체 후기 긍정 ${overall.satisfied}%, 보통 ${overall.neutral}%, 부정 ${overall.dissatisfied}%`}>
+            <i className="positive" style={{ width: `${overall.satisfied}%` }} />
+            <i className="neutral" style={{ width: `${overall.neutral}%` }} />
+            <i className="negative" style={{ width: `${overall.dissatisfied}%` }} />
+          </div>
+          <p className="note">긍정 {overall.satisfied}% · 보통 {overall.neutral}% · 부정 {overall.dissatisfied}%</p>
+        </>
+      ) : <p className="mute">평점 또는 번역된 문장에서 감정을 판별할 수 있는 표본이 아직 부족해요.</p>}
+      {topics.length > 0 && <div className="topic-insights-grid">
+        {topics.map((t) => {
+          const opinion = t.pos + t.neg;
+          const positive = opinion ? Math.round(t.pos / opinion * 100) : 0;
+          return <article className="topic-insight mixed" key={t.key}>
+            <header className="topic-insight-head"><b>{t.label}</b><span>전체 언어 · {t.mentions}회 언급</span></header>
+            <div className="topic-insight-bar" role="img" aria-label={`${t.label}: 긍정 ${positive}%, 부정 ${100-positive}%`}>
+              <i className="positive" style={{ width: `${positive}%` }} /><i className="negative" style={{ width: `${100-positive}%` }} />
+            </div>
+            <div className="topic-insight-counts"><span className="positive-text">긍정 <b>{t.pos}회</b></span><span className="negative-text">부정 <b>{t.neg}회</b></span></div>
+            <small className="mute">한국어 리뷰 언급 {t.ko_mentions ?? 0}회 · 한국어 긍정 {t.ko_pos ?? 0}회 · 한국어 부정 {t.ko_neg ?? 0}회</small>
+          </article>;
+        })}
+      </div>}
+      <div className="topic-summary">
+        <h3>플랫폼별 리뷰 표본</h3>
+        <div className="rc">
+          {sources.map((source) => <div className="rc-r" key={source.source}>
+            <span className="rc-n">{source.label}</span>
+            <b>{(source.collected_texts ?? source.n).toLocaleString()}건</b>
+            <em>한국어 {source.ko ?? 0}건</em>
+            <small>{source.total_reviews ? `플랫폼 표시 리뷰 ${source.total_reviews.toLocaleString()}건` : "전체 리뷰 모수 미제공"}</small>
+          </div>)}
+        </div>
+      </div>
+      {analysis.llm && <p className="note">로컬 LLM 번역: {analysis.llm.translated}건 성공 · {analysis.llm.failed}건 실패 · {analysis.llm.enabled ? analysis.llm.model : "비활성화"}</p>}
+      <p className="note">플랫폼의 전체 리뷰 수와 실제 텍스트를 수집해 분석한 표본 수는 서로 달라요. 만족도·주제 집계는 수집한 텍스트 표본 기준이며, 플랫폼 전체 리뷰를 전부 읽었다는 의미는 아니에요.</p>
+    </section>
+  );
+}
