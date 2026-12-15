@@ -30,7 +30,7 @@ def add_common(ap):
     ap.add_argument("--limit", type=int, default=300, help="플랫폼별 리뷰 표본 수")
     ap.add_argument("--ko-limit", type=int, default=300, help="한국어 후기 최대 수")
     ap.add_argument("--deep", action="store_true", help="리뷰를 더 많이 모은다(플랫폼별 800건, 네이버 600건). 시간이 훨씬 오래 걸림")
-    ap.add_argument("--evidence", action="store_true", help="항목별로 후기 속 짧은 근거 문구를 함께 저장(기본은 집계만 저장)")
+    ap.add_argument("--evidence", action="store_true", help="항목별 상세 근거 문구를 기본 3개에서 최대 6개로 늘립니다")
     ap.add_argument("--headless", action="store_true", help="기본은 브라우저 창을 띄움(Expedia는 headless를 자주 차단)")
     ap.add_argument("--pause-on-block", action="store_true", help="봇 차단 화면이 보이면 멈추고, 브라우저에서 직접 확인(캡차 등)한 뒤 Enter로 이어간다")
     ap.add_argument("--ignore-health", action="store_true", help="연속 실패로 자동 제외된 플랫폼도 실행")
