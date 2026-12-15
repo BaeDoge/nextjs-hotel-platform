@@ -67,7 +67,7 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
   if (h.facts?.checkout) practicalFacts.push({ label: "체크아웃", value: h.facts.checkout });
   for (const point of h.facts?.stations ?? []) {
     const airport = /airport/i.test(point.name);
-    const pointName = /wonju|wju/i.test(point.name) ? "원주공항" : point.name.replace(/^Airport,\\s*/i, "").replace(/\\s*Airport$/i, " 공항");
+    const pointName = /wonju|wju/i.test(point.name) ? "원주공항" : point.name.replace(/^Airport,\s*/i, "").replace(/\s*Airport$/i, " 공항");
     practicalFacts.push({ label: airport ? "주요 공항" : "주요 이동 지점", value: `${pointName} · ${point.detail}` });
   }
   if (near) {
@@ -126,10 +126,10 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
       )}
 
       <div className="bento">
-        {pins.length > 0 && <Reveal className={practicalFacts.length || yes.length ? "b7" : "b12"}><section className="panel"><h2><Icon name="map-pin" size={18} /> 위치 <small className="mute">{h.facts?.place ?? h.region}</small></h2>
+        {pins.length > 0 && <Reveal className={practicalFacts.length || yes.length ? "b7" : "b12"}><section className="panel"><h2><Icon name="train" size={18} /> 위치 <small className="mute">{h.facts?.place ?? h.region}</small></h2>
           <HotelMap pins={pins} current={h.slug} height={340} />
           {h.lat != null && h.lng != null && <div className="mapfoot"><a className="btn ghost" href={`https://www.google.com/maps/search/?api=1&query=${h.lat},${h.lng}`} target="_blank" rel="noopener noreferrer">Google 지도에서 열기</a></div>}</section></Reveal>}
-        {(practicalFacts.length > 0 || yes.length > 0) && <Reveal className="b5" delay={80}><section className="panel"><h2><Icon name="clipboard-check" size={18} /> 숙박 전 알아두면 좋아요</h2>
+        {(practicalFacts.length > 0 || yes.length > 0) && <Reveal className="b5" delay={80}><section className="panel"><h2><Icon name="check" size={18} /> 숙박 전 알아두면 좋아요</h2>
           {practicalFacts.length > 0 && <div className="practical-grid">{practicalFacts.map((item) => <div className="practical-item" key={item.label}><small>{item.label}</small><b>{item.value}</b></div>)}</div>}
           {yes.length > 0 && <div className="practical-amenities">{yes.map((item) => <span className="nchip on" key={item.key}><Icon name={item.icon} size={14} /> {item.label}</span>)}</div>}
         </section></Reveal>}
