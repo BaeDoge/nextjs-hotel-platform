@@ -23,7 +23,7 @@ def main():
     rows.sort(key=lambda x: -x[0]); rows = rows[:a.max_hotels]
     print(f"갱신 대상 {len(rows)}곳 (기준: {a.older_than:g}일 이상 지난 숙소)")
     with sync_playwright() as p:
-        ctx = collect.open_ctx(p, a.headless)
+        ctx = collect.open_ctx(p, a.headless, a.cdp)
         for i, (age, d) in enumerate(rows, 1):
             print(f"\n=== [{i}/{len(rows)}] {d.get('name_ko') or d['slug']} (마지막 갱신 {age}일 전) ===")
             page = ctx.new_page()
@@ -31,6 +31,6 @@ def main():
             except Exception as e: print("오류:", e)
             finally: page.close()
             time.sleep(random.uniform(a.sleep * 0.5, a.sleep * 1.5))
-        ctx.close()
+        if not a.cdp: ctx.close()
 
 if __name__ == "__main__": main()

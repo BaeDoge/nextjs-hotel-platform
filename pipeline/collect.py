@@ -114,7 +114,7 @@ def collect_one(page, url, a, affiliate_url=None):
                 if a.pause_on_block and not a.headless:
                     input("  브라우저에서 확인/해결한 뒤 Enter를 누르면 한 번 더 시도합니다... "); r, title = run()
                     if r is None: continue
-                else: print("  (우회 시도는 하지 않습니다. --cdp로 직접 연 Chrome을 쓰거나 --pause-on-block으로 직접 해결하세요. 반복되면 자동으로 제외됩니다.)")
+                else: print("  (접근 제한을 우회하지 않습니다. 반복 실패 플랫폼은 자동으로 제외됩니다.)")
             if not ko and HANGUL.search(title): ko = ko_from_title(title)                              # 한국어 호텔명 확보
             results.append(take(r)); health.record(key, not empty(r))
             print(f"[{key}] {title[:40]} | 전체 {r.rating_all}({r.count_all}) 한국인 {r.rating_kr}({r.count_kr}) | 후기 텍스트 {len(r.texts)}건 | {r.note}")

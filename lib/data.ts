@@ -127,4 +127,17 @@ async function loadHotels(): Promise<Hotel[]> {
   return localHotels();
 }
 const hasData = (h: Hotel) => !!h.analysis || (h.platforms ?? []).some((p) => p.rating_all || p.rating_kr);
-export const getHotels = cache(async (): Promise<Hotel[]> => withStanding((await loadHotels()).filter(hasData)).map((h) => ({ ...h, verdict: verdictOf(h) })));
+const hasTrackedAffiliateUrl = (h: Hotel): boolean => {
+  try {
+    const url = new URL(h.affiliate_url);
+    const host = url.hostname.toLowerCase();
+    const expediaHost = host === "expedia.com" || host.endsWith(".expedia.com");
+    return expediaHost && (/\\/affiliates\\//i.test(url.pathname) || url.searchParams.has("affcid"));
+  } catch {
+    return false;
+  }
+};
+export const getHotels = cache(async (): Promise<Hotel[]> =>
+  withStanding((await loadHotels()).filter((h) => hasData(h) && hasTrackedAffiliateUrl(h)))
+    .map((h) => ({ ...h, verdict: verdictOf(h) }))
+);

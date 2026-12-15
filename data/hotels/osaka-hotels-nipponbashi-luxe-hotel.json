@@ -1,0 +1,364 @@
+{
+ "slug": "osaka-hotels-nipponbashi-luxe-hotel",
+ "name_en": "Nipponbashi LUXE Hotel",
+ "name_ko": "Nipponbashi LUXE HOTEL",
+ "area": "오사카",
+ "affiliate_url": "https://www.expedia.com/Osaka-Hotels-Nipponbashi-LUXE-Hotel.h20450858.Hotel-Information",
+ "images": [
+  "https://images.trvl-media.com/lodging/21000000/20460000/20450900/20450858/ca7e0698.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/21000000/20460000/20450900/20450858/4e03c5ab.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/21000000/20460000/20450900/20450858/cb48235f.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/21000000/20460000/20450900/20450858/3f45531e.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/21000000/20460000/20450900/20450858/ba24caf5.jpg?impolicy=resizecrop&rw=1600&ra=fit"
+ ],
+ "summary_ko": "6개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Google 7.6점부터 Expedia 8.6점까지예요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "front24": true,
+   "luggage": true,
+   "wifi": true,
+   "aircon": true,
+   "elevator": true,
+   "fridge": true
+  },
+  "stations": [],
+  "checkin": "4 pm",
+  "checkout": "10 am",
+  "stars": null
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://www.expedia.com/Osaka-Hotels-Nipponbashi-LUXE-Hotel.h20450858.Hotel-Information",
+   "rating_all": 8.6,
+   "count_all": 319,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/jp/nipponbashi-luxe.html",
+   "rating_all": 7.8,
+   "count_all": 652,
+   "rating_kr": null,
+   "count_kr": 15,
+   "sample_all": 7.47,
+   "sample_n": 300,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/osaka-hotel-detail-7489823/nipponbashi-luxe-hotel/",
+   "rating_all": 8.3,
+   "count_all": 164,
+   "rating_kr": null,
+   "count_kr": 17,
+   "sample_all": 8.38,
+   "sample_n": 120,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "yanolja",
+   "url": "https://nol.yanolja.com/stay/overseas/145973",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/nipponbashi-luxe-hotel_2/hotel/osaka-jp.html",
+   "rating_all": 8.2,
+   "count_all": 1934,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g14127623-d12494812-Reviews-Nipponbashi_Luxe_Hotel-Chuo_Osaka_Osaka_Prefecture_Kinki.html",
+   "rating_all": 8.2,
+   "count_all": 28,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "klook",
+   "url": "https://www.klook.com/en-US/hotels/detail/88138-nipponbashi-luxe-hotel/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "rakuten",
+   "url": "https://travel.rakuten.com/usa/en-us/hotel_info_item/cnt_japan/sub_osaka/cty_osaka_city/10123456871437/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "google",
+   "url": "https://www.google.com/maps/place/Nippombashi+Luxe+Hotel/@34.6682119,135.5091479,17z/data=!4m9!3m8!1s0x6000e740fa4cb3ab:0x4b85c43821dee696!5m2!4m1!1i2!8m2!3d34.6682119!4d135.5091479!16s%2Fg%2F11c5_6zl0y?hl=en&entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D",
+   "rating_all": 7.6,
+   "count_all": 597,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "Australia",
+   "count": 18,
+   "avg_rating": 7.22
+  },
+  {
+   "country": "New Zealand",
+   "count": 6,
+   "avg_rating": 6.83
+  },
+  {
+   "country": "United States",
+   "count": 9,
+   "avg_rating": 6.56
+  },
+  {
+   "country": "Canada",
+   "count": 12,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Mongolia",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Hong Kong",
+   "count": 2,
+   "avg_rating": 6.0
+  },
+  {
+   "country": "Poland",
+   "count": 2,
+   "avg_rating": 7.5
+  },
+  {
+   "country": "Philippines",
+   "count": 10,
+   "avg_rating": 8.4
+  },
+  {
+   "country": "Malaysia",
+   "count": 6,
+   "avg_rating": 8.17
+  },
+  {
+   "country": "Italy",
+   "count": 8,
+   "avg_rating": 7.38
+  },
+  {
+   "country": "Japan",
+   "count": 76,
+   "avg_rating": 7.03
+  },
+  {
+   "country": "Germany",
+   "count": 7,
+   "avg_rating": 6.43
+  },
+  {
+   "country": "United Arab Emirates",
+   "count": 2,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Cyprus",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Singapore",
+   "count": 7,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Finland",
+   "count": 3,
+   "avg_rating": 8.67
+  },
+  {
+   "country": "United Kingdom",
+   "count": 7,
+   "avg_rating": 5.71
+  },
+  {
+   "country": "Indonesia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Czechia",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Netherlands",
+   "count": 7,
+   "avg_rating": 7.29
+  },
+  {
+   "country": "Guam",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Macao",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Mexico",
+   "count": 11,
+   "avg_rating": 7.91
+  },
+  {
+   "country": "Norway",
+   "count": 1,
+   "avg_rating": 5.0
+  },
+  {
+   "country": "Portugal",
+   "count": 2,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Pakistan",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Israel",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "France",
+   "count": 7,
+   "avg_rating": 7.14
+  },
+  {
+   "country": "Switzerland",
+   "count": 2,
+   "avg_rating": 6.0
+  },
+  {
+   "country": "Thailand",
+   "count": 8,
+   "avg_rating": 9.12
+  },
+  {
+   "country": "Kenya",
+   "count": 1,
+   "avg_rating": 6.0
+  },
+  {
+   "country": "China",
+   "count": 7,
+   "avg_rating": 8.14
+  },
+  {
+   "country": "Greece",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Spain",
+   "count": 17,
+   "avg_rating": 7.35
+  },
+  {
+   "country": "Taiwan",
+   "count": 21,
+   "avg_rating": 7.67
+  },
+  {
+   "country": "Sweden",
+   "count": 3,
+   "avg_rating": 8.33
+  },
+  {
+   "country": "Türkiye",
+   "count": 2,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "South Korea",
+   "count": 15,
+   "avg_rating": 8.4
+  },
+  {
+   "country": "Qatar",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Chile",
+   "count": 2,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Colombia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Argentina",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Russian Federation",
+   "count": 3,
+   "avg_rating": 7.33
+  },
+  {
+   "country": "Brazil",
+   "count": 2,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Uruguay",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Ireland",
+   "count": 1,
+   "avg_rating": 10.0
+  }
+ ],
+ "updated_at": "2026-12-01"
+}

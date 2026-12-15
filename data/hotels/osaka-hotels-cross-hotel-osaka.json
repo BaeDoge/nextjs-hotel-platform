@@ -1,0 +1,146 @@
+{
+ "slug": "osaka-hotels-cross-hotel-osaka",
+ "name_en": "Cross Hotel Osaka（ORIX HOTELS & RESORTS）",
+ "name_ko": "크로스 라이프 하카타 텐진",
+ "area": "오사카",
+ "affiliate_url": "https://www.expedia.com/Osaka-Hotels-Cross-Hotel-Osaka.h6311.Hotel-Information",
+ "images": [
+  "https://images.trvl-media.com/lodging/1000000/10000/6400/6311/09174efe.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/1000000/10000/6400/6311/faf505a5.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/1000000/10000/6400/6311/57de627a.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/1000000/10000/6400/6311/f6fda2e9.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/1000000/10000/6400/6311/0f58b488.jpg?impolicy=resizecrop&rw=1600&ra=fit"
+ ],
+ "summary_ko": "5개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Trip.com 8.8점부터 Expedia 9.4점까지예요. Trip.com에서 한국인 후기 225건의 평균은 9.4점으로, 같은 표본의 전체 평균 9.2점보다 높아요. 여기어때 투숙객 평점은 8.8점(2,248건)이에요. 야놀자 투숙객 평점은 9.0점(441건)이에요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "washer": true,
+   "front24": true,
+   "luggage": true,
+   "wifi": true,
+   "aircon": true,
+   "elevator": true,
+   "fridge": true
+  },
+  "stations": [],
+  "checkin": "3:00 pm",
+  "checkout": "11:00 am",
+  "stars": null
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://www.expedia.com/Osaka-Hotels-Cross-Hotel-Osaka.h6311.Hotel-Information",
+   "rating_all": 9.4,
+   "count_all": 1345,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "yeogi",
+   "url": "https://www.yeogi.com/overseas-accommodations/1203876",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": 8.8,
+   "count_kr": 2248,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "trip",
+   "url": "https://kr.trip.com/hotels/fukuoka-hotel-detail-96263095/cross-life-hakata-tenjin/",
+   "rating_all": 8.8,
+   "count_all": 709,
+   "rating_kr": 9.38,
+   "count_kr": 225,
+   "sample_all": 9.25,
+   "sample_n": 307,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "yanolja",
+   "url": "https://nol.yanolja.com/stay/overseas/TDP-6604711",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": 9.0,
+   "count_kr": 441,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/cross-hotel-osaka/hotel/osaka-jp.html",
+   "rating_all": 9.0,
+   "count_all": 17346,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://th.tripadvisor.com/Hotel_Review-g1066461-d34616367-Reviews-CROSS_Suites_TOKYO_ASAKUSA_ORIX_HOTELS_RESORTS-Taito_Tokyo_Tokyo_Prefecture_Kanto.html",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "klook",
+   "url": "https://www.klook.com/hotels/detail/239949-cross-hotel-osakaorix-hotels--resorts/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "rakuten",
+   "url": "https://travel.rakuten.com/gbr/en-us/hotel_info_item/cnt_japan/sub_osaka/cty_osaka_city/10123456795157",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "ikyu",
+   "url": "https://www.ikyu.com/ko-kr/00082780/review/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "google",
+   "url": "https://www.google.com/maps/place/Cross+Hotel+Osaka/@34.6697148,135.5007625,17z/data=!3m1!5s0x6000e713ec70ba25:0xef79997aed699661!4m9!3m8!1s0x6000e713eece4c03:0xc6327f067e048a1e!5m2!4m1!1i2!8m2!3d34.6697148!4d135.5007625!16s%2Fg%2F11b7fckvwf?hl=en&entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [],
+ "updated_at": "2026-12-01"
+}

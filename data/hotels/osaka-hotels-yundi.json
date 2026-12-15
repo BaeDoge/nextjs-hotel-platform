@@ -1,0 +1,62 @@
+{
+ "slug": "osaka-hotels-yundi",
+ "name_en": "YunDi",
+ "name_ko": "YunDi",
+ "area": "오사카",
+ "affiliate_url": "https://www.expedia.com/Osaka-Hotels-YunDi.h139374040.Hotel-Information",
+ "images": [
+  "https://images.trvl-media.com/lodging/140000000/139380000/139374100/139374040/afb6bd8d.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/140000000/139380000/139374100/139374040/e4642cd1.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/140000000/139380000/139374100/139374040/51293179.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/140000000/139380000/139374100/139374040/731b9b72.jpg?impolicy=resizecrop&rw=1600&ra=fit",
+  "https://images.trvl-media.com/lodging/140000000/139380000/139374100/139374040/8cffa596.jpg?impolicy=resizecrop&rw=1600&ra=fit"
+ ],
+ "summary_ko": "평점 데이터를 수집하고 있어요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "wifi": true
+  },
+  "stations": [],
+  "checkin": "3:00 pm",
+  "checkout": "11:00 am",
+  "stars": null
+ },
+ "platforms": [
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/osaka-hotel-detail-136443514/yundi/",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g294213-d33944932-Reviews-Haocheng_Yundi_Hotel-Chongqing.html",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "google",
+   "url": "https://www.google.com/maps/place/YunDi/@34.6442489,135.4980621,17z/data=!4m10!3m9!1s0x6000dd8892d0d77d:0xdd6012808004baeb!5m2!4m1!1i2!8m2!3d34.6442489!4d135.4980621!16s%2Fg%2F11p342vqcr!17BQ0FF?hl=en&entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [],
+ "updated_at": "2026-12-01"
+}
