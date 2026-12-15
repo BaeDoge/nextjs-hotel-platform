@@ -138,6 +138,14 @@ export function OverallReviewInsights({ analysis }: { analysis: NonNullable<impo
           <p className="note">긍정 {overall.satisfied}% · 보통 {overall.neutral}% · 부정 {overall.dissatisfied}%</p>
         </>
       ) : <p className="mute">평점 또는 번역된 문장에서 감정을 판별할 수 있는 표본이 아직 부족해요.</p>}
+      <div className="topic-summary">
+        <h3>수집된 후기 언어</h3>
+        <div className="rc">
+          {Object.entries(analysis.langs ?? {}).sort((a, b) => b[1] - a[1]).map(([lang, count]) => (
+            <div className="rc-r" key={lang}><span className="rc-n">{({ ko: "한국어", en: "영어", ja: "일본어", other: "기타 언어" } as Record<string, string>)[lang] ?? lang}</span><b>{count.toLocaleString()}건</b></div>
+          ))}
+        </div>
+      </div>
       {topics.length > 0 && <div className="topic-insights-grid">
         {topics.map((t) => {
           const opinion = t.pos + t.neg;
