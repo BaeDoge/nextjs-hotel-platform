@@ -27,7 +27,7 @@ class MultilingualReviewAnalysisTests(unittest.TestCase):
             {"source": "trip", "text": "The check-in was quick and excellent.", "score10": None, "ko": False, "lang": "en"},
             {"source": "trip", "text": "办理入住排队很久", "analysis_text": "체크인 과정이 불편하고 복잡했어요.", "score10": None, "ko": False, "lang": "other"},
             {"source": "booking", "text": "チェックインがとてもスムーズでした", "analysis_text": "체크인 과정이 빠르고 좋았어요.", "score10": None, "ko": False, "lang": "ja"},
-            {"source": "trip", "text": "I checked in at noon.", "score10": None, "ko": False, "lang": "en"},
+            {"source": "trip", "text": "The check-in time was noon.", "score10": None, "ko": False, "lang": "en"},
         ]
 
         result = analyze(reviews)
