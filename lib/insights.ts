@@ -137,12 +137,18 @@ export function prebookFaq(h: Hotel): PrebookFaq[] {
       a: "시설 상태와 노후도에 관한 의견이 확인돼요. 객실 타입이나 동에 따라 차이가 있을 수 있으니 예약 화면의 객실 사진과 최근 리뉴얼 여부를 확인하는 편이 좋아요.",
     });
   }
-  const incidents = topics.filter((t) => INCIDENT_TOPICS.has(t.key) && t.neg > 0);
-  if (incidents.length) {
-    const labels = incidents.slice(0, 2).map((t) => t.label).join("·");
+  const smell = topics.find((t) => t.key === "smell" && t.neg > 0);
+  if (smell) {
     faq.push({
-      q: `${labels} 관련해 확인할 점이 있나요?`,
-      a: "일부 한국인 후기에서 관련 불편이 언급됐어요. 금연 객실 여부와 객실 위치를 예약 단계에서 확인하고, 입실 직후 문제가 발견되면 머무르기 전에 프런트에 알려 조치를 요청하세요.",
+      q: "냄새·흡연 관련해 확인할 점이 있나요?",
+      a: "일부 한국인 후기에서 냄새나 흡연 관련 불편이 언급됐어요. 예약 단계에서 금연 객실을 요청하고, 입실 직후 객실 상태를 확인해 문제가 있으면 바로 프런트에 알려주세요.",
+    });
+  }
+  const bugs = topics.find((t) => (t.key === "bugs" || t.key === "mold") && t.neg > 0);
+  if (bugs) {
+    faq.push({
+      q: `${bugs.label} 관련해 확인할 점이 있나요?`,
+      a: "일부 후기에서 위생·해충 관련 불편이 언급됐어요. 입실 직후 침구와 욕실 상태를 확인하고, 문제가 있으면 사진을 남겨 프런트에 객실 점검이나 변경을 요청하세요.",
     });
   }
   if (h.facts?.checkin || h.facts?.checkout) {
@@ -151,7 +157,7 @@ export function prebookFaq(h: Hotel): PrebookFaq[] {
       a: `체크인은 ${h.facts.checkin ?? "숙소에 확인 필요"}, 체크아웃은 ${h.facts.checkout ?? "숙소에 확인 필요"}예요. 이른 도착이나 늦은 출발이 필요하면 사전에 가능 여부를 문의하세요.`,
     });
   }
-  return faq.slice(0, 3);
+  return faq.slice(0, 4);
 }
 
 // 숙박 핵심 체크: 후기에 3번 이상 나온 항목만 상태를 보여주고, 안 나온 항목은 따로 모아서 알려준다
