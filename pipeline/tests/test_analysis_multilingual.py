@@ -40,8 +40,8 @@ class MultilingualReviewAnalysisTests(unittest.TestCase):
 
     def test_excerpt_masks_contact_details_and_links(self):
         excerpt = safe_excerpt(
-            "Contact me at guest@example.com, call +1 (202) 555-0199, "
-            "or visit https://example.com/private?token=12345"
+            "Email: guest@example.com; phone: +1 (202) 555-0199; website: "
+            "https://example.com/private?token=12345"
         )
         self.assertNotIn("guest@example.com", excerpt)
         self.assertNotIn("555-0199", excerpt)
