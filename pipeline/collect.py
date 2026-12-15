@@ -7,7 +7,8 @@ from dotenv import load_dotenv
 from affiliate import create_affiliate_link, is_affiliate_url
 from playwright.sync_api import sync_playwright
 import health, sources
-from analysis import analyze
+from analysis import analyze, lang_of
+from llm_reviews import translate_reviews
 from content import make_summary
 from facts import extract_facts
 from images import download_images
@@ -84,7 +85,7 @@ def collect_one(page, url, a, affiliate_url=None):
 
     def take(r):                                                   # 후기 문장은 분석용으로만 모으고 JSON에는 남기지 않는다
         d = dict(r.__dict__)
-        for is_ko, sc, tx in (d.pop("texts", []) or []): reviews.append({"source": d["platform"], "score10": sc, "text": tx, "ko": is_ko})
+        for is_ko, sc, tx in (d.pop("texts", []) or []): reviews.append({"source": d["platform"], "score10": sc, "text": tx, "ko": is_ko, "lang": lang_of(tx)})
         return d
 
     if "expedia" in plist and (info["rating"] or info["review_count"]):
@@ -127,7 +128,19 @@ def collect_one(page, url, a, affiliate_url=None):
         reviews += kakao_reviews(ko, min(ko_limit, 200))
     else:
         print("  (한국어 후기) 한국어 호텔명을 확인하지 못해 추가 검색을 건너뜁니다.")
+    llm_stats = translate_reviews(reviews)
     analysis = analyze(reviews, evidence=a.evidence)
+    if analysis:
+        for source in analysis["sources"]:
+            platform = next((r for r in results if r.get("platform") == source["source"]), None)
+            source["collected_texts"] = source["n"]
+            source["total_reviews"] = (platform or {}).get("count_all")
+        analysis["llm"] = llm_stats
+        print(f"다국어 LLM 번역: {llm_stats['translated']}건 성공 / {llm_stats['failed']}건 실패" if llm_stats["enabled"] else "다국어 LLM 번역: 비활성화 (OMNIROUTE_BASE_URL/API_KEY 설정 필요)")
+        for source in analysis["sources"]:
+            total = source.get("total_reviews")
+            total_label = f" / 플랫폼 전체 평점 모수 {total:,}건" if isinstance(total, int) and total else ""
+            print(f"  [리뷰 표본] {source['label']}: 텍스트 {source['collected_texts']}건 (한국어 {source['ko']}건){total_label}")
     if analysis:
         sat, srcs, lg = analysis["satisfaction"], ", ".join(f"{s['label']} {s['n']}건" for s in analysis["sources"]), analysis["langs"]
         print(f"후기 분석: 총 {analysis['n']}건(한국어 {lg.get('ko', 0)} · 영어 {lg.get('en', 0)} · 기타 {analysis['n'] - lg.get('ko', 0) - lg.get('en', 0)}) [{srcs}]")
