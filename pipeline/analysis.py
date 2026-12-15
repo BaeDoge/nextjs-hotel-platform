@@ -1,19 +1,34 @@
-"""후기 텍스트 분석 (한국어 + 영어): 한국인 만족도, 숙박 핵심 항목(방음·수압/온수·주차·엘리베이터·벌레·체크인 등) 긍/부정,
-투숙 유형, 자주 나온 말. 키워드·패턴 기반이라 '경향'이다. 후기 원문은 저장하지 않고 집계만 남긴다(evidence=True일 때만 짧은 근거 문구 저장)."""
+"""Analyze Korean and multilingual hotel reviews. Store aggregates and short, redacted evidence only; never persist full review bodies."""
 import re
 from collections import Counter
+
 KO_RX, JA_RX = re.compile(r"[\uac00-\ud7a3]"), re.compile(r"[\u3040-\u30ff]")
 SPLIT = re.compile(r"[.!?。\n~]+|(?<=[요다음죠])\s+|;\s*")
 
 def lang_of(t):
     if KO_RX.search(t): return "ko"
     if JA_RX.search(t): return "ja"
-    # Accent marks and non-Latin scripts are deliberately kept out of the English rules
-    # so they can be translated by the local LLM.
-    if re.search(r"[\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u0E00-\u0E7F\u4E00-\u9FFF]", t): return "other"
-    if any(word in t.lower() for word in ("gracias", "habitacion", "desayuno", "ubicacion", "merci", "chambre", "zimmer", "nicht", "guten", "ottimo", "molto", "quarto", "obrigado", "muito", "cama", "bano")): return "other"
-    if len(re.findall(r"[A-Za-z]", t)) >= 12: return "en"
-    return "other"
+    # Keep non-English scripts and accented Latin-language reviews out of English-only rules.
+    if re.search(r"[\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u0E00-\u0E7F\u4E00-\u9FFF]", t):
+        return "other"
+    latin_markers = {"gracias", "habitacion", "desayuno", "ubicacion", "estacion", "bueno", "buena", "muy", "limpia", "limpio", "cerca", "lejos", "chambre", "propre", "accueil", "emplacement", "beaucoup", "merci", "tres", "zimmer", "nicht", "sehr", "guten", "fruehstueck", "camera", "molto", "ottimo", "colazione", "posizione", "pulito", "grazie", "quarto", "obrigado", "muito", "banheiro", "localizacao", "perto", "kamar", "sangat", "bersih", "sarapan", "lokasi", "pelayanan", "kamer", "ontbijt", "schoon", "vriendelijk", "bilik"}
+    tokens = set(re.findall(r"[a-z]+", t.lower()))
+    if tokens & latin_markers:
+        return "other"
+    return "en" if len(re.findall(r"[A-Za-z]", t)) >= 12 else "other"
+
+
+def safe_excerpt(value):
+    """Persist only a short PII-reduced fragment, never an entire review."""
+    text = re.sub(r"<[^>]+>", " ", str(value or ""))
+    text = re.sub(r"https?://\S+|www\.\S+", "[링크]", text, flags=re.I)
+    text = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[이메일]", text)
+    text = re.sub(r"(?<!\w)\+?\d[\d\s().-]{7,}\d(?!\w)", "[연락처]", text)
+    text = re.sub(r"\b\d{5,}\b", "[번호]", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if re.search(r"\b(my name is|contact me|call me|email me|passport|reservation number|booking number)\b", text, re.I):
+        return ""
+    return text[:117].rstrip() + ("…" if len(text) > 117 else "")
 
 # (key, 라벨, 언급 패턴, 부정 패턴, 긍정 패턴)  — 한국어/영어 패턴을 하나의 정규식에 함께 둔다
 T = [
@@ -128,22 +143,32 @@ def analyze(reviews, evidence=False):
     if not reviews: return None
     langs, per, topic = Counter(), {}, {k: Counter() for k, *_ in TOPICS}
     tsrc = {k: Counter() for k, *_ in TOPICS}
-    topic_reviews = {k: Counter() for k, *_ in TOPICS}
+    all_topic_reviews = {k: Counter() for k, *_ in TOPICS}
+    ko_topic_reviews = {k: Counter() for k, *_ in TOPICS}
     trav = {k: Counter() for k, *_ in TRAV}
     lab_ko, lab_all, kp, kn = Counter(), Counter(), Counter(), Counter()
     ev_pos, ev_neg = {}, {}
+    max_evidence = 6 if evidence else 3
     for r in reviews:
-        raw_text = (r.get("text") or "")[:2000]; lg = r.get("lang") or lang_of(raw_text); langs[lg] += 1
+        raw_text = (r.get("text") or "")[:2000]
+        lg = r.get("lang") or lang_of(raw_text)
+        langs[lg] += 1
+        ko = (lg == "ko") or bool(r.get("ko"))
+        # Foreign-language reviews translated by the local model are analyzed in Korean,
+        # but remain part of the original-language cohort in the language/source counts.
         text = (r.get("analysis_text") or raw_text)[:2400]
-        ko = bool(r.get("ko")) if "ko" in r else lg == "ko"
+        translated = bool(r.get("analysis_text"))
         src = r.get("source", "?"); e = per.setdefault(src, Counter()); e["n"] += 1; e["ko"] += ko
         score = r.get("score10"); low = text.lower()
-        review_topic_hits = {}
+        review_topic_hits, ko_review_topic_hits = {}, {}
         pol = 0
-        if lg == "ko" or r.get("analysis_text"): hs = [h for s in SPLIT.split(low) for h in kr_hits(s)]; pol = sum(h[0] for h in hs)
-        elif lg == "en": pol = len(EN_POS.findall(low)) - len(EN_NEG.findall(low))
+        if lg == "ko" or translated:
+            hs = [h for part in SPLIT.split(low) for h in kr_hits(part)]
+            pol = sum(h[0] for h in hs)
+        elif lg == "en":
+            pol = len(EN_POS.findall(low)) - len(EN_NEG.findall(low))
         if score is not None: lab = label_score(score)
-        elif (lg in ("ko", "en") or r.get("analysis_text")) and pol != 0: lab = "pos" if pol > 0 else "neg"
+        elif (lg in ("ko", "en") or translated) and pol != 0: lab = "pos" if pol > 0 else "neg"
         else: lab = None
         if lab:
             lab_all[lab] += 1
@@ -153,10 +178,10 @@ def analyze(reviews, evidence=False):
         elif any(rx.search(low) for _, _, rx in TRAV):
             for k, _, rx in TRAV:
                 if rx.search(low): trav[k]["n"] += 1
-        if lg == "ko" and ko:
+        if (lg == "ko" or translated) and ko:
             for sg, w, fl in hs:
                 if not fl: (kp if sg > 0 else kn)[w] += 1
-        if lg not in ("ko", "en") and not r.get("analysis_text"): continue
+        if lg not in ("ko", "en") and not translated: continue
         for s in (x for x in SPLIT.split(low) if x.strip()):
             for k, _, m, n, p in TOPICS:
                 if not m.search(s): continue
@@ -164,22 +189,32 @@ def analyze(reviews, evidence=False):
                 c["m"] += 1; tsrc[k][src] += 1
                 if ko:
                     c["km"] += 1
-                    review_topic_hits.setdefault(k, set())
                 if d > 0:
                     c["p"] += 1; c["kp"] += ko
-                    if ko: review_topic_hits.setdefault(k, set()).add("pos")
+                    review_topic_hits.setdefault(k, set()).add("pos")
+                    if ko: ko_review_topic_hits.setdefault(k, set()).add("pos")
                 elif d < 0:
                     c["n"] += 1; c["kn"] += ko
-                    if ko: review_topic_hits.setdefault(k, set()).add("neg")
-                # 실제 한국인 작성 문구만 짧게 저장한다. 전체 원문은 저장하지 않는다.
-                if evidence and ko and lg == "ko" and d != 0 and 15 <= len(s) <= 140:
+                    review_topic_hits.setdefault(k, set()).add("neg")
+                    if ko: ko_review_topic_hits.setdefault(k, set()).add("neg")
+
+                # Keep at most three short, redacted fragments per topic and polarity.
+                # The full review body and unredacted translation are never persisted.
+                if d != 0 and 15 <= len(s) <= 240:
                     target = ev_pos if d > 0 else ev_neg
                     examples = target.setdefault(k, [])
-                    if len(examples) < 3: examples.append({"src": src, "text": s.strip()[:90]})
+                    excerpt = safe_excerpt(s)
+                    if excerpt and len(examples) < max_evidence and all(x.get("text") != excerpt for x in examples):
+                        examples.append({"src": src, "lang": "ko" if ko else lg, "translated": translated, "text": excerpt})
+
         for key, sentiments in review_topic_hits.items():
-            topic_reviews[key]["mentions"] += 1
-            if "pos" in sentiments: topic_reviews[key]["pos"] += 1
-            if "neg" in sentiments: topic_reviews[key]["neg"] += 1
+            all_topic_reviews[key]["mentions"] += 1
+            if "pos" in sentiments: all_topic_reviews[key]["pos"] += 1
+            if "neg" in sentiments: all_topic_reviews[key]["neg"] += 1
+        for key, sentiments in ko_review_topic_hits.items():
+            ko_topic_reviews[key]["mentions"] += 1
+            if "pos" in sentiments: ko_topic_reviews[key]["pos"] += 1
+            if "neg" in sentiments: ko_topic_reviews[key]["neg"] += 1
     used = sum(lab_ko.values())
     sat = ({"satisfied": pct(lab_ko["pos"], used), "dissatisfied": pct(lab_ko["neg"], used)} if used else None)
     if sat: sat["neutral"] = 100 - sat["satisfied"] - sat["dissatisfied"]
@@ -187,7 +222,8 @@ def analyze(reviews, evidence=False):
     overall = ({"satisfied": pct(lab_all["pos"], ua), "dissatisfied": pct(lab_all["neg"], ua), "n": ua} if ua else None)
     if overall: overall["neutral"] = 100 - overall["satisfied"] - overall["dissatisfied"]
     topics = [{"key": k, "label": lb, "mentions": topic[k]["m"], "pos": topic[k]["p"], "neg": topic[k]["n"], "ko_mentions": topic[k]["km"], "ko_pos": topic[k]["kp"], "ko_neg": topic[k]["kn"],
-               "ko_review_mentions": topic_reviews[k]["mentions"], "ko_review_pos": topic_reviews[k]["pos"], "ko_review_neg": topic_reviews[k]["neg"],
+               "review_mentions": all_topic_reviews[k]["mentions"], "review_pos": all_topic_reviews[k]["pos"], "review_neg": all_topic_reviews[k]["neg"],
+               "ko_review_mentions": ko_topic_reviews[k]["mentions"], "ko_review_pos": ko_topic_reviews[k]["pos"], "ko_review_neg": ko_topic_reviews[k]["neg"],
                "sites": sum(1 for v in tsrc[k].values() if v >= 2)} for k, lb, *_ in TOPICS if topic[k]["m"] >= 2]
     out = {"n": len(reviews), "n_used": used, "langs": dict(langs), "satisfaction": sat, "overall": overall,
            "sources": [{"source": s, "label": SRC_LABEL.get(s, s), "n": c["n"], "ko": c["ko"]} for s, c in per.items()],
@@ -195,6 +231,6 @@ def analyze(reviews, evidence=False):
            "travelers": [{"key": k, "label": lb, "n": trav[k]["n"], "satisfied": pct(trav[k]["pos"], trav[k]["pos"] + trav[k]["neu"] + trav[k]["neg"]) if (trav[k]["pos"] + trav[k]["neu"] + trav[k]["neg"]) >= 5 else None}
                          for k, lb, _ in TRAV if trav[k]["n"] >= 3],
            "keywords": {"pos": [{"word": w, "count": c} for w, c in kp.most_common(12)], "neg": [{"word": w, "count": c} for w, c in kn.most_common(12)]}}
-    if evidence and ev_neg: out["evidence"] = ev_neg
-    if evidence and ev_pos: out["evidence_positive"] = ev_pos
+    if ev_neg: out["evidence"] = ev_neg
+    if ev_pos: out["evidence_positive"] = ev_pos
     return out
