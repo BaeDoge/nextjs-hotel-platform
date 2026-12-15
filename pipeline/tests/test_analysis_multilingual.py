@@ -9,6 +9,7 @@ class MultilingualReviewAnalysisTests(unittest.TestCase):
         self.assertEqual(lang_of("チェックインがとても便利でした"), "ja")
         self.assertEqual(lang_of("酒店的房间很干净"), "other")
         self.assertEqual(lang_of("La habitación estaba muy limpia"), "other")
+        self.assertEqual(lang_of("Muy buen hotel, bien situado"), "other")
         self.assertEqual(lang_of("The room was clean and the staff were friendly"), "en")
 
     def test_korean_and_all_language_cohorts_are_separate(self):
