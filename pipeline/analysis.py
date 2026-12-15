@@ -10,7 +10,7 @@ def lang_of(t):
     if JA_RX.search(t): return "ja"
     # Accent marks and non-Latin scripts are deliberately kept out of the English rules
     # so they can be translated by the local LLM.
-    if re.search(r"[\\u00C0-\\u024F\\u0400-\\u04FF\\u0600-\\u06FF\\u0900-\\u097F\\u0E00-\\u0E7F\\u4E00-\\u9FFF]", t): return "other"
+    if re.search(r"[\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u0E00-\u0E7F\u4E00-\u9FFF]", t): return "other"
     if len(re.findall(r"[A-Za-z]", t)) >= 12: return "en"
     return "other"
 
