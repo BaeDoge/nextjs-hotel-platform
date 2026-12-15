@@ -234,7 +234,7 @@ def upload(a, aff, info, ko, results, summary, extra):
     bad = key_problem(os.environ["SUPABASE_SERVICE_KEY"])
     if bad:
         reason = f"invalid_supabase_key:{bad}"
-        print(f"SUPABASE_SERVICE_KEY에 {bad} 키가 들어 있습니다. Supabase > Project Settings > API Keys에서 service_role(또는 Secret) 키를 넣으세요. (anon 키에 쓰기 권한을 주지 마세요)")
+        print(f"SUPABASE_SERVICE_KEY에 {bad} 키가 들어 있습니다. Supabase > Project Settings > API Keys에서 service_role(또는 Secret) 키를 넣으세요. Windows 환경 변수가 pipeline/.env보다 우선할 수도 있으니 확인하세요. (anon 키에 쓰기 권한을 주지 마세요)")
         return {"status": "invalid_credentials", "uploaded": False, "published": False, "reason": reason}
     sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
     pair = max((r for r in results if r.get("rating_kr") and r.get("sample_all") and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)
