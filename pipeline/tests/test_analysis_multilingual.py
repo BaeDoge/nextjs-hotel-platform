@@ -12,6 +12,15 @@ class MultilingualReviewAnalysisTests(unittest.TestCase):
         self.assertEqual(lang_of("Muy buen hotel, bien situado"), "other")
         self.assertEqual(lang_of("The room was clean and the staff were friendly"), "en")
 
+    def test_excerpt_masks_room_codes_and_titled_names(self):
+        excerpt = safe_excerpt("Mr. Smith said room 1208 was noisy; booking no: ABC-98765.")
+        self.assertNotIn("Smith", excerpt)
+        self.assertNotIn("1208", excerpt)
+        self.assertNotIn("ABC-98765", excerpt)
+        self.assertIn("[이름]", excerpt)
+        self.assertIn("[번호]", excerpt)
+        self.assertLessEqual(len(excerpt), 117)
+
     def test_korean_and_all_language_cohorts_are_separate(self):
         reviews = [
             {"source": "booking", "text": "체크인 대기와 절차가 불편했어요.", "score10": None, "ko": True, "lang": "ko"},
