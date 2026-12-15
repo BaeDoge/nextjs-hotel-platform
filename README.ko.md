@@ -98,19 +98,19 @@ pipeline/.env:
 | 변수 | 용도 |
 | --- | --- |
 | SUPABASE_URL | Supabase 프로젝트 URL |
-| SUPABASE_SERVICE_KEY | 수집기 전용 서버 측 service-role 또는 secret 키 |
+| SUPABASE_SECRET_KEY | 수집기 전용 서버 측 `sb_secret_...` 키 (기존 `SUPABASE_SERVICE_KEY`도 하위 호환) |
 | SITE_URL | 페이지 재검증에 사용할 배포 사이트 주소 |
 | REVALIDATE_SECRET | 재검증 엔드포인트 공유 비밀값 |
 | KAKAO_REST_API_KEY | 선택적 카카오 검색 API 키 |
 | LLM_URL, LLM_MODEL | 한국어 호텔명 변환을 위한 선택적 OpenAI 호환 엔드포인트 |
 
-실제 인증정보는 저장소에 커밋하지 마세요. SUPABASE_SERVICE_KEY를 NEXT_PUBLIC_ 변수로 노출해서도 안 됩니다.
+실제 인증정보는 저장소에 커밋하지 마세요. SUPABASE_SECRET_KEY를 NEXT_PUBLIC_ 변수로 노출해서도 안 됩니다.
 
 ## 데이터 저장 및 게시
 
 수집 결과는 pipeline/out/과 웹사이트용 data/hotels/에 저장되고, 호텔 이미지는 public/hotels/에 내려받습니다. 로컬 JSON 및 이미지 변경 사항은 저장소에 반영되어야 배포 웹사이트에 반영됩니다.
 
-Supabase에는 수집 결과를 업로드하고, 공개 조건은 한국어 후기 표본 또는 전체 언어의 평가 가능 표본으로 판단합니다. 전체 언어 리뷰가 충분하면 한국어 리뷰가 적더라도 공개할 수 있습니다. SUPABASE_SERVICE_KEY에는 서버 전용 Secret 또는 service_role 키를 사용해야 합니다. publishable/anon 키는 조회용이며 수집·삭제 권한이 없습니다.
+Supabase에는 수집 결과를 업로드하고, 공개 조건은 한국어 후기 표본 또는 전체 언어의 평가 가능 표본으로 판단합니다. 전체 언어 리뷰가 충분하면 한국어 리뷰가 적더라도 공개할 수 있습니다. SUPABASE_SECRET_KEY에는 서버 전용 `sb_secret_...` Secret 키를 사용해야 합니다. 기존 `SUPABASE_SERVICE_KEY`도 하위 호환으로 지원합니다. publishable/anon 키는 조회용이며 수집·삭제 권한이 없습니다.
 
 AUTO_GIT_DEPLOY=true이면 단일 수집·지역 수집·기존 데이터 갱신이 끝난 뒤 해당 작업에서 생성된 숙소 JSON과 이미지 경로만 git add, commit, push합니다. 다른 파일이 이미 stage되어 있으면 실수로 함께 커밋하지 않도록 자동 배포를 중단합니다. AUTO_GIT_BRANCH=main을 지정하면 main 브랜치에서만 배포합니다.
 
