@@ -97,6 +97,7 @@ export function topicInsights(h: Hotel): TopicInsight[] {
         posPct, negPct: 100 - posPct,
         status: (t.pos > 0 && t.neg > 0 ? "mixed" : t.pos > 0 ? "good" : "warn") as TopicInsight["status"],
         mode: "sentiment" as const,
+        baseReviews,
         reviewMentions: t.ko_review_mentions ?? t.mentions,
         reviewPos: t.ko_review_pos ?? t.pos,
         reviewNeg: t.ko_review_neg ?? t.neg,
