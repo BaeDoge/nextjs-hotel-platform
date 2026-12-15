@@ -35,7 +35,7 @@ def add_common(ap):
     ap.add_argument("--pause-on-block", action="store_true", help="봇 차단 화면이 보이면 멈추고, 브라우저에서 직접 확인(캡차 등)한 뒤 Enter로 이어간다")
     ap.add_argument("--ignore-health", action="store_true", help="연속 실패로 자동 제외된 플랫폼도 실행")
     ap.add_argument("--dry-run", action="store_true", help="업로드하지 않고 JSON만 저장")
-    ap.add_argument("--publish", action="store_true", help="품질 게이트(후기 수 기준)를 무시하고 게시 (테스트용)")
+    ap.add_argument("--publish", action="store_true", help="Supabase의 published=true 품질 게이트를 강제로 통과 (테스트/수동 승인용)")
     ap.add_argument("--debug", action="store_true", help="실패 시 HTML/스크린샷을 out/debug에 저장")
     ap.add_argument("--no-images", action="store_true", help="이미지를 내려받지 않고 Expedia 원격 URL만 사용")
     ap.add_argument("--no-nearby", action="store_true", help="주변 정보/지역 판별(OpenStreetMap)을 건너뜀")
@@ -162,6 +162,7 @@ def collect_one(page, url, a, affiliate_url=None):
     print(f"저장: pipeline/out/{info['slug'] or 'hotel'}.json  (웹은 저장소 루트에서 npm run dev로 로컬 미리보기)")
     pipeline_status = {
         "collection": {"status": "completed", "ok": True},
+        "raw_backup": {"status": "saved", "ok": True},
         "validation": {"status": "passed", "ok": True},
         "local_data": {"status": "saved" if not a.no_site_data else "disabled", "ok": not a.no_site_data},
         "supabase_upload": {"status": "not_requested" if a.dry_run else "pending", "ok": False},
@@ -233,7 +234,7 @@ def upload(a, aff, info, ko, results, summary, extra):
     for n in (nat["nations"] if nat else []):
         sb.table("nationality_stats").upsert({"hotel_id": h["id"], **n}).execute()
     print("Supabase 업로드 완료, published =", published)
-    revalidation = revalidate(info["slug"])
+    revalidation = revalidate(info["slug"]) if published else {"status": "not_published", "ok": False}
     publish_status = "published" if published else "quality_gate_not_met"
     return {
         "status": "published" if published else "uploaded_unpublished",
