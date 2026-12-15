@@ -12,6 +12,7 @@ import argparse
 import csv
 import datetime as dt
 import json
+import os
 import random
 import re
 import time
@@ -121,10 +122,19 @@ def state_from_result(row, result, attempt, started_at, finished_at, args):
     }
 
 
+def env_max_hotels() -> int:
+    try:
+        return max(1, int(os.getenv("DISCOVER_MAX_HOTELS", "20")))
+    except (TypeError, ValueError):
+        print("DISCOVER_MAX_HOTELS 값이 올바르지 않아 기본값 20을 사용합니다.")
+        return 20
+
+
 def main():
+    load_dotenv()
     ap = argparse.ArgumentParser()
     ap.add_argument("--queue", default="queue/osaka.csv")
-    ap.add_argument("--max-hotels", type=int, default=10, help="이번 실행에서 실제 처리할 숙소 수")
+    ap.add_argument("--max-hotels", type=int, default=env_max_hotels(), help="이번 실행에서 실제 처리할 숙소 수")
     ap.add_argument("--max-age-days", type=float, default=14, help="동일 링크로 완료한 숙소를 다시 처리하지 않는 기간")
     ap.add_argument("--sleep", type=float, default=20, help="숙소 사이 평균 대기(초)")
     ap.add_argument("--force", action="store_true", help="최근 완료 여부와 관계없이 다시 수집")
@@ -137,7 +147,6 @@ def main():
     if a.sleep < 0:
         ap.error("--sleep은 0 이상이어야 합니다.")
 
-    load_dotenv()
     queue_path = Path(a.queue)
     if not queue_path.exists():
         raise FileNotFoundError(f"대기열 파일을 찾을 수 없습니다: {queue_path}")
@@ -155,6 +164,7 @@ def main():
     invalid = 0
     missing_links = 0
     outcomes = {}
+    deploy_slugs = set()
     seen_ids = set()
     ready = []
 
@@ -227,6 +237,8 @@ def main():
                         a,
                         affiliate_url=row["affiliate_url"] or None,
                     )
+                    if result and (result.get("info") or {}).get("slug"):
+                        deploy_slugs.add(result["info"]["slug"])
                     finished_at = now_iso()
                     record = state_from_result(row, result, attempt, started_at, finished_at, a)
                     state[hotel_id] = record
@@ -263,6 +275,9 @@ def main():
     print("결과:", outcomes or "처리 없음")
     print(f"잘못된 행 {invalid}개 / 중복 행 {duplicates}개")
     print(f"상태 파일: {state_path}")
+    if deploy_slugs and not a.dry_run and not a.no_site_data:
+        from git_deploy import deploy_generated
+        deploy_generated(deploy_slugs)
 
 
 if __name__ == "__main__":
