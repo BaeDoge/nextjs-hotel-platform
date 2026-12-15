@@ -132,7 +132,7 @@ const hasTrackedAffiliateUrl = (h: Hotel): boolean => {
     const url = new URL(h.affiliate_url);
     const host = url.hostname.toLowerCase();
     const expediaHost = host === "expedia.com" || host.endsWith(".expedia.com");
-    return expediaHost && (/\\/affiliates\\//i.test(url.pathname) || url.searchParams.has("affcid"));
+    return expediaHost && (url.pathname.toLowerCase().includes("/affiliates/") || url.searchParams.has("affcid"));
   } catch {
     return false;
   }
