@@ -21,7 +21,7 @@ def translate_reviews(reviews: list[dict[str, Any]], batch_size: int = 12) -> di
         return {"enabled": False, "translated": 0, "failed": 0, "model": None}
     model = os.getenv("OMNIROUTE_MODEL", "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf")
     pending = [(i, r) for i, r in enumerate(reviews)
-               if r.get("text") and r.get("lang") not in ("ko", None)]
+               if r.get("text") and r.get("lang") not in ("ko", "en", None)]
     translated = failed = 0
     for start in range(0, len(pending), max(1, batch_size)):
         chunk = pending[start:start + max(1, batch_size)]
