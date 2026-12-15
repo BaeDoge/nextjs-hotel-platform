@@ -114,28 +114,28 @@ def load_supabase():
     """
     load_dotenv(PIPELINE_DIR / ".env")
     url = (os.getenv("SUPABASE_URL") or "").strip()
-    key = (os.getenv("SUPABASE_SERVICE_KEY") or "").strip()
+    key = (os.getenv("SUPABASE_SECRET_KEY") or os.getenv("SUPABASE_SERVICE_KEY") or "").strip()
     if not url and not key:
         return None
     if not url or not key:
         raise RuntimeError(
-            "pipeline/.env에 SUPABASE_URL과 SUPABASE_SERVICE_KEY를 모두 설정해야 합니다. "
+            "pipeline/.env에 SUPABASE_URL과 SUPABASE_SECRET_KEY를 설정해야 합니다. (이전 SUPABASE_SERVICE_KEY 변수도 지원합니다.) "
             "DB 삭제 여부를 확인할 수 없어 작업을 중단했습니다."
         )
     if key.startswith("sb_secret_"):
         return create_client(url, key)
     if key.startswith("sb_publishable_"):
-        raise RuntimeError("SUPABASE_SERVICE_KEY에 publishable 키가 들어 있습니다. service_role/Secret 키를 사용하세요.")
+        raise RuntimeError("현재 Supabase 키가 publishable 키입니다. pipeline/.env의 SUPABASE_SECRET_KEY에 sb_secret_ 키를 넣으세요. 이전 SUPABASE_SERVICE_KEY도 지원하지만 SUPABASE_SECRET_KEY가 우선합니다. .env에 Secret이 있는데도 오류가 나면 Windows 사용자/시스템 환경 변수의 SUPABASE_SECRET_KEY가 .env보다 우선 적용되는지 확인하세요.")
     parts = key.split(".")
     if len(parts) != 3:
-        raise RuntimeError("SUPABASE_SERVICE_KEY가 service_role JWT 또는 sb_secret_ 형식인지 확인하세요.")
+        raise RuntimeError("SUPABASE_SECRET_KEY가 service_role JWT 또는 sb_secret_ 형식인지 확인하세요.")
     try:
         payload = parts[1] + "=" * (-len(parts[1]) % 4)
         claims = json.loads(base64.urlsafe_b64decode(payload.encode("ascii")))
     except (ValueError, json.JSONDecodeError, UnicodeError) as exc:
-        raise RuntimeError("SUPABASE_SERVICE_KEY의 권한을 확인하지 못했습니다.") from exc
+        raise RuntimeError("SUPABASE_SECRET_KEY의 권한을 확인하지 못했습니다.") from exc
     if claims.get("role") != "service_role":
-        raise RuntimeError("SUPABASE_SERVICE_KEY가 service_role 키가 아닙니다. anon 키로는 DB 삭제를 진행할 수 없습니다.")
+        raise RuntimeError("SUPABASE_SECRET_KEY가 service_role 키가 아닙니다. publishable/anon 키로는 DB 삭제를 진행할 수 없습니다.")
     return create_client(url, key)
 
 
