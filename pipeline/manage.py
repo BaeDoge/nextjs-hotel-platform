@@ -1,6 +1,6 @@
 """Stay-at 데이터 수집 메뉴."""
 from __future__ import annotations
-import json, os, re, subprocess, sys
+import csv, json, os, re, subprocess, sys
 from collections import Counter
 from pathlib import Path
 
