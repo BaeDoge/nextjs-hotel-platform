@@ -28,7 +28,7 @@ def translate_reviews(reviews: list[dict[str, Any]], batch_size: int = 12) -> di
         items = [{"id": i, "text": (r.get("text") or "")[:1800]} for i, r in chunk]
         prompt = (
             "Translate each hotel guest review into natural Korean. Preserve meaning, "
-            "negation, severity, named amenities and specific complaints. Do not summarize, "
+            "negation, severity, named amenities and specific complaints. Redact guest names, email addresses, phone numbers, booking identifiers and room numbers as [개인정보]. Do not summarize, "
             "do not add facts. Return ONLY JSON: {\"items\":[{\"id\":integer,"
             "\"translation_ko\":string}]}.\nINPUT:\n" + json.dumps(items, ensure_ascii=False)
         )
