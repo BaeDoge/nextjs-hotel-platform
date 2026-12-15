@@ -131,7 +131,7 @@ def fetch_remote_hotels(client) -> list[dict[str, Any]]:
         return []
     result = (
         client.table("hotels")
-        .select("id,slug,name_ko,name_en,area,region,published")
+        .select("id,slug,name_ko,name_en,area,region,country_code,region_slug,published")
         .order("name_en")
         .execute()
     )
