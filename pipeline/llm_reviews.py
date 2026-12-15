@@ -49,8 +49,11 @@ def translate_reviews(reviews: list[dict[str, Any]], batch_size: int = 12) -> di
         try:
             with urllib.request.urlopen(req, timeout=int(os.getenv("OMNIROUTE_TIMEOUT", "120"))) as response:
                 payload = json.loads(response.read().decode("utf-8"))
-            raw = payload["choices"][0]["message"]["content"]
-            raw = re.sub(r"^\s*```(?:json)?|\`\`\`\s*$", "", raw.strip(), flags=re.I)
+            raw = payload["choices"][0]["message"]["content"].strip()
+            if raw.startswith("```"):
+                raw = raw.split("\n", 1)[-1]
+            if raw.endswith("```"):
+                raw = raw[:-3].strip()
             parsed = json.loads(raw)
             mapped = {int(x["id"]): str(x["translation_ko"]).strip()
                       for x in parsed.get("items", [])
