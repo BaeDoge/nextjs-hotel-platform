@@ -1,6 +1,6 @@
 """Expedia 목적지 검색 결과에서 추천 숙소를 찾고 Creator 추적 링크를 생성한다."""
 from __future__ import annotations
-import argparse, csv, datetime as dt, pathlib, re, urllib.parse as up
+import argparse, csv, datetime as dt, os, pathlib, re, urllib.parse as up
 from dotenv import load_dotenv
 from playwright.sync_api import sync_playwright
 from affiliate import create_affiliate_link, is_affiliate_url
@@ -50,18 +50,26 @@ def collect_search_results(page, maximum):
     return dict(list(found.items())[:maximum])
 
 
+def env_max_hotels() -> int:
+    try:
+        return max(1, int(os.getenv("DISCOVER_MAX_HOTELS", "20")))
+    except (TypeError, ValueError):
+        print("DISCOVER_MAX_HOTELS 값이 올바르지 않아 기본값 20을 사용합니다.")
+        return 20
+
+
 def main():
+    load_dotenv()
     parser = argparse.ArgumentParser()
     parser.add_argument("--destination", required=True, help="도시 또는 지역명")
     parser.add_argument("--out", required=True, help="내부 대기열 CSV 경로")
-    parser.add_argument("--max", type=int, default=20, help="추천 숙소 최대 수")
+    parser.add_argument("--max", type=int, default=env_max_hotels(), help="추천 숙소 최대 수")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args()
     if args.max < 1:
         parser.error("--max는 1 이상이어야 합니다.")
 
-    load_dotenv()
     output = pathlib.Path(args.out)
     output.parent.mkdir(parents=True, exist_ok=True)
     # Remove stale records from an earlier run before starting a new destination search.
