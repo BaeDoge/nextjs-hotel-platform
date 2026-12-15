@@ -2,14 +2,18 @@
 투숙 유형, 자주 나온 말. 키워드·패턴 기반이라 '경향'이다. 후기 원문은 저장하지 않고 집계만 남긴다(evidence=True일 때만 짧은 근거 문구 저장)."""
 import re
 from collections import Counter
-
 KO_RX, JA_RX = re.compile(r"[\uac00-\ud7a3]"), re.compile(r"[\u3040-\u30ff]")
 SPLIT = re.compile(r"[.!?。\n~]+|(?<=[요다음죠])\s+|;\s*")
 
 def lang_of(t):
     if KO_RX.search(t): return "ko"
     if JA_RX.search(t): return "ja"
-    return "en" if len(re.findall(r"[A-Za-z]", t)) >= 12 else "other"
+    # Accent marks and non-Latin scripts are deliberately kept out of the English rules
+    # so they can be translated by the local LLM.
+    if re.search(r"[\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u0E00-\u0E7F\u4E00-\u9FFF]", t): return "other"
+    if any(word in t.lower() for word in ("gracias", "habitacion", "desayuno", "ubicacion", "merci", "chambre", "zimmer", "nicht", "guten", "ottimo", "molto", "quarto", "obrigado", "muito", "cama", "bano")): return "other"
+    if len(re.findall(r"[A-Za-z]", t)) >= 12: return "en"
+    return "other"
 
 # (key, 라벨, 언급 패턴, 부정 패턴, 긍정 패턴)  — 한국어/영어 패턴을 하나의 정규식에 함께 둔다
 T = [
@@ -129,16 +133,17 @@ def analyze(reviews, evidence=False):
     lab_ko, lab_all, kp, kn = Counter(), Counter(), Counter(), Counter()
     ev_pos, ev_neg = {}, {}
     for r in reviews:
-        text = (r.get("text") or "")[:2000]; lg = lang_of(text); langs[lg] += 1
+        raw_text = (r.get("text") or "")[:2000]; lg = r.get("lang") or lang_of(raw_text); langs[lg] += 1
+        text = (r.get("analysis_text") or raw_text)[:2400]
         ko = bool(r.get("ko")) if "ko" in r else lg == "ko"
         src = r.get("source", "?"); e = per.setdefault(src, Counter()); e["n"] += 1; e["ko"] += ko
         score = r.get("score10"); low = text.lower()
         review_topic_hits = {}
         pol = 0
-        if lg == "ko": hs = [h for s in SPLIT.split(low) for h in kr_hits(s)]; pol = sum(h[0] for h in hs)
+        if lg == "ko" or r.get("analysis_text"): hs = [h for s in SPLIT.split(low) for h in kr_hits(s)]; pol = sum(h[0] for h in hs)
         elif lg == "en": pol = len(EN_POS.findall(low)) - len(EN_NEG.findall(low))
         if score is not None: lab = label_score(score)
-        elif lg in ("ko", "en") and pol != 0: lab = "pos" if pol > 0 else "neg"
+        elif (lg in ("ko", "en") or r.get("analysis_text")) and pol != 0: lab = "pos" if pol > 0 else "neg"
         else: lab = None
         if lab:
             lab_all[lab] += 1
@@ -151,7 +156,7 @@ def analyze(reviews, evidence=False):
         if lg == "ko" and ko:
             for sg, w, fl in hs:
                 if not fl: (kp if sg > 0 else kn)[w] += 1
-        if lg not in ("ko", "en"): continue
+        if lg not in ("ko", "en") and not r.get("analysis_text"): continue
         for s in (x for x in SPLIT.split(low) if x.strip()):
             for k, _, m, n, p in TOPICS:
                 if not m.search(s): continue
