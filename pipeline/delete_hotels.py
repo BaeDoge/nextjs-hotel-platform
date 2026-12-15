@@ -271,8 +271,15 @@ def _revalidate_site(record: HotelRecord) -> bool | None:
         return False
 
     paths = {"/", f"/hotels/{record.slug}", "/sitemap.xml"}
-    if record.country_code and record.region_slug:
-        paths.add(f"/{record.country_code.lower()}/{record.region_slug}")
+    country_code = record.country_code
+    region_slug = record.region_slug
+    # 구버전 데이터는 지역 정보가 area만 있고 country/slug가 없는 경우가
+    # 있다. 사이트의 동일 기본값(jp/오사카)을 캐시 무효화에도 적용한다.
+    if record.region == "오사카":
+        country_code = country_code or "jp"
+        region_slug = region_slug or "osaka"
+    if country_code and region_slug:
+        paths.add(f"/{country_code.lower()}/{region_slug}")
     success = True
     for path in sorted(paths):
         url = (
