@@ -103,7 +103,7 @@ discover.py와 batch.py는 지역 자동 수집 메뉴에서 연속 실행하는
 | `OMNIROUTE_BASE_URL` | 다국어 후기 번역용 OpenAI 호환 API 주소 (예: `http://127.0.0.1:20128/v1`) |
 | `OMNIROUTE_API_KEY` | 로컬 OmniRoute API 키 |
 | `OMNIROUTE_MODEL` | 기본 `Qwen3.6-35B-A3B-UD-Q4_K_M.gguf` |
-| `OMNIROUTE_TIMEOUT` | LLM 요청 제한 시간(초), 기본 120 |
+| `OMNIROUTE_TIMEOUT` | LLM 요청 제한 시간(초), 기본 120 |\n| `OMNIROUTE_TRANSLATE_EN` | 영어 리뷰도 로컬 LLM 번역·분석, 기본 `true` (`false`이면 기존 규칙 사용) |
 | `DISCOVER_MAX_HOTELS` | 지역 자동 수집 최대 숙소 수, 기본 20 |
 | `AUTO_GIT_DEPLOY` | `true`이면 수집 완료 후 생성된 숙소 JSON과 이미지를 Git에 push |
 | `AUTO_GIT_REMOTE` | Git remote 이름, 기본 `origin` |
