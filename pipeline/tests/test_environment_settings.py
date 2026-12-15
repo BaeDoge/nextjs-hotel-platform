@@ -27,11 +27,11 @@ class EnvironmentSettingsTests(unittest.TestCase):
             self.assertEqual(batch_max_hotels(), 1)
 
     def test_delete_rejects_publishable_key_but_accepts_secret(self):
-        with patch.dict(os.environ, {"SUPABASE_URL": "https://example.supabase.co", "SUPABASE_SERVICE_KEY": "sb_publishable_test"}, clear=False):
+        with patch.dict(os.environ, {"SUPABASE_URL": "https://example.supabase.co", "SUPABASE_SECRET_KEY": "sb_publishable_test"}, clear=False):
             with self.assertRaisesRegex(RuntimeError, "Windows"):
                 load_supabase()
 
-        with patch.dict(os.environ, {"SUPABASE_URL": "https://example.supabase.co", "SUPABASE_SERVICE_KEY": "sb_secret_test"}, clear=False), patch("delete_hotels.create_client") as create:
+        with patch.dict(os.environ, {"SUPABASE_URL": "https://example.supabase.co", "SUPABASE_SECRET_KEY": "sb_secret_test"}, clear=False), patch("delete_hotels.create_client") as create:
             client = load_supabase()
             self.assertIs(client, create.return_value)
             create.assert_called_once_with("https://example.supabase.co", "sb_secret_test")
