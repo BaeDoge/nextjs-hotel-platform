@@ -47,7 +47,13 @@ class TopicReviewCountTests(unittest.TestCase):
                 "score10": 2,
                 "ko": False,
                 "text": "There were bugs in the room.",
-            }
+            },
+            {
+                "source": "trip",
+                "score10": 2,
+                "ko": False,
+                "text": "The room had bugs near the bed.",
+            },
         ])
         bugs = next(topic for topic in result["topics"] if topic["key"] == "bugs")
         self.assertEqual(bugs["ko_review_mentions"], 0)
