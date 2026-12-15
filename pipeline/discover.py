@@ -50,12 +50,20 @@ def collect_search_results(page, maximum):
     return dict(list(found.items())[:maximum])
 
 
+def env_max_hotels() -> int:
+    try:
+        return max(1, int(os.getenv("DISCOVER_MAX_HOTELS", "20")))
+    except (TypeError, ValueError):
+        print("DISCOVER_MAX_HOTELS 값이 올바르지 않아 기본값 20을 사용합니다.")
+        return 20
+
+
 def main():
     load_dotenv()
     parser = argparse.ArgumentParser()
     parser.add_argument("--destination", required=True, help="도시 또는 지역명")
     parser.add_argument("--out", required=True, help="내부 대기열 CSV 경로")
-    parser.add_argument("--max", type=int, default=max(1, int(os.getenv("DISCOVER_MAX_HOTELS", "20"))), help="추천 숙소 최대 수")
+    parser.add_argument("--max", type=int, default=env_max_hotels(), help="추천 숙소 최대 수")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args()
