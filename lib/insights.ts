@@ -1,4 +1,4 @@
-import type { Hotel, Topic } from "./data";
+import type { Hotel, Topic, ReviewExample } from "./data";
 
 export type Tone = "good" | "warn" | "info";
 
@@ -54,7 +54,7 @@ export function topAspects(h: Hotel): { praise: Topic[]; gripe: Topic[]; mixed: 
   };
 }
 
-type ReviewExcerpt = { src: string; text: string };
+type ReviewExcerpt = ReviewExample;
 export type TopicInsight = {
   key: string;
   label: string;
@@ -67,6 +67,9 @@ export type TopicInsight = {
   mode: "sentiment" | "incident";
   positiveEvidence: ReviewExcerpt[];
   negativeEvidence: ReviewExcerpt[];
+  reviewMentions?: number;
+  reviewPos?: number;
+  reviewNeg?: number;
   incidentCount?: number;
   incidentRate?: number;
   incidentIsReviewCount?: boolean;
@@ -84,6 +87,8 @@ export const INCIDENT_TOPICS = new Set([
 
 export function topicInsights(h: Hotel): TopicInsight[] {
   const baseReviews = Math.max(0, h.analysis?.n_used ?? 0);
+  const koreanExamples = (items: ReviewExcerpt[] | undefined) =>
+    (items ?? []).filter((item) => !item.lang || item.lang === "ko").slice(0, 3);
   const all = topicsOf(h).map(koreanTopic).filter((t) => t.mentions >= 3);
   const sentiment = all
     .filter((t) => !INCIDENT_TOPICS.has(t.key) && t.pos + t.neg >= 3)
@@ -95,8 +100,12 @@ export function topicInsights(h: Hotel): TopicInsight[] {
         posPct, negPct: 100 - posPct,
         status: (t.pos > 0 && t.neg > 0 ? "mixed" : t.pos > 0 ? "good" : "warn") as TopicInsight["status"],
         mode: "sentiment" as const,
-        positiveEvidence: h.analysis?.evidence_positive?.[t.key] ?? [],
-        negativeEvidence: h.analysis?.evidence?.[t.key] ?? [],
+        baseReviews,
+        reviewMentions: t.ko_review_mentions ?? t.mentions,
+        reviewPos: t.ko_review_pos ?? t.pos,
+        reviewNeg: t.ko_review_neg ?? t.neg,
+        positiveEvidence: koreanExamples(h.analysis?.evidence_positive?.[t.key]),
+        negativeEvidence: koreanExamples(h.analysis?.evidence?.[t.key]),
       };
     })
     .sort((a, b) => b.mentions - a.mentions)
@@ -112,7 +121,10 @@ export function topicInsights(h: Hotel): TopicInsight[] {
         key: t.key, label: t.label, mentions: t.mentions, pos: 0, neg: incidentCount,
         posPct: 0, negPct: 100, status: "warn" as const, mode: "incident" as const,
         positiveEvidence: [],
-        negativeEvidence: h.analysis?.evidence?.[t.key] ?? [],
+        negativeEvidence: koreanExamples(h.analysis?.evidence?.[t.key]),
+        reviewMentions: t.ko_review_mentions ?? incidentCount,
+        reviewPos: 0,
+        reviewNeg: incidentCount,
         incidentCount,
         incidentRate: rate,
         incidentIsReviewCount: reviewCount != null,
