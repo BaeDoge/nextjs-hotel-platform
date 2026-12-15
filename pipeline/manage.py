@@ -3,8 +3,10 @@ from __future__ import annotations
 import csv, json, os, re, subprocess, sys
 from collections import Counter
 from pathlib import Path
+from dotenv import load_dotenv
 
 PIPELINE_DIR = Path(__file__).resolve().parent
+load_dotenv(PIPELINE_DIR / ".env")
 MAIN_MENU = [
     "호텔 한 곳 수집",
     "지역 숙소 자동 수집",
@@ -14,6 +16,14 @@ MAIN_MENU = [
     "테스트 실행",
     "종료",
 ]
+
+
+def discover_max_hotels() -> int:
+    try:
+        return max(1, int(os.getenv("DISCOVER_MAX_HOTELS", "20")))
+    except (TypeError, ValueError):
+        print("DISCOVER_MAX_HOTELS 값이 올바르지 않아 기본값 20을 사용합니다.")
+        return 20
 
 
 def clear_screen():
@@ -138,9 +148,10 @@ def discover_and_collect():
         return
     slug = re.sub(r"[^\w-]+", "-", destination.lower(), flags=re.UNICODE).strip("-") or "destination"
     queue_path = f"out/queues/{slug}.csv"
-    print(f"\n{destination}의 Expedia 추천 숙소를 찾고 제휴 링크를 생성합니다.")
+    maximum = discover_max_hotels()
+    print(f"\n{destination}의 Expedia 추천 숙소를 최대 {maximum}곳까지 찾고 제휴 링크를 생성합니다.")
     print("추적 링크가 확인된 숙소만 상세 정보와 후기를 수집합니다.")
-    result = run_script("discover.py", ["--destination", destination, "--out", queue_path, "--max", "20"])
+    result = run_script("discover.py", ["--destination", destination, "--out", queue_path, "--max", str(maximum)])
     if result not in (0, 3):
         print("\n숙소 검색 단계에서 실패해 후속 수집을 실행하지 않았습니다.")
         return
@@ -161,7 +172,7 @@ def discover_and_collect():
         print("확인된 숙소부터 호텔 정보와 후기를 수집합니다.")
     else:
         print(f"\n제휴 링크 생성 완료: {len(ready)}곳. 호텔 정보와 후기를 수집합니다.")
-    run_script("batch.py", ["--queue", queue_path, "--max-hotels", "20", "--sleep", "20"])
+    run_script("batch.py", ["--queue", queue_path, "--max-hotels", str(maximum), "--sleep", "20"])
 
 
 def refresh():
