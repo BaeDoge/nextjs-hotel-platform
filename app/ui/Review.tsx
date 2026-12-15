@@ -21,8 +21,8 @@ export function CoreGrid({ items }: { items: (Topic & { status: "good" | "mixed"
 }
 
 function langLabel(lang?: string, translated?: boolean) {
-  if (translated) return "로컬 LLM 번역";
-  return ({ ko: "한국어 원문", en: "영어 원문", ja: "일본어 원문", other: "외국어 원문" } as Record<string, string>)[lang ?? ""] ?? "원문 일부";
+  const source = ({ ko: "한국어", en: "영어", ja: "일본어", other: "외국어" } as Record<string, string>)[lang ?? ""] ?? "원문 일부";
+  return translated ? `로컬 LLM 번역 · ${source} 리뷰` : `${source} 원문`;
 }
 
 function EvidenceList({ items, title }: { items: { src: string; text: string; lang?: string; translated?: boolean }[]; title: string }) {
@@ -188,7 +188,7 @@ export function OverallReviewInsights({ analysis }: { analysis: NonNullable<impo
                   <i className="positive" style={{ width: `${positive}%` }} /><i className="negative" style={{ width: `${100-positive}%` }} />
                 </div>
                 <div className="topic-insight-counts"><span className="positive-text">긍정 <b>{topic.pos}회</b></span><span className="negative-text">부정 <b>{topic.neg}회</b></span></div>
-                <TopicDrilldown item={item} cohort="전체 언어" baseReviews={overall?.n ?? analysis.n} />
+                <TopicDrilldown item={item} cohort="전체 언어" baseReviews={analysis.n} />
               </article>
             );
           })}
