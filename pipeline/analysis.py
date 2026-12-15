@@ -24,6 +24,8 @@ def safe_excerpt(value):
     text = re.sub(r"https?://\S+|www\.\S+", "[링크]", text, flags=re.I)
     text = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[이메일]", text)
     text = re.sub(r"(?<!\w)\+?\d[\d\s().-]{7,}\d(?!\w)", "[연락처]", text)
+    text = re.sub(r"\b(?:room|booking|reservation|confirmation|passport)\s*(?:no\.?|number|#|:)?\s*[A-Z0-9-]{3,}\b", "[번호]", text, flags=re.I)
+    text = re.sub(r"\b(?:mr|mrs|ms|miss|dr)\.?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?", "[이름]", text)
     text = re.sub(r"\b\d{5,}\b", "[번호]", text)
     text = re.sub(r"\s+", " ", text).strip()
     if re.search(r"\b(my name is|contact me|call me|email me|passport|reservation number|booking number)\b", text, re.I):
