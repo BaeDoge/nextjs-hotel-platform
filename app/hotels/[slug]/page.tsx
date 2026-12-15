@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getHotels, type Hotel } from "@/lib/data";
-import { CHECKLIST, issuesOf, pname, prebookFaq, satisfaction, topicInsights } from "@/lib/insights";
+import { CHECKLIST, issuesOf, pname, satisfaction, topicInsights } from "@/lib/insights";
 import { destinationOf } from "@/lib/regions";
 import { SITE_URL, abs } from "@/lib/site";
 import { Gallery } from "../../ui/Gallery";
@@ -50,7 +50,6 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
   if (!h) notFound();
   const sat = satisfaction(h), an = h.analysis, near = h.facts?.nearby, am = h.facts?.amenities;
   const topicNotes = topicInsights(h);
-  const faq = prebookFaq(h);
   const yes = CHECKLIST.filter((item) => am?.[item.key] === true);
   const kp = (h.platforms ?? []).find((p) => p.rating_kr && !p.rating_all && (p.count_kr ?? 0) >= 30);
   const imgs = h.images?.length ? h.images : h.hero_image ? [h.hero_image] : [];
@@ -142,10 +141,6 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
       </div>
 
       {h.platforms && h.platforms.some((p) => p.rating_all || p.rating_kr) && <Reveal><section className="panel mt"><h2><Icon name="layers" size={18} /> 사이트별 평점</h2><RatingCompare items={h.platforms} region={h.region} /></section></Reveal>}
-
-      {faq.length > 0 && <section className="sec"><Reveal><div className="sec-h"><h2>예약 전에 자주 궁금해하는 내용</h2></div></Reveal>
-        <div className="faq-grid">{faq.map((item) => <article className="faq-card" key={item.q}><h3>{item.q}</h3><p>{item.a}</p></article>)}</div>
-      </section>}
 
       {related.length > 0 && <section className="sec"><Reveal><div className="sec-h"><h2>{destinationOf(h).name} 내 다른 숙소 · 가까운 순</h2></div></Reveal><div className="grid">{related.map((item, index) => <HotelCard key={item.hotel.slug} h={item.hotel} i={index} distanceKm={item.distance} />)}</div></section>}
 
