@@ -9,6 +9,18 @@ from httpx import Client as HttpxClient
 from supabase import ClientOptions, create_client
 
 
+def ssl_verification_enabled() -> bool:
+    """Whether Supabase HTTPS certificate verification is enabled (default: true)."""
+    value = (os.getenv("SUPABASE_SSL_VERIFY") or "true").strip().lower()
+    if value in {"1", "true", "yes", "on"}:
+        return True
+    if value in {"0", "false", "no", "off"}:
+        return False
+    raise RuntimeError(
+        "SUPABASE_SSL_VERIFY 값은 true 또는 false로 설정하세요."
+    )
+
+
 def create_supabase_client(url: str, key: str):
     """Create a Supabase client using the OS trust store and optional extra CA.
 
@@ -16,9 +28,19 @@ def create_supabase_client(url: str, key: str):
     present in certifi's bundle. An optional PEM file can add another trusted CA
     without disabling certificate or hostname verification.
     """
-    context = ssl.create_default_context()
+    verify_tls = ssl_verification_enabled()
+    verify_option: ssl.SSLContext | bool
+    if verify_tls:
+        verify_option = ssl.create_default_context()
+    else:
+        verify_option = False
+        print(
+            "주의: SUPABASE_SSL_VERIFY=false — Supabase HTTPS 인증서 검증을 "
+            "비활성화했습니다. 신뢰할 수 있는 사내 네트워크에서만 사용하세요."
+        )
+
     ca_bundle = (os.getenv("SUPABASE_CA_BUNDLE") or "").strip()
-    if ca_bundle:
+    if ca_bundle and verify_tls:
         ca_path = Path(ca_bundle).expanduser()
         if not ca_path.is_file():
             raise RuntimeError(
@@ -33,7 +55,7 @@ def create_supabase_client(url: str, key: str):
             ) from exc
 
     http_client = HttpxClient(
-        verify=context,
+        verify=verify_option,
         timeout=60.0,
         trust_env=True,
     )
@@ -59,12 +81,13 @@ def is_certificate_verification_error(error: BaseException) -> bool:
 
 
 def certificate_error_guidance() -> str:
-    """Give a safe, actionable hint without recommending TLS verification bypass."""
+    """Explain how to resolve a certificate-chain validation error."""
     return (
         "Supabase HTTPS 인증서 검증에 실패했습니다. Windows 인증서 관리자에서 "
         "사내 HTTPS 검사 장비의 루트 CA가 신뢰할 수 있는 루트 인증 기관에 설치되어 "
         "있는지 확인하세요. 설치되어 있지 않다면 IT 담당자가 제공한 Base-64 PEM "
         "루트 CA 인증서를 받은 뒤 pipeline/.env에 "
         'SUPABASE_CA_BUNDLE="C:/certs/company-root-ca.pem"을 지정하세요. '
-        "인증서 검증을 끄는 설정은 사용하지 않습니다."
+        "사내망에서 인증서 검증을 할 수 없는 경우 SUPABASE_SSL_VERIFY=false로 "
+        "설정할 수 있지만, 인증서 신원 확인이 생략되므로 신뢰할 수 있는 네트워크에서만 사용하세요."
     )
