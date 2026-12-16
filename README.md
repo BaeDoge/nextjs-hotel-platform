@@ -97,8 +97,17 @@ pipeline/.env:
 | SITE_URL | Deployed website URL for on-demand revalidation |
 | REVALIDATE_SECRET | Shared secret for the revalidation endpoint |
 | SITE_SSL_VERIFY | Verify HTTPS certificates for Vercel cache revalidation (default true; set false only on a trusted corporate network) |
+| OMNIROUTE_BASE_URL, OMNIROUTE_API_KEY | Optional local OpenAI-compatible endpoint for foreign-language review translation |
+| OMNIROUTE_MODEL | Local translation model name |
+| OMNIROUTE_TIMEOUT | Per-translation-batch request timeout in seconds (default 120) |
+| OMNIROUTE_BATCH_SIZE | Maximum reviews per translation batch (default 4, maximum 12) |
+| OMNIROUTE_REVIEW_MAX_CHARS | Maximum input characters per review (default 1200) |
+| OMNIROUTE_BATCH_MAX_CHARS | Maximum total review text characters per batch (default 2400) |
+| OMNIROUTE_MAX_TOKENS | Upper bound for translation output tokens (default 3200; lower for shorter batches) |
 | KAKAO_REST_API_KEY | Optional Kakao search API key |
 | LLM_URL, LLM_MODEL | Optional OpenAI-compatible endpoint for Korean name conversion |
+
+Foreign-language reviews are translated in small batches by the optional local OmniRoute endpoint. The default batch is limited to four reviews and 2,400 total input characters to reduce local inference timeouts. Every batch prints its progress and failure reason. If the model still times out, try `OMNIROUTE_BATCH_SIZE=2` and `OMNIROUTE_BATCH_MAX_CHARS=1200`. The timeout applies to each batch request, not to the entire collection.
 
 Never commit real credentials. Never expose SUPABASE_SERVICE_KEY through a NEXT_PUBLIC_ variable.
 
