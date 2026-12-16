@@ -27,7 +27,7 @@ class SupabaseClientTlsTests(unittest.TestCase):
         self.assertIsInstance(context, ssl.SSLContext)
         self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
         self.assertTrue(context.check_hostname)
-        self.assertIs(create.call_args.kwargs["options"].httpx_client, http_client.return_value)
+        self.assertIs(create.call_args.kwargs["http_session"], http_client.return_value)
         self.assertIs(result, create.return_value)
 
     def test_custom_ca_bundle_is_checked_before_client_creation(self):
