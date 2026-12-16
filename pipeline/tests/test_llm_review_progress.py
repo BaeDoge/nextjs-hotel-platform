@@ -104,7 +104,7 @@ class LlmReviewProgressTests(unittest.TestCase):
 
     def test_default_batches_are_bounded_by_count_and_characters(self):
         reviews = [
-            {"text": chr(65 + index) * 80, "lang": "ja"}
+            {"text": chr(65 + index) * 200, "lang": "ja"}
             for index in range(5)
         ]
         with (
@@ -112,8 +112,8 @@ class LlmReviewProgressTests(unittest.TestCase):
                 "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
                 "OMNIROUTE_API_KEY": "local-test",
                 "OMNIROUTE_BATCH_SIZE": "4",
-                "OMNIROUTE_REVIEW_MAX_CHARS": "120",
-                "OMNIROUTE_BATCH_MAX_CHARS": "150",
+                "OMNIROUTE_REVIEW_MAX_CHARS": "200",
+                "OMNIROUTE_BATCH_MAX_CHARS": "400",
                 "OMNIROUTE_MAX_TOKENS": "2000",
                 "OMNIROUTE_TIMEOUT": "7",
             }, clear=True),
@@ -138,8 +138,8 @@ class LlmReviewProgressTests(unittest.TestCase):
             prompt = payload["messages"][1]["content"]
             items = json.loads(prompt.split("INPUT:\n", 1)[1])
             self.assertLessEqual(len(items), 4)
-            self.assertLessEqual(sum(len(item["text"]) for item in items), 150)
-            self.assertTrue(all(len(item["text"]) <= 120 for item in items))
+            self.assertLessEqual(sum(len(item["text"]) for item in items), 400)
+            self.assertTrue(all(len(item["text"]) <= 200 for item in items))
             self.assertLessEqual(payload["max_tokens"], 2000)
 
 
