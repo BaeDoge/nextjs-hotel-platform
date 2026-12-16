@@ -14,7 +14,7 @@ from facts import extract_facts
 from images import download_images
 from kakao import kakao_reviews
 from nearby import nearby as osm_nearby, reverse_geo
-from net import ctx as ssl_ctx
+from pipeline_status import collection_exit_code, upload_error_guidance
 from sources import DEFAULT_PLATFORMS, PLATFORMS, PRESETS, candidates, ko_from_title, korean_name, looks_blocked, resolve_expedia, sample_expedia, verify_candidates
 
 HANGUL = re.compile(r"[\uac00-\ud7a3]")
@@ -205,8 +205,8 @@ def collect_one(page, url, a, affiliate_url=None):
             pipeline_status["revalidation"] = result.get("revalidation") or {"status": "not_run", "ok": False}
         except Exception as e:
             from supabase_client import certificate_error_guidance, is_certificate_verification_error
-            detail = certificate_error_guidance() if is_certificate_verification_error(e) else str(e)
-            print("업로드 실패:", detail, "\n  → 키가 service_role/Secret 키인지, supabase/migrations/0005~0008 SQL을 실행했는지도 확인하세요.")
+            detail = certificate_error_guidance() if is_certificate_verification_error(e) else upload_error_guidance(e)
+            print("업로드 실패:", detail)
             pipeline_status["supabase_upload"] = {"status": "failed", "ok": False, "error": detail[:300]}
             pipeline_status["supabase_publish"] = {"status": "not_published", "ok": False}
             pipeline_status["revalidation"] = {"status": "not_run", "ok": False}
@@ -279,7 +279,10 @@ def revalidate(slug):
         headers={"X-Revalidate-Secret": secret},
     )
     try:
-        status = urllib.request.urlopen(req, timeout=30, context=ssl_ctx()).status
+        from site_tls import create_site_ssl_context
+        status = urllib.request.urlopen(
+            req, timeout=30, context=create_site_ssl_context()
+        ).status
         print("사이트 갱신:", status)
         print(f"페이지: {site.rstrip('/')}/hotels/{slug}")
         return {"status": "succeeded" if 200 <= status < 300 else "failed", "ok": 200 <= status < 300, "http_status": status}
@@ -315,6 +318,14 @@ def main():
             if not a.dry_run and not a.no_site_data:
                 from git_deploy import deploy_generated
                 deploy_generated([result.get("info", {}).get("slug")])
+
+            exit_code = collection_exit_code(result, dry_run=a.dry_run)
+            if exit_code:
+                print(
+                    "수집 원본과 로컬 JSON은 저장했지만 Supabase 업로드가 완료되지 않아 "
+                    "실패 종료 코드(1)를 반환합니다."
+                )
+                raise SystemExit(exit_code)
         finally:
             context.close()
 
