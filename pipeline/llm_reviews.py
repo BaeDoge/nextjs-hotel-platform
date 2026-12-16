@@ -77,9 +77,7 @@ def translate_reviews(
             "negation, severity, named amenities and specific complaints. Redact guest names, "
             "email addresses, phone numbers, booking identifiers and room numbers as [개인정보]. "
             "Do not summarize, do not add facts. Return ONLY JSON: "
-            '{"items":[{"id":integer,"translation_ko":string}]}.
-INPUT:
-'
+            '{"items":[{"id":integer,"translation_ko":string}]}.\\nINPUT:\\n'
             + json.dumps(items, ensure_ascii=False)
         )
         body = json.dumps({
