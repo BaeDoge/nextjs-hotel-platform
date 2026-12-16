@@ -43,8 +43,8 @@ class KakaoReviewTests(unittest.TestCase):
             with redirect_stdout(output):
                 results = kakao_reviews("한큐 호텔", limit=20)
 
-        self.assertEqual(len(results), 1)  # 동일 URL의 중복 결과는 제외
-        self.assertEqual(urlopen.call_count, 2)  # 블로그 1회 + 카페 1회
+        self.assertEqual(len(results), 1)
+        self.assertEqual(urlopen.call_count, 2)
         self.assertTrue(all(call.kwargs["timeout"] == 7 for call in urlopen.call_args_list))
         self.assertIn("블로그 검색 1/1페이지 요청 중", output.getvalue())
         self.assertIn("카페 검색 1/1페이지 요청 중", output.getvalue())
