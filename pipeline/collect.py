@@ -125,9 +125,13 @@ def collect_one(page, url, a, affiliate_url=None):
             if a.debug: dump(page, key)
 
     if ko:
-        reviews += kakao_reviews(ko, min(ko_limit, 200))
+        print(f"  (한국어 후기) 카카오 검색 대상: {ko}", flush=True)
+        kakao_items = kakao_reviews(ko, min(ko_limit, 200))
+        reviews.extend(kakao_items)
+        print(f"  (한국어 후기) 카카오 검색 결과: {len(kakao_items)}건 추가", flush=True)
     else:
-        print("  (한국어 후기) 한국어 호텔명을 확인하지 못해 추가 검색을 건너뜁니다.")
+        print("  (한국어 후기) 한국어 호텔명을 확인하지 못해 추가 검색을 건너뜁니다.", flush=True)
+    print(f"  (LLM 번역) 번역 단계 진입: 수집 후기 {len(reviews)}건", flush=True)
     llm_stats = translate_reviews(reviews)
     analysis = analyze(reviews, evidence=a.evidence)
     if analysis:
