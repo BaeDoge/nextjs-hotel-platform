@@ -31,7 +31,7 @@ class EnvironmentSettingsTests(unittest.TestCase):
             "SUPABASE_URL": "https://example.supabase.co",
             "SUPABASE_SECRET_KEY": "sb_secret_new",
             "SUPABASE_SERVICE_KEY": "sb_publishable_legacy",
-        }, clear=False), patch("delete_hotels.create_client") as create:
+        }, clear=False), patch("delete_hotels.create_supabase_client") as create:
             client = load_supabase()
             self.assertIs(client, create.return_value)
             create.assert_called_once_with("https://example.supabase.co", "sb_secret_new")
@@ -41,7 +41,7 @@ class EnvironmentSettingsTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Windows"):
                 load_supabase()
 
-        with patch.dict(os.environ, {"SUPABASE_URL": "https://example.supabase.co", "SUPABASE_SECRET_KEY": "sb_secret_test"}, clear=False), patch("delete_hotels.create_client") as create:
+        with patch.dict(os.environ, {"SUPABASE_URL": "https://example.supabase.co", "SUPABASE_SECRET_KEY": "sb_secret_test"}, clear=False), patch("delete_hotels.create_supabase_client") as create:
             client = load_supabase()
             self.assertIs(client, create.return_value)
             create.assert_called_once_with("https://example.supabase.co", "sb_secret_test")
