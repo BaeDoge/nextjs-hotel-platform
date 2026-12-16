@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from supabase import ClientOptions
+
 from supabase_client import (
     certificate_error_guidance,
     create_supabase_client,
@@ -27,7 +29,8 @@ class SupabaseClientTlsTests(unittest.TestCase):
         self.assertIsInstance(context, ssl.SSLContext)
         self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
         self.assertTrue(context.check_hostname)
-        self.assertIs(create.call_args.kwargs["http_session"], http_client.return_value)
+        self.assertIsInstance(create.call_args.kwargs["options"], ClientOptions)
+        self.assertIs(create.call_args.kwargs["options"].httpx_client, http_client.return_value)
         self.assertIs(result, create.return_value)
 
     def test_custom_ca_bundle_is_checked_before_client_creation(self):
