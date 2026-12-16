@@ -547,7 +547,7 @@ requires-dist = [
     { name = "pycountry", specifier = ">=24.6" },
     { name = "python-dotenv", specifier = ">=1.0" },
     { name = "rapidfuzz", specifier = ">=3.10" },
-    { name = "supabase", specifier = ">=2.9" },
+    { name = "supabase", specifier = ">=2.16" },
 ]
 
 [[package]]
