@@ -204,8 +204,10 @@ def collect_one(page, url, a, affiliate_url=None):
             }
             pipeline_status["revalidation"] = result.get("revalidation") or {"status": "not_run", "ok": False}
         except Exception as e:
-            print("업로드 실패:", e, "\n  → 키가 service_role/Secret 키인지, supabase/migrations/0005~0008 SQL을 실행했는지 확인하세요.")
-            pipeline_status["supabase_upload"] = {"status": "failed", "ok": False, "error": str(e)[:300]}
+            from supabase_client import certificate_error_guidance, is_certificate_verification_error
+            detail = certificate_error_guidance() if is_certificate_verification_error(e) else str(e)
+            print("업로드 실패:", detail, "\n  → 키가 service_role/Secret 키인지, supabase/migrations/0005~0008 SQL을 실행했는지도 확인하세요.")
+            pipeline_status["supabase_upload"] = {"status": "failed", "ok": False, "error": detail[:300]}
             pipeline_status["supabase_publish"] = {"status": "not_published", "ok": False}
             pipeline_status["revalidation"] = {"status": "not_run", "ok": False}
     payload["_pipeline"] = pipeline_status
@@ -229,7 +231,7 @@ def supabase_service_key():
 
 
 def upload(a, aff, info, ko, results, summary, extra):
-    from supabase import create_client
+    from supabase_client import create_supabase_client
     key = supabase_service_key()
     if not (os.getenv("SUPABASE_URL") and key):
         print("SUPABASE_URL/SUPABASE_SECRET_KEY가 pipeline/.env에 없어 업로드를 건너뜁니다. (결과는 out/*.json에 저장됨)")
@@ -239,7 +241,7 @@ def upload(a, aff, info, ko, results, summary, extra):
         reason = f"invalid_supabase_key:{bad}"
         print(f"SUPABASE_SECRET_KEY 또는 SUPABASE_SERVICE_KEY에 {bad} 키가 들어 있습니다. Supabase > Project Settings > API Keys에서 service_role(또는 Secret) 키를 넣으세요. (anon 키에 쓰기 권한을 주지 마세요)")
         return {"status": "invalid_credentials", "uploaded": False, "published": False, "reason": reason}
-    sb = create_client(os.environ["SUPABASE_URL"], key)
+    sb = create_supabase_client(os.environ["SUPABASE_URL"], key)
     pair = max((r for r in results if r.get("rating_kr") and r.get("sample_all") and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)
     an = extra.get("analysis") or {}
     published = a.publish or bool((pair and pair["sample_n"] >= 100) or an.get("n_used", 0) >= 50 or (an.get("overall") or {}).get("n", 0) >= 50)
