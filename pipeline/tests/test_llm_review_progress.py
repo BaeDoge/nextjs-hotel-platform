@@ -71,7 +71,10 @@ class LlmReviewProgressTests(unittest.TestCase):
             }, clear=True),
             patch(
                 "urllib.request.urlopen",
-                side_effect=[TimeoutError("local model timed out"), translation_response(1, "편안한 침대입니다.")],
+                side_effect=[
+                    TimeoutError("local model timed out"),
+                    translation_response(1, "편안한 침대입니다."),
+                ],
             ),
         ):
             output = io.StringIO()
