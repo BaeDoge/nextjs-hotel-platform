@@ -1,6 +1,7 @@
 """등록 숙소 삭제 기능의 안전한 선택/정리 로직 테스트."""
 import csv
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -201,7 +202,7 @@ class DeleteHotelHelpersTests(unittest.TestCase):
         from delete_hotels import _revalidate_site
         import ssl
 
-        response = unittest.mock.MagicMock()
+        response = MagicMock()
         response.__enter__.return_value.status = 200
         env = {
             key: value for key, value in os.environ.items()
