@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import time
 import urllib.request
 from typing import Any
@@ -21,11 +20,54 @@ def enabled() -> bool:
     return bool(_endpoint() and os.getenv("OMNIROUTE_API_KEY"))
 
 
+def _positive_int_env(name: str, default: int, *, minimum: int, maximum: int) -> int:
+    raw = (os.getenv(name) or str(default)).strip()
+    try:
+        value = int(raw)
+    except ValueError:
+        print(
+            f"  (LLM 번역) {name} 값이 잘못되어 기본값 {default}을 사용합니다.",
+            flush=True,
+        )
+        return default
+    return min(max(value, minimum), maximum)
+
+
+def _make_chunks(
+    pending: list[tuple[int, dict[str, Any]]],
+    *,
+    batch_size: int,
+    max_review_chars: int,
+    max_batch_chars: int,
+) -> list[list[tuple[int, dict[str, Any], str]]]:
+    """Split by both review count and total prompt text size."""
+    chunks: list[list[tuple[int, dict[str, Any], str]]] = []
+    current: list[tuple[int, dict[str, Any], str]] = []
+    current_chars = 0
+
+    for index, review in pending:
+        text = str(review.get("text") or "")[:max_review_chars]
+        if current and (
+            len(current) >= batch_size
+            or current_chars + len(text) > max_batch_chars
+        ):
+            chunks.append(current)
+            current = []
+            current_chars = 0
+
+        current.append((index, review, text))
+        current_chars += len(text)
+
+    if current:
+        chunks.append(current)
+    return chunks
+
+
 def translate_reviews(
     reviews: list[dict[str, Any]],
-    batch_size: int = 12,
+    batch_size: int | None = None,
 ) -> dict[str, Any]:
-    """Translate non-Korean reviews and report progress for every request batch."""
+    """Translate foreign-language reviews in bounded batches and report progress."""
     if not enabled():
         return {"enabled": False, "translated": 0, "failed": 0, "model": None}
 
@@ -44,39 +86,58 @@ def translate_reviews(
         print("  (LLM 번역) 번역할 외국어 후기가 없습니다.", flush=True)
         return {"enabled": True, "translated": 0, "failed": 0, "model": model}
 
-    size = max(1, batch_size)
-    chunks = [
-        pending[start:start + size]
-        for start in range(0, len(pending), size)
-    ]
-    try:
-        timeout = max(1, int(os.getenv("OMNIROUTE_TIMEOUT", "120")))
-    except ValueError:
-        timeout = 120
-        print(
-            "  (LLM 번역) OMNIROUTE_TIMEOUT 값이 잘못되어 기본값 120초를 사용합니다.",
-            flush=True,
-        )
+    size = (
+        max(1, batch_size)
+        if batch_size is not None
+        else _positive_int_env("OMNIROUTE_BATCH_SIZE", 4, minimum=1, maximum=12)
+    )
+    max_review_chars = _positive_int_env(
+        "OMNIROUTE_REVIEW_MAX_CHARS", 1200, minimum=200, maximum=1800
+    )
+    max_batch_chars = _positive_int_env(
+        "OMNIROUTE_BATCH_MAX_CHARS", 2400, minimum=400, maximum=12000
+    )
+    max_tokens = _positive_int_env(
+        "OMNIROUTE_MAX_TOKENS", 3200, minimum=512, maximum=6000
+    )
+    chunks = _make_chunks(
+        pending,
+        batch_size=size,
+        max_review_chars=max_review_chars,
+        max_batch_chars=max_batch_chars,
+    )
 
+    timeout = _positive_int_env(
+        "OMNIROUTE_TIMEOUT", 120, minimum=1, maximum=900
+    )
     translated = 0
     failed = 0
     started = time.monotonic()
     print(
-        f"  (LLM 번역) 시작: 외국어 후기 {len(pending)}건, "
-        f"{len(chunks)}개 묶음, 요청 제한 {timeout}초/묶음",
+        f"  (LLM 번역) 시작: 외국어 후기 {len(pending)}건, {len(chunks)}개 묶음, "
+        f"요청 제한 {timeout}초/묶음, 최대 {size}건·{max_batch_chars}자/묶음, "
+        f"최대 {max_review_chars}자/후기, 출력 상한 {max_tokens}토큰",
         flush=True,
     )
 
     for batch_index, chunk in enumerate(chunks, start=1):
         items = [
-            {"id": index, "text": (review.get("text") or "")[:1800]}
-            for index, review in chunk
+            {"id": index, "text": text}
+            for index, _review, text in chunk
         ]
+        input_chars = sum(len(item["text"]) for item in items)
+        # Allow enough output for a Korean translation plus JSON overhead,
+        # without reserving the full maximum for every short batch.
+        batch_max_tokens = min(
+            max_tokens,
+            max(800, int(input_chars * 1.7) + 400),
+        )
         prompt = (
             "Translate each hotel guest review into natural Korean. Preserve meaning, "
             "negation, severity, named amenities and specific complaints. Redact guest names, "
             "email addresses, phone numbers, booking identifiers and room numbers as [개인정보]. "
-            "Do not summarize, do not add facts. Return ONLY JSON: "
+            "Do not summarize, do not add facts. Translate every input id exactly once. "
+            "Return ONLY JSON: "
             '{"items":[{"id":integer,"translation_ko":string}]}.\nINPUT:\n'
             + json.dumps(items, ensure_ascii=False)
         )
@@ -90,7 +151,7 @@ def translate_reviews(
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0.1,
-            "max_tokens": 6000,
+            "max_tokens": batch_max_tokens,
         }).encode("utf-8")
         request = urllib.request.Request(
             _endpoint() + "/chat/completions",
@@ -105,16 +166,16 @@ def translate_reviews(
         batch_started = time.monotonic()
         print(
             f"  (LLM 번역) {batch_index}/{len(chunks)} 묶음 요청 중 "
-            f"({len(chunk)}건)...",
+            f"({len(chunk)}건, 입력 {input_chars}자, 출력 최대 {batch_max_tokens}토큰)...",
             flush=True,
         )
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 payload = json.loads(response.read().decode("utf-8"))
             raw = payload["choices"][0]["message"]["content"].strip()
-            if raw.startswith("```"):
+            if raw.startswith(chr(96) * 3):
                 raw = raw.split("\n", 1)[-1]
-            if raw.endswith("```"):
+            if raw.endswith(chr(96) * 3):
                 raw = raw[:-3].strip()
             parsed = json.loads(raw)
             mapped = {
@@ -124,7 +185,7 @@ def translate_reviews(
             }
             batch_translated = 0
             batch_failed = 0
-            for index, review in chunk:
+            for index, review, _text in chunk:
                 value = mapped.get(index)
                 if value:
                     review["analysis_text"] = value[:2400]

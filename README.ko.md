@@ -105,7 +105,11 @@ discover.py와 batch.py는 지역 자동 수집 메뉴에서 연속 실행하는
 | `OMNIROUTE_BASE_URL` | 다국어 후기 번역용 OpenAI 호환 API 주소 (예: `http://127.0.0.1:20128/v1`) |
 | `OMNIROUTE_API_KEY` | 로컬 OmniRoute API 키 |
 | `OMNIROUTE_MODEL` | 기본 `Qwen3.6-35B-A3B-UD-Q4_K_M.gguf` |
-| `OMNIROUTE_TIMEOUT` | LLM 요청 제한 시간(초), 기본 120. 각 번역 묶음별 진행 상황과 실패 원인을 터미널에 표시합니다. |
+| `OMNIROUTE_TIMEOUT` | LLM 번역 묶음별 요청 제한 시간(초), 기본 120. 전체 작업 시간이 아니라 요청 하나의 제한 시간입니다. |
+| `OMNIROUTE_BATCH_SIZE` | 한 묶음에 보낼 최대 후기 수, 기본 4(최대 12). |
+| `OMNIROUTE_REVIEW_MAX_CHARS` | 후기 1건당 번역 입력 최대 길이(문자), 기본 1200. |
+| `OMNIROUTE_BATCH_MAX_CHARS` | 한 묶음의 후기 입력 총 길이 상한(문자), 기본 2400. |
+| `OMNIROUTE_MAX_TOKENS` | 번역 응답 토큰 상한, 기본 3200. 실제 묶음 길이에 따라 더 낮게 적용됩니다. |
 | `OMNIROUTE_TRANSLATE_EN` | 영어 리뷰도 로컬 LLM 번역·분석, 기본 `true` (`false`이면 기존 규칙 사용) |
 | `DISCOVER_MAX_HOTELS` | 지역 자동 수집 최대 숙소 수, 기본 20 |
 | `AUTO_GIT_DEPLOY` | `true`이면 수집 완료 후 생성된 숙소 JSON과 이미지를 Git에 push |
@@ -119,7 +123,7 @@ discover.py와 batch.py는 지역 자동 수집 메뉴에서 연속 실행하는
 | `KAKAO_MAX_PAGES` | 블로그/카페 검색 페이지 수, 각각 기본 2페이지(최대 4) |
 | `LLM_URL`, `LLM_MODEL` | 한국어 호텔명 변환을 위한 선택적 OpenAI 호환 엔드포인트 |
 
-카카오 검색은 기본적으로 블로그와 카페를 각각 최대 2페이지(요청 최대 4회), 요청당 10초 제한으로 실행합니다. 사내망 응답이 느리다면 `KAKAO_TIMEOUT`을 조정할 수 있습니다. 외국어 후기 번역은 묶음별 요청 시작·완료·실패 로그를 출력하며, OmniRoute 응답이 느린 경우 `OMNIROUTE_TIMEOUT`을 조정할 수 있습니다.
+카카오 검색은 기본적으로 블로그와 카페를 각각 최대 2페이지(요청 최대 4회), 요청당 10초 제한으로 실행합니다. 사내망 응답이 느리다면 `KAKAO_TIMEOUT`을 조정할 수 있습니다. 외국어 후기 번역은 기본 4건씩 보내되, 후기별 최대 1200자와 묶음당 총 2400자로 입력 크기를 제한합니다. 번역 묶음마다 요청 시작·완료·실패 로그를 출력하며, timeout이 계속되면 `OMNIROUTE_BATCH_SIZE=2`와 `OMNIROUTE_BATCH_MAX_CHARS=1200`으로 더 작게 시험할 수 있습니다. `OMNIROUTE_TIMEOUT`은 각 묶음 요청 하나의 제한 시간입니다.
 
 실제 인증정보는 저장소에 커밋하지 마세요. `SUPABASE_SECRET_KEY`는 `NEXT_PUBLIC_` 변수로 노출해서는 안 됩니다. Secret 키는 서버 측 수집·삭제 작업에만 사용하고, 웹사이트 공개 조회에는 Publishable 키를 사용합니다. Supabase HTTPS 인증서는 기본적으로 운영체제의 신뢰 저장소로 검증합니다. 사내 HTTPS 검사 CA가 별도로 필요하면 IT 담당자가 제공한 PEM 인증서 경로를 `SUPABASE_CA_BUNDLE`에 지정할 수 있습니다. 사내망에서 인증서 검증 자체가 불가능한 경우에는 `SUPABASE_SSL_VERIFY=false`로 끌 수 있습니다. 이 저장소의 `.env.example`은 해당 사내망 실행 환경에 맞춰 `false`로 설정되어 있으며, 일반 네트워크에서는 `true`로 변경하세요. 이 설정은 Supabase 연결(숙소 삭제 및 신규 데이터 업로드)에만 적용되며, 서버 인증서의 신원을 확인하지 않으므로 신뢰할 수 있는 사내 네트워크에서만 사용해야 합니다. 코드에서 환경변수가 없을 때의 기본값은 `true`입니다. Vercel 캐시 갱신은 별도의 `SITE_SSL_VERIFY` 설정을 사용하며, 숙소 삭제와 신규 숙소 수집 후의 캐시 갱신 요청 모두에 적용됩니다. 사내망에서 인증서 오류가 발생하면 `pipeline/.env`에 `SITE_SSL_VERIFY=false`를 지정할 수 있습니다. 이때에도 HTTPS 암호화는 유지되지만 서버 인증서의 신원 확인은 생략됩니다. 삭제 결과에서 캐시 갱신 실패는 숙소 파일 삭제 결과와 분리해서 표시합니다.
 
