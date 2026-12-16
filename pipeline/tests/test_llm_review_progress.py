@@ -1,4 +1,4 @@
-"""Progress and timeout diagnostics tests for local LLM review translation."""
+"""Progress, timeout and batch-size tests for local LLM review translation."""
 import io
 import json
 import os
@@ -22,6 +22,22 @@ def translation_response(review_id, translated_text):
             }
         }]
     }
+    return io.BytesIO(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+
+
+def response_for_request(request, timeout):
+    request_payload = json.loads(request.data.decode("utf-8"))
+    prompt = request_payload["messages"][1]["content"]
+    items = json.loads(prompt.split("INPUT:\n", 1)[1])
+    translated = {
+        "items": [
+            {"id": item["id"], "translation_ko": "한국어 번역"}
+            for item in items
+        ]
+    }
+    payload = {"choices": [{"message": {
+        "content": json.dumps(translated, ensure_ascii=False)
+    }}]}
     return io.BytesIO(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
 
 
@@ -67,7 +83,7 @@ class LlmReviewProgressTests(unittest.TestCase):
             patch.dict(os.environ, {
                 "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
                 "OMNIROUTE_API_KEY": "local-test",
-                "OMNIROUTE_TIMEOUT": "3",
+                "OMNIROUTE_TIMEOUT": "10",
             }, clear=True),
             patch(
                 "urllib.request.urlopen",
@@ -85,6 +101,46 @@ class LlmReviewProgressTests(unittest.TestCase):
         self.assertEqual(result["failed"], 1)
         self.assertIn("TimeoutError: local model timed out", output.getvalue())
         self.assertIn("2/2 묶음 요청 중", output.getvalue())
+
+    def test_default_batches_are_bounded_by_count_and_characters(self):
+        reviews = [
+            {"text": chr(65 + index) * 80, "lang": "ja"}
+            for index in range(5)
+        ]
+        with (
+            patch.dict(os.environ, {
+                "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
+                "OMNIROUTE_API_KEY": "local-test",
+                "OMNIROUTE_BATCH_SIZE": "4",
+                "OMNIROUTE_REVIEW_MAX_CHARS": "120",
+                "OMNIROUTE_BATCH_MAX_CHARS": "150",
+                "OMNIROUTE_MAX_TOKENS": "2000",
+                "OMNIROUTE_TIMEOUT": "7",
+            }, clear=True),
+            patch(
+                "urllib.request.urlopen",
+                side_effect=response_for_request,
+            ) as urlopen,
+        ):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                result = translate_reviews(reviews)
+
+        self.assertEqual(result["translated"], 5)
+        self.assertEqual(result["failed"], 0)
+        self.assertEqual(urlopen.call_count, 3)  # 2 + 2 + 1 reviews
+        self.assertIn("3개 묶음", output.getvalue())
+
+        for call in urlopen.call_args_list:
+            request = call.args[0]
+            self.assertEqual(call.kwargs["timeout"], 7)
+            payload = json.loads(request.data.decode("utf-8"))
+            prompt = payload["messages"][1]["content"]
+            items = json.loads(prompt.split("INPUT:\n", 1)[1])
+            self.assertLessEqual(len(items), 4)
+            self.assertLessEqual(sum(len(item["text"]) for item in items), 150)
+            self.assertTrue(all(len(item["text"]) <= 120 for item in items))
+            self.assertLessEqual(payload["max_tokens"], 2000)
 
 
 if __name__ == "__main__":
