@@ -138,7 +138,7 @@ def translate_reviews(
             "email addresses, phone numbers, booking identifiers and room numbers as [개인정보]. "
             "Do not summarize, do not add facts. Translate every input id exactly once. "
             "Return ONLY JSON: "
-            '{"items":[{"id":integer,"translation_ko":string}]}.\\nINPUT:\\n'
+            '{"items":[{"id":integer,"translation_ko":string}]}.\nINPUT:\n'
             + json.dumps(items, ensure_ascii=False)
         )
         body = json.dumps({
@@ -174,7 +174,7 @@ def translate_reviews(
                 payload = json.loads(response.read().decode("utf-8"))
             raw = payload["choices"][0]["message"]["content"].strip()
             if raw.startswith(chr(96) * 3):
-                raw = raw.split("\\n", 1)[-1]
+                raw = raw.split("\n", 1)[-1]
             if raw.endswith(chr(96) * 3):
                 raw = raw[:-3].strip()
             parsed = json.loads(raw)
