@@ -30,8 +30,9 @@ def create_supabase_client(url: str, key: str):
     """
     verify_tls = ssl_verification_enabled()
     verify_option: ssl.SSLContext | bool
-    if verify_tls:
-        verify_option = ssl.create_default_context()
+    context = ssl.create_default_context() if verify_tls else None
+    if context is not None:
+        verify_option = context
     else:
         verify_option = False
         print(
@@ -40,7 +41,7 @@ def create_supabase_client(url: str, key: str):
         )
 
     ca_bundle = (os.getenv("SUPABASE_CA_BUNDLE") or "").strip()
-    if ca_bundle and verify_tls:
+    if ca_bundle and context is not None:
         ca_path = Path(ca_bundle).expanduser()
         if not ca_path.is_file():
             raise RuntimeError(
