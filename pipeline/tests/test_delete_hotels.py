@@ -1,10 +1,11 @@
 """등록 숙소 삭제 기능의 안전한 선택/정리 로직 테스트."""
 import csv
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from delete_hotels import (
     HotelRecord,
@@ -174,6 +175,70 @@ class DeleteHotelHelpersTests(unittest.TestCase):
             self.assertEqual(set(json.loads(state_path.read_text(encoding="utf-8"))), {"456"})
             with queue.open("r", encoding="utf-8-sig", newline="") as file:
                 self.assertEqual([row["expedia_id"] for row in csv.DictReader(file)], ["456"])
+
+    def test_site_revalidation_can_disable_ssl_verification(self):
+        from delete_hotels import _revalidate_site
+
+        response = MagicMock()
+        response.__enter__.return_value.status = 200
+        with (
+            patch.dict(os.environ, {
+                "SITE_URL": "https://example.com",
+                "REVALIDATE_SECRET": "test-secret",
+                "SITE_SSL_VERIFY": "false",
+            }, clear=False),
+            patch("urllib.request.urlopen", return_value=response) as urlopen,
+        ):
+            result = _revalidate_site(HotelRecord(slug="sample-hotel", name_en="Sample Hotel"))
+
+        self.assertTrue(result)
+        self.assertEqual(urlopen.call_count, 3)
+        for call in urlopen.call_args_list:
+            context = call.kwargs["context"]
+            self.assertEqual(context.verify_mode, 0)
+            self.assertFalse(context.check_hostname)
+
+    def test_site_revalidation_verifies_ssl_by_default(self):
+        from delete_hotels import _revalidate_site
+        import ssl
+
+        response = MagicMock()
+        response.__enter__.return_value.status = 200
+        env = {
+            key: value for key, value in os.environ.items()
+            if key != "SITE_SSL_VERIFY"
+        }
+        env.update({
+            "SITE_URL": "https://example.com",
+            "REVALIDATE_SECRET": "test-secret",
+        })
+        with (
+            patch.dict(os.environ, env, clear=True),
+            patch("urllib.request.urlopen", return_value=response) as urlopen,
+        ):
+            result = _revalidate_site(HotelRecord(slug="sample-hotel", name_en="Sample Hotel"))
+
+        self.assertTrue(result)
+        context = urlopen.call_args.kwargs["context"]
+        self.assertIsInstance(context, ssl.SSLContext)
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(context.check_hostname)
+
+    def test_site_revalidation_invalid_ssl_setting_skips_cache_calls(self):
+        from delete_hotels import _revalidate_site
+
+        with (
+            patch.dict(os.environ, {
+                "SITE_URL": "https://example.com",
+                "REVALIDATE_SECRET": "test-secret",
+                "SITE_SSL_VERIFY": "sometimes",
+            }, clear=False),
+            patch("urllib.request.urlopen") as urlopen,
+        ):
+            result = _revalidate_site(HotelRecord(slug="sample-hotel", name_en="Sample Hotel"))
+
+        self.assertFalse(result)
+        urlopen.assert_not_called()
 
     def test_safe_child_rejects_path_traversal(self):
         with tempfile.TemporaryDirectory() as temp_dir:

@@ -96,6 +96,7 @@ pipeline/.env:
 | SUPABASE_SERVICE_KEY | Server-side service-role or secret key for collector writes |
 | SITE_URL | Deployed website URL for on-demand revalidation |
 | REVALIDATE_SECRET | Shared secret for the revalidation endpoint |
+| SITE_SSL_VERIFY | Verify HTTPS certificates for Vercel cache revalidation (default true; set false only on a trusted corporate network) |
 | KAKAO_REST_API_KEY | Optional Kakao search API key |
 | LLM_URL, LLM_MODEL | Optional OpenAI-compatible endpoint for Korean name conversion |
 
