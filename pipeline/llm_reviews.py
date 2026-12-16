@@ -113,8 +113,7 @@ def translate_reviews(
                 payload = json.loads(response.read().decode("utf-8"))
             raw = payload["choices"][0]["message"]["content"].strip()
             if raw.startswith("```"):
-                raw = raw.split("
-", 1)[-1]
+                raw = raw.split("\n", 1)[-1]
             if raw.endswith("```"):
                 raw = raw[:-3].strip()
             parsed = json.loads(raw)
