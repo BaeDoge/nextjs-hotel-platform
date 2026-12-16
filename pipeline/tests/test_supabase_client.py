@@ -57,7 +57,7 @@ class SupabaseClientTlsTests(unittest.TestCase):
     def test_custom_ca_bundle_is_checked_before_client_creation(self):
         with tempfile.TemporaryDirectory() as directory:
             missing = Path(directory) / "missing-root-ca.pem"
-            with patch.dict(os.environ, {"SUPABASE_CA_BUNDLE": str(missing)}, clear=False):
+            with patch.dict(os.environ, {"SUPABASE_CA_BUNDLE": str(missing), "SUPABASE_SSL_VERIFY": "true"}, clear=False):
                 with patch("supabase_client.create_client") as create:
                     with self.assertRaisesRegex(RuntimeError, "SUPABASE_CA_BUNDLE 파일을 찾을 수 없습니다"):
                         create_supabase_client("https://example.supabase.co", "sb_secret_test")
