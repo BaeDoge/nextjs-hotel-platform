@@ -265,8 +265,19 @@ def _remove_batch_state(slug: str, expedia_id: str | None) -> bool:
     return removed
 
 
+def _site_ssl_verification_enabled() -> bool:
+    """캐시 재검증 HTTPS 인증서 검증 여부를 반환한다(기본값: true)."""
+    value = (os.getenv("SITE_SSL_VERIFY") or "true").strip().lower()
+    if value in {"1", "true", "yes", "on"}:
+        return True
+    if value in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError("SITE_SSL_VERIFY 값은 true 또는 false로 설정하세요.")
+
+
 def _revalidate_site(record: HotelRecord) -> bool | None:
     """배포된 목록/지역/숙소 페이지 캐시를 갱신한다. 미설정이면 None."""
+    import ssl
     import urllib.error
     import urllib.parse
     import urllib.request
@@ -278,6 +289,21 @@ def _revalidate_site(record: HotelRecord) -> bool | None:
     if not site or not secret:
         print("  SITE_URL/REVALIDATE_SECRET 설정이 불완전해 배포 캐시 갱신을 건너뜁니다.")
         return False
+
+    try:
+        verify_ssl = _site_ssl_verification_enabled()
+    except ValueError as exc:
+        print(f"  캐시 갱신 설정 오류: {exc} 캐시 갱신을 건너뜁니다.")
+        return False
+
+    ssl_context = ssl.create_default_context()
+    if not verify_ssl:
+        ssl_context.check_hostname = False
+        ssl_context.verify_mode = ssl.CERT_NONE
+        print(
+            "  주의: SITE_SSL_VERIFY=false — Vercel 캐시 갱신 요청의 HTTPS "
+            "인증서 검증을 비활성화했습니다. 신뢰할 수 있는 사내 네트워크에서만 사용하세요."
+        )
 
     paths = {"/", f"/hotels/{record.slug}", "/sitemap.xml"}
     country_code = record.country_code
@@ -301,13 +327,12 @@ def _revalidate_site(record: HotelRecord) -> bool | None:
             headers={"X-Revalidate-Secret": secret},
         )
         try:
-            with urllib.request.urlopen(request, timeout=20) as response:
+            with urllib.request.urlopen(request, timeout=20, context=ssl_context) as response:
                 success = success and 200 <= response.status < 300
         except (OSError, urllib.error.URLError) as exc:
             print(f"  캐시 갱신 실패 ({path}): {str(exc)[:180]}")
             success = False
     return success
-
 
 def _fetch_remote_snapshot(client, slug: str) -> dict[str, Any] | None:
     rows = client.table("hotels").select("*").eq("slug", slug).limit(2).execute().data or []
@@ -502,6 +527,13 @@ def run_interactive() -> int:
             print("  Supabase:", "삭제" if result["supabase_deleted"] else "해당 없음/로컬 전용")
             print("  로컬 파일:", ", ".join(result["local_files_deleted"]) or "해당 없음")
             print("  백업:", result["backup_dir"])
+            cache_status = result["site_revalidated"]
+            if cache_status is True:
+                print("  사이트 캐시: 갱신 완료")
+            elif cache_status is False:
+                print("  사이트 캐시: 갱신 실패 (숙소 로컬 삭제는 완료)")
+            else:
+                print("  사이트 캐시: 설정되지 않아 건너뜀")
         except Exception as exc:
             failures += 1
             message = certificate_error_guidance() if is_certificate_verification_error(exc) else str(exc)
