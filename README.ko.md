@@ -116,7 +116,28 @@ discover.py와 batch.py는 지역 자동 수집 메뉴에서 연속 실행하는
 | `KAKAO_REST_API_KEY` | 선택적 카카오 검색 API 키 |
 | `LLM_URL`, `LLM_MODEL` | 한국어 호텔명 변환을 위한 선택적 OpenAI 호환 엔드포인트 |
 
-실제 인증정보는 저장소에 커밋하지 마세요. `SUPABASE_SECRET_KEY`는 `NEXT_PUBLIC_` 변수로 노출해서는 안 됩니다. Secret 키는 서버 측 수집·삭제 작업에만 사용하고, 웹사이트 공개 조회에는 Publishable 키를 사용합니다. Supabase HTTPS 인증서는 기본적으로 운영체제의 신뢰 저장소로 검증합니다. 사내 HTTPS 검사 CA가 별도로 필요하면 IT 담당자가 제공한 PEM 인증서 경로를 `SUPABASE_CA_BUNDLE`에 지정할 수 있습니다. 사내망에서 인증서 검증 자체가 불가능한 경우에는 `SUPABASE_SSL_VERIFY=false`로 끌 수 있습니다. 이 저장소의 `.env.example`은 해당 사내망 실행 환경에 맞춰 `false`로 설정되어 있으며, 일반 네트워크에서는 `true`로 변경하세요. 이 설정은 Supabase 연결(숙소 삭제 및 신규 데이터 업로드)에만 적용되며, 서버 인증서의 신원을 확인하지 않으므로 신뢰할 수 있는 사내 네트워크에서만 사용해야 합니다. 코드에서 환경변수가 없을 때의 기본값은 `true`입니다. Vercel 캐시 갱신은 별도의 `SITE_SSL_VERIFY` 설정을 사용하며, 사내망에서 인증서 오류가 발생하면 `pipeline/.env`에 `SITE_SSL_VERIFY=false`를 지정할 수 있습니다. 이때에도 HTTPS 암호화는 유지되지만 서버 인증서의 신원 확인은 생략됩니다. 삭제 작업은 로컬 파일 삭제와 캐시 갱신을 분리하므로 캐시 갱신에 실패해도 백업 및 로컬 삭제 결과를 별도로 표시합니다.
+실제 인증정보는 저장소에 커밋하지 마세요. `SUPABASE_SECRET_KEY`는 `NEXT_PUBLIC_` 변수로 노출해서는 안 됩니다. Secret 키는 서버 측 수집·삭제 작업에만 사용하고, 웹사이트 공개 조회에는 Publishable 키를 사용합니다. Supabase HTTPS 인증서는 기본적으로 운영체제의 신뢰 저장소로 검증합니다. 사내 HTTPS 검사 CA가 별도로 필요하면 IT 담당자가 제공한 PEM 인증서 경로를 `SUPABASE_CA_BUNDLE`에 지정할 수 있습니다. 사내망에서 인증서 검증 자체가 불가능한 경우에는 `SUPABASE_SSL_VERIFY=false`로 끌 수 있습니다. 이 저장소의 `.env.example`은 해당 사내망 실행 환경에 맞춰 `false`로 설정되어 있으며, 일반 네트워크에서는 `true`로 변경하세요. 이 설정은 Supabase 연결(숙소 삭제 및 신규 데이터 업로드)에만 적용되며, 서버 인증서의 신원을 확인하지 않으므로 신뢰할 수 있는 사내 네트워크에서만 사용해야 합니다. 코드에서 환경변수가 없을 때의 기본값은 `true`입니다. Vercel 캐시 갱신은 별도의 `SITE_SSL_VERIFY` 설정을 사용하며, 숙소 삭제와 신규 숙소 수집 후의 캐시 갱신 요청 모두에 적용됩니다. 사내망에서 인증서 오류가 발생하면 `pipeline/.env`에 `SITE_SSL_VERIFY=false`를 지정할 수 있습니다. 이때에도 HTTPS 암호화는 유지되지만 서버 인증서의 신원 확인은 생략됩니다. 삭제 결과에서 캐시 갱신 실패는 숙소 파일 삭제 결과와 분리해서 표시합니다.
+
+### Supabase 컬럼 오류(PGRST204)
+
+업로드할 때 `Could not find the 'facts' column of 'hotels' in the schema cache` 오류가 발생하면 Supabase 실제 테이블에 컬럼이 없거나 PostgREST 스키마 캐시가 오래된 상태입니다. Supabase Dashboard의 SQL Editor에서 다음을 실행하세요. 컬럼 추가는 `IF NOT EXISTS`를 사용하므로 이미 존재하는 컬럼에는 영향을 주지 않습니다.
+
+~~~sql
+alter table public.hotels
+  add column if not exists facts jsonb,
+  add column if not exists analysis jsonb,
+  add column if not exists lat double precision,
+  add column if not exists lng double precision,
+  add column if not exists nations_source text,
+  add column if not exists country_code text,
+  add column if not exists country text,
+  add column if not exists region text,
+  add column if not exists region_slug text;
+
+notify pgrst, 'reload schema';
+~~~
+
+위 SQL은 저장소의 `0006_facts.sql`, `0007_analysis_geo.sql`, `0008_regions.sql` 마이그레이션에 해당하는 컬럼을 보완하고 API 스키마 캐시를 다시 읽도록 요청합니다. 실행 후 수집을 다시 시도하세요. 사용자에게 공개할 데이터는 재수집 후 Supabase 업로드와 게시 상태를 확인해야 합니다.
 
 ## 데이터 저장 및 게시
 
