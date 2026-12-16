@@ -7,7 +7,6 @@ from pathlib import Path
 
 from httpx import Client as HttpxClient
 from supabase import create_client
-from supabase.lib.client_options import ClientOptions
 
 
 def create_supabase_client(url: str, key: str):
@@ -38,8 +37,7 @@ def create_supabase_client(url: str, key: str):
         timeout=60.0,
         trust_env=True,
     )
-    options = ClientOptions(httpx_client=http_client)
-    return create_client(url, key, options=options)
+    return create_client(url, key, http_session=http_client)
 
 
 def is_certificate_verification_error(error: BaseException) -> bool:
