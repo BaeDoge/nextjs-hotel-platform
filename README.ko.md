@@ -99,6 +99,7 @@ discover.py와 batch.py는 지역 자동 수집 메뉴에서 연속 실행하는
 | --- | --- |
 | `SUPABASE_URL` | Supabase 프로젝트 URL |
 | `SUPABASE_SECRET_KEY` | 수집·삭제용 서버 전용 `sb_secret_...` 키 |
+| `SUPABASE_CA_BUNDLE` | 선택: 사내 HTTPS 검사 CA 인증서(PEM) 파일 경로. Windows 시스템 인증서 저장소에 CA가 있으면 비워 둡니다. |
 | `SUPABASE_SERVICE_KEY` | 기존 환경변수 이름도 하위 호환으로 지원합니다. `SUPABASE_SECRET_KEY`가 우선합니다. |
 | `OMNIROUTE_BASE_URL` | 다국어 후기 번역용 OpenAI 호환 API 주소 (예: `http://127.0.0.1:20128/v1`) |
 | `OMNIROUTE_API_KEY` | 로컬 OmniRoute API 키 |
@@ -113,7 +114,7 @@ discover.py와 batch.py는 지역 자동 수집 메뉴에서 연속 실행하는
 | `KAKAO_REST_API_KEY` | 선택적 카카오 검색 API 키 |
 | `LLM_URL`, `LLM_MODEL` | 한국어 호텔명 변환을 위한 선택적 OpenAI 호환 엔드포인트 |
 
-실제 인증정보는 저장소에 커밋하지 마세요. `SUPABASE_SECRET_KEY`는 `NEXT_PUBLIC_` 변수로 노출해서는 안 됩니다. Secret 키는 서버 측 수집·삭제 작업에만 사용하고, 웹사이트 공개 조회에는 Publishable 키를 사용합니다.
+실제 인증정보는 저장소에 커밋하지 마세요. `SUPABASE_SECRET_KEY`는 `NEXT_PUBLIC_` 변수로 노출해서는 안 됩니다. Secret 키는 서버 측 수집·삭제 작업에만 사용하고, 웹사이트 공개 조회에는 Publishable 키를 사용합니다. Supabase HTTPS 인증서는 운영체제의 신뢰 저장소로 검증하며, 사내 HTTPS 검사 CA가 별도로 필요하면 IT 담당자가 제공한 PEM 인증서 경로를 `SUPABASE_CA_BUNDLE`에 지정합니다. TLS 인증서 검증을 끄지 않습니다.
 
 ## 데이터 저장 및 게시
 
