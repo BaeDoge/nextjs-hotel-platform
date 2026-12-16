@@ -108,7 +108,7 @@ def translate_reviews(
     )
 
     timeout = _positive_int_env(
-        "OMNIROUTE_TIMEOUT", 120, minimum=10, maximum=900
+        "OMNIROUTE_TIMEOUT", 120, minimum=1, maximum=900
     )
     translated = 0
     failed = 0
