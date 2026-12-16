@@ -13,7 +13,11 @@ from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from supabase import create_client
+from supabase_client import (
+    certificate_error_guidance,
+    create_supabase_client,
+    is_certificate_verification_error,
+)
 
 PIPELINE_DIR = Path(__file__).resolve().parent
 ROOT_DIR = PIPELINE_DIR.parent
@@ -123,7 +127,7 @@ def load_supabase():
             "DB 삭제 여부를 확인할 수 없어 작업을 중단했습니다."
         )
     if key.startswith("sb_secret_"):
-        return create_client(url, key)
+        return create_supabase_client(url, key)
     if key.startswith("sb_publishable_"):
         raise RuntimeError("현재 Supabase 키가 publishable 키입니다. pipeline/.env의 SUPABASE_SECRET_KEY에 sb_secret_ 키를 넣으세요. 이전 SUPABASE_SERVICE_KEY도 지원하지만 SUPABASE_SECRET_KEY가 우선합니다. .env에 Secret이 있는데도 오류가 나면 Windows 사용자/시스템 환경 변수의 SUPABASE_SECRET_KEY가 .env보다 우선 적용되는지 확인하세요.")
     parts = key.split(".")
@@ -136,18 +140,23 @@ def load_supabase():
         raise RuntimeError("SUPABASE_SECRET_KEY의 권한을 확인하지 못했습니다.") from exc
     if claims.get("role") != "service_role":
         raise RuntimeError("SUPABASE_SECRET_KEY가 service_role 키가 아닙니다. publishable/anon 키로는 DB 삭제를 진행할 수 없습니다.")
-    return create_client(url, key)
+    return create_supabase_client(url, key)
 
 
 def fetch_remote_hotels(client) -> list[dict[str, Any]]:
     if client is None:
         return []
-    result = (
-        client.table("hotels")
-        .select("id,slug,name_ko,name_en,area,region,country_code,region_slug,published")
-        .order("name_en")
-        .execute()
-    )
+    try:
+        result = (
+            client.table("hotels")
+            .select("id,slug,name_ko,name_en,area,region,country_code,region_slug,published")
+            .order("name_en")
+            .execute()
+        )
+    except Exception as exc:
+        if is_certificate_verification_error(exc):
+            raise RuntimeError(certificate_error_guidance()) from exc
+        raise
     return result.data or []
 
 
@@ -413,9 +422,15 @@ def _display_record(record: HotelRecord) -> str:
 
 
 def run_interactive() -> int:
-    client = load_supabase()
+    try:
+        client = load_supabase()
+        remote = fetch_remote_hotels(client)
+    except Exception as exc:
+        message = certificate_error_guidance() if is_certificate_verification_error(exc) else str(exc)
+        print(f"Supabase 연결 실패: {message}")
+        return 1
+
     local = list_local_hotels()
-    remote = fetch_remote_hotels(client)
     records = merge_hotel_records(local, remote)
 
     if not records:
@@ -489,7 +504,8 @@ def run_interactive() -> int:
             print("  백업:", result["backup_dir"])
         except Exception as exc:
             failures += 1
-            print(f"삭제 실패: {exc}")
+            message = certificate_error_guidance() if is_certificate_verification_error(exc) else str(exc)
+            print(f"삭제 실패: {message}")
 
     print(f"\n삭제 완료 {len(selected) - failures}/{len(selected)}곳")
     return 1 if failures else 0
