@@ -143,5 +143,77 @@ class LlmReviewProgressTests(unittest.TestCase):
             self.assertLessEqual(payload["max_tokens"], 2000)
 
 
+    def test_empty_model_content_logs_finish_reason_and_reasoning_length(self):
+        reviews = [{"text": "Clean room.", "lang": "en"}]
+        payload = {"choices": [{"finish_reason": "length", "message": {
+            "content": "", "reasoning_content": "internal reasoning"
+        }}]}
+        response = io.BytesIO(json.dumps(payload).encode("utf-8"))
+        with (
+            patch.dict(os.environ, {
+                "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
+                "OMNIROUTE_API_KEY": "local-test",
+            }, clear=True),
+            patch("urllib.request.urlopen", return_value=response),
+        ):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                result = translate_reviews(reviews, batch_size=1)
+
+        self.assertEqual(result["translated"], 0)
+        self.assertEqual(result["failed"], 1)
+        self.assertIn("empty model content", output.getvalue())
+        self.assertIn("finish_reason='length'", output.getvalue())
+        self.assertIn("reasoning_chars=18", output.getvalue())
+
+    def test_markdown_fenced_json_is_accepted(self):
+        reviews = [{"text": "Clean room.", "lang": "en"}]
+        model_content = 'Here is the result:\n```json\n' + json.dumps({
+            "items": [{"id": 0, "translation_ko": "객실이 깨끗합니다."}]
+        }, ensure_ascii=False) + '\n```'
+        payload = {"choices": [{"finish_reason": "stop", "message": {
+            "content": model_content
+        }}]}
+        response = io.BytesIO(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+        with (
+            patch.dict(os.environ, {
+                "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
+                "OMNIROUTE_API_KEY": "local-test",
+            }, clear=True),
+            patch("urllib.request.urlopen", return_value=response),
+        ):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                result = translate_reviews(reviews, batch_size=1)
+
+        self.assertEqual(result["translated"], 1)
+        self.assertEqual(result["failed"], 0)
+        self.assertEqual(reviews[0]["analysis_text"], "객실이 깨끗합니다.")
+
+    def test_invalid_model_json_reports_finish_reason_without_response_text(self):
+        reviews = [{"text": "Clean room.", "lang": "en"}]
+        payload = {"choices": [{"finish_reason": "length", "message": {
+            "content": "not json", "reasoning_content": "thinking"
+        }}]}
+        response = io.BytesIO(json.dumps(payload).encode("utf-8"))
+        with (
+            patch.dict(os.environ, {
+                "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
+                "OMNIROUTE_API_KEY": "local-test",
+            }, clear=True),
+            patch("urllib.request.urlopen", return_value=response),
+        ):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                result = translate_reviews(reviews, batch_size=1)
+
+        self.assertEqual(result["translated"], 0)
+        self.assertEqual(result["failed"], 1)
+        self.assertIn("invalid model JSON", output.getvalue())
+        self.assertIn("finish_reason='length'", output.getvalue())
+        self.assertNotIn("not json", output.getvalue())
+
+
+
 if __name__ == "__main__":
     unittest.main()
