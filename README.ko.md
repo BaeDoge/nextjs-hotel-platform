@@ -6,7 +6,7 @@ Stay-at은 한국 여행자가 숙소를 예약하기 전에 여러 예약·리�
 
 웹사이트는 Next.js로, 수집 파이프라인은 Python과 Playwright로 구성됩니다. 데이터 수집의 시작점은 Expedia이며, **사이트에 등록하는 모든 숙소에는 Expedia Creator 추적 링크가 필수**입니다.
 
-![Stay-at 숙소 탐색 화면](https://raw.githubusercontent.com/BaeDoge/backup/main/261217_images_and_trouble/hotel-platform/main.png)
+![Stay-at 숙소 탐색 화면](docs/images/stay-at-home.png)
 
 ## 수집 메뉴
 
