@@ -2,7 +2,7 @@
 
 import unittest
 
-from sources import verify_candidates
+from sources import rejected_location_platforms, verify_candidates
 
 
 class FakePage:
@@ -51,6 +51,25 @@ class CandidateLocationTests(unittest.TestCase):
 
         self.assertIsNone(result)
         self.assertFalse(candidates[0]["verification"]["city_match"])
+
+    def test_identifies_existing_platform_data_to_remove_after_city_mismatch(self):
+        queue = {
+            "agoda": [
+                {"verification": {"name_match": True, "city_match": False}},
+            ],
+            "tripadvisor": [
+                {"verification": {"name_match": True, "city_match": False}},
+            ],
+            "yeogi": [
+                {"verification": {"name_match": False, "city_match": False}},
+            ],
+            "yanolja": [],
+        }
+
+        self.assertEqual(
+            rejected_location_platforms(queue),
+            ["agoda", "tripadvisor"],
+        )
 
     def test_keeps_name_check_even_when_city_matches(self):
         page = FakePage({
