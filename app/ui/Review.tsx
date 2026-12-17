@@ -22,16 +22,16 @@ export function CoreGrid({ items }: { items: (Topic & { status: "good" | "mixed"
 
 function langLabel(lang?: string, translated?: boolean) {
   const source = ({ ko: "한국어", en: "영어", ja: "일본어", other: "외국어" } as Record<string, string>)[lang ?? ""] ?? "원문 일부";
-  return translated ? `로컬 LLM 번역 · ${source} 리뷰` : `${source} 원문`;
+  return translated ? `${source} 번역` : `${source} 원문`;
 }
 
 function EvidenceList({ items, title }: { items: { src: string; text: string; lang?: string; translated?: boolean }[]; title: string }) {
-  if (!items.length) return <p className="review-detail-empty">{title} 표본은 확보하지 못했어요.</p>;
+  if (!items.length) return null;
   return (
     <div className="topic-evidence">
       <small>{title}</small>
-      {items.slice(0, 3).map((item, index) => (
-        <blockquote className="review-example" key={`${item.src}-${index}`}>
+      {items.slice(0, 6).map((item, index) => (
+        <blockquote className="review-example" key={index}>
           <q>{item.text}</q>
           <footer><span>{pname(item.src)}</span><span>{langLabel(item.lang, item.translated)}</span></footer>
         </blockquote>
@@ -49,31 +49,33 @@ type DrilldownItem = {
   reviewMentions?: number;
   reviewPos?: number;
   reviewNeg?: number;
+  reviewMixed?: number;
+  mixed?: number;
   positiveEvidence: { src: string; text: string; lang?: string; translated?: boolean }[];
   negativeEvidence: { src: string; text: string; lang?: string; translated?: boolean }[];
+  mixedEvidence: { src: string; text: string; lang?: string; translated?: boolean }[];
 };
 
 function TopicDrilldown({ item, cohort, baseReviews }: { item: DrilldownItem; cohort: string; baseReviews: number }) {
   const reviewMentions = item.reviewMentions ?? item.mentions;
   const reviewPos = item.reviewPos ?? item.pos;
   const reviewNeg = item.reviewNeg ?? item.neg;
+  const reviewMixed = item.reviewMixed ?? 0;
   return (
     <details className="topic-drilldown">
-      <summary><span>상세 분석 보기</span><span>{reviewNeg}개 부정 후기</span></summary>
+      <summary><span>상세 분석 보기</span><span>관련 후기 {reviewMentions}건</span></summary>
       <div className="topic-drilldown-body">
-        <p>
-          {cohort} 분석 표본 {baseReviews.toLocaleString()}건 중 {reviewMentions.toLocaleString()}건에서
-          ‘{item.label}’이 언급됐어요. 한 후기에서 여러 번 언급된 경우는 후기 수로 한 번만 계산해요.
-        </p>
+        <p>{cohort} 후기 {baseReviews.toLocaleString()}건 중 {reviewMentions.toLocaleString()}건에서 ‘{item.label}’을 언급했어요.</p>
         <div className="topic-drilldown-counts">
           <span className="positive-text">긍정 후기 <b>{reviewPos.toLocaleString()}건</b></span>
+          <span className="mixed-text">복합 후기 <b>{reviewMixed.toLocaleString()}건</b></span>
           <span className="negative-text">부정 후기 <b>{reviewNeg.toLocaleString()}건</b></span>
         </div>
         <div className="topic-drilldown-examples">
-          <EvidenceList items={item.negativeEvidence} title="부정 의견의 짧은 근거" />
-          <EvidenceList items={item.positiveEvidence} title="긍정 의견의 짧은 근거" />
+          <EvidenceList items={item.positiveEvidence} title="긍정 후기 샘플" />
+          <EvidenceList items={item.negativeEvidence} title="부정 후기 샘플" />
+          <EvidenceList items={item.mixedEvidence} title="복합 후기 샘플" />
         </div>
-        <p className="review-privacy-note">후기 전체를 공개하지 않고, 개인정보를 가린 짧은 문장 일부만 표시해요. 예시는 전체 표본 중 일부이며 모든 의견을 대표하지 않을 수 있어요.</p>
       </div>
     </details>
   );
@@ -97,11 +99,13 @@ export function TopicInsights({ items }: { items: TopicInsight[] }) {
               </header>
               <div className="topic-insight-bar" role="img" aria-label={`${item.label}: 긍정 ${item.posPct}%, 부정 ${item.negPct}%`}>
                 <i className="positive" style={{ width: `${item.posPct}%` }} />
+                <i className="mixed" style={{ width: `${item.mixedPct}%` }} />
                 <i className="negative" style={{ width: `${item.negPct}%` }} />
               </div>
               <div className="topic-insight-counts">
-                <span className="positive-text">긍정 언급 <b>{item.pos}회</b> · {item.posPct}%</span>
-                <span className="negative-text">부정 언급 <b>{item.neg}회</b> · {item.negPct}%</span>
+                <span className="positive-text">긍정 {item.pos}건 · {item.posPct}%</span>
+                <span className="mixed-text">복합 {item.mixed}건 · {item.mixedPct}%</span>
+                <span className="negative-text">부정 {item.neg}건 · {item.negPct}%</span>
               </div>
               <TopicDrilldown item={item} cohort="한국어" baseReviews={item.baseReviews ?? 0} />
             </article>
@@ -142,22 +146,23 @@ export function TopicInsights({ items }: { items: TopicInsight[] }) {
 
 export function OverallReviewInsights({ analysis }: { analysis: NonNullable<import("@/lib/data").Hotel["analysis"]> }) {
   const overall = analysis.overall;
-  const topics = (analysis.topics ?? []).filter((topic) => topic.pos + topic.neg > 0).slice(0, 10);
+  const topics = (analysis.topics ?? []).filter((topic) => topic.pos + topic.neg + (topic.mixed ?? 0) > 0).slice(0, 10);
   const sources = [...(analysis.sources ?? [])].sort((a, b) => (b.collected_texts ?? b.n) - (a.collected_texts ?? a.n));
   const names: Record<string, string> = { ko: "한국어", en: "영어", ja: "일본어", other: "기타 언어" };
   return (
     <section className="panel mt overall-review-panel">
       <h2><Icon name="globe" size={18} /> 전 세계 투숙객 후기 분석</h2>
-      <p className="mute">한국어 후기 분석과 별도로, 수집된 전체 언어 표본을 분석한 결과예요.</p>
+      <p className="mute">전체 언어 후기를 분석한 결과예요.</p>
       {overall ? (
         <>
-          <p className="big-sat"><b>{overall.n.toLocaleString()}건</b>의 평가 가능 후기 중 <b className="gt">{overall.satisfied}%</b>가 긍정적이에요</p>
-          <div className="topic-insight-bar" role="img" aria-label={`전체 후기 긍정 ${overall.satisfied}%, 보통 ${overall.neutral}%, 부정 ${overall.dissatisfied}%`}>
+          <p className="big-sat"><b>{overall.n.toLocaleString()}건</b> 중 <b className="gt">{overall.satisfied}%</b>가 만족했어요</p>
+          <div className="topic-insight-bar" role="img" aria-label={`전체 후기 만족 ${overall.satisfied}%, 복합 ${overall.mixed ?? 0}%, 보통 ${overall.neutral}%, 불만족 ${overall.dissatisfied}%`}>
             <i className="positive" style={{ width: `${overall.satisfied}%` }} />
+            <i className="mixed" style={{ width: `${overall.mixed ?? 0}%` }} />
             <i className="neutral" style={{ width: `${overall.neutral}%` }} />
             <i className="negative" style={{ width: `${overall.dissatisfied}%` }} />
           </div>
-          <p className="note">긍정 {overall.satisfied}% · 보통 {overall.neutral}% · 부정 {overall.dissatisfied}%</p>
+          <p className="note">만족 {overall.satisfied}% · 복합 {overall.mixed ?? 0}% · 보통 {overall.neutral}% · 불만족 {overall.dissatisfied}%</p>
         </>
       ) : <p className="mute">평가를 판별할 수 있는 전체 언어 표본이 부족해요.</p>}
       <div className="topic-summary">
@@ -174,20 +179,22 @@ export function OverallReviewInsights({ analysis }: { analysis: NonNullable<impo
             const opinions = topic.pos + topic.neg;
             const positive = opinions ? Math.round(topic.pos / opinions * 100) : 0;
             const item: DrilldownItem = {
-              key: topic.key, label: topic.label, mentions: topic.mentions, pos: topic.pos, neg: topic.neg,
+              key: topic.key, label: topic.label, mentions: topic.mentions, pos: topic.pos, neg: topic.neg, mixed: topic.mixed ?? 0,
               reviewMentions: topic.review_mentions ?? topic.mentions,
               reviewPos: topic.review_pos ?? topic.pos,
               reviewNeg: topic.review_neg ?? topic.neg,
+              reviewMixed: topic.review_mixed ?? 0,
               positiveEvidence: analysis.evidence_positive?.[topic.key] ?? [],
               negativeEvidence: analysis.evidence?.[topic.key] ?? [],
+              mixedEvidence: analysis.evidence_mixed?.[topic.key] ?? [],
             };
             return (
               <article className="topic-insight mixed" key={topic.key}>
                 <header className="topic-insight-head"><b>{topic.label}</b><span>전체 언어 · {topic.mentions}회 언급</span></header>
-                <div className="topic-insight-bar" role="img" aria-label={`${topic.label}: 긍정 ${positive}%, 부정 ${100-positive}%`}>
-                  <i className="positive" style={{ width: `${positive}%` }} /><i className="negative" style={{ width: `${100-positive}%` }} />
+                <div className="topic-insight-bar" role="img" aria-label={`${topic.label}: 긍정 ${positive}%, 부정 ${topic.neg + (topic.mixed ?? 0) ? Math.round(topic.neg / (topic.pos + topic.neg + (topic.mixed ?? 0)) * 100) : 0}%, 복합 ${topic.mixed ?? 0}`}>
+                  <i className="positive" style={{ width: `${positive}%` }} /><i className="mixed" style={{ width: `${Math.round((topic.mixed ?? 0) / (topic.pos + topic.neg + (topic.mixed ?? 0)) * 100)}%` }} /><i className="negative" style={{ width: `${Math.round(topic.neg / (topic.pos + topic.neg + (topic.mixed ?? 0)) * 100)}%` }} />
                 </div>
-                <div className="topic-insight-counts"><span className="positive-text">긍정 <b>{topic.pos}회</b></span><span className="negative-text">부정 <b>{topic.neg}회</b></span></div>
+                <div className="topic-insight-counts"><span className="positive-text">긍정 <b>{topic.pos}건</b></span><span className="mixed-text">복합 <b>{topic.mixed ?? 0}건</b></span><span className="negative-text">부정 <b>{topic.neg}건</b></span></div>
                 <TopicDrilldown item={item} cohort="전체 언어" baseReviews={analysis.n} />
               </article>
             );
@@ -195,20 +202,17 @@ export function OverallReviewInsights({ analysis }: { analysis: NonNullable<impo
         </div>
       )}
       <div className="topic-summary">
-        <h3>플랫폼별 리뷰 표본</h3>
+        <h3>출처별 후기 수</h3>
         <div className="rc">
           {sources.map((source) => (
             <div className="rc-r" key={source.source}>
               <span className="rc-n">{source.label}</span>
               <b>{(source.collected_texts ?? source.n).toLocaleString()}건</b>
               <em>한국어 {source.ko ?? 0}건</em>
-              <small>{source.total_reviews ? `플랫폼 표시 리뷰 ${source.total_reviews.toLocaleString()}건` : "플랫폼 전체 모수 미제공"}</small>
             </div>
           ))}
         </div>
       </div>
-      {analysis.llm && <p className="note">로컬 LLM 번역: {analysis.llm.translated}건 성공 · {analysis.llm.failed}건 실패 · {analysis.llm.enabled ? analysis.llm.model : "비활성화"}</p>}
-      <p className="note">플랫폼이 표시하는 전체 리뷰 수와 실제 분석한 텍스트 표본 수는 다를 수 있어요. 분석 결과는 수집된 표본을 기준으로 해석해 주세요.</p>
     </section>
   );
 }
