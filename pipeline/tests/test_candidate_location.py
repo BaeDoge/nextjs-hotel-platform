@@ -1,0 +1,68 @@
+"""호텔 후보 자동 매칭의 지역 검증 테스트."""
+
+import unittest
+
+from sources import verify_candidates
+
+
+class FakePage:
+    def __init__(self, pages):
+        self.pages = pages
+        self.current = ""
+
+    def goto(self, url, wait_until=None):
+        self.current = url
+
+    def wait_for_timeout(self, _milliseconds):
+        pass
+
+    def title(self):
+        return self.pages[self.current][0]
+
+    def inner_text(self, _selector):
+        return self.pages[self.current][1]
+
+
+class CandidateLocationTests(unittest.TestCase):
+    def test_rejects_same_hotel_name_in_wrong_city(self):
+        page = FakePage({
+            "https://example.com/busan": ("Airsky Hotel", "Airsky Hotel, Busan, South Korea"),
+            "https://example.com/incheon": ("Airsky Hotel", "Airsky Hotel Incheon, Incheon, South Korea"),
+        })
+        candidates = [
+            {"url": "https://example.com/busan", "title": "Airsky Hotel, Busan", "score": 1.0},
+            {"url": "https://example.com/incheon", "title": "Airsky Hotel Incheon", "score": 1.0},
+        ]
+
+        result = verify_candidates(page, candidates, "Airsky Hotel", city_words=["Incheon", "인천"])
+
+        self.assertIsNotNone(result)
+        self.assertEqual(result["url"], "https://example.com/incheon")
+        self.assertEqual(candidates[0]["verification"], {"name_match": True, "city_match": False})
+        self.assertEqual(candidates[1]["verification"], {"name_match": True, "city_match": True})
+
+    def test_rejects_candidate_when_city_is_not_confirmed(self):
+        page = FakePage({
+            "https://example.com/unknown": ("Airsky Hotel", "Airsky Hotel, South Korea"),
+        })
+        candidates = [{"url": "https://example.com/unknown", "title": "Airsky Hotel", "score": 1.0}]
+
+        result = verify_candidates(page, candidates, "Airsky Hotel", city_words=["Incheon", "인천"])
+
+        self.assertIsNone(result)
+        self.assertFalse(candidates[0]["verification"]["city_match"])
+
+    def test_keeps_name_check_even_when_city_matches(self):
+        page = FakePage({
+            "https://example.com/other": ("Blue Sky Hotel", "Blue Sky Hotel, Incheon, South Korea"),
+        })
+        candidates = [{"url": "https://example.com/other", "title": "Blue Sky Hotel, Incheon", "score": 0.0}]
+
+        result = verify_candidates(page, candidates, "Airsky Hotel", city_words=["Incheon"])
+
+        self.assertIsNone(result)
+        self.assertFalse(candidates[0]["verification"]["name_match"])
+
+
+if __name__ == "__main__":
+    unittest.main()
