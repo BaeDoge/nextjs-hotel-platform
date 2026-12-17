@@ -1,0 +1,764 @@
+{
+ "slug": "tokyo-hotels-the-knot-tokyo-shinjuku",
+ "name_en": "THE KNOT TOKYO Shinjuku",
+ "name_ko": "The Knot Tokyo Shinjuku",
+ "affiliate_url": "https://expedia.com/affiliates/tokyo-hotels-the-knot-tokyo-shinjuku.YTWz33R",
+ "images": [
+  "/hotels/tokyo-hotels-the-knot-tokyo-shinjuku/01.jpg",
+  "/hotels/tokyo-hotels-the-knot-tokyo-shinjuku/02.jpg",
+  "/hotels/tokyo-hotels-the-knot-tokyo-shinjuku/03.jpg",
+  "/hotels/tokyo-hotels-the-knot-tokyo-shinjuku/04.jpg"
+ ],
+ "summary_ko": "한국인 후기 23건을 분석했더니 87%가 만족했어요. 6개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Tripadvisor 7.8점부터 Expedia 9.0점까지예요. Trip.com에서 한국인 후기 23건의 평균은 9.0점으로, 같은 표본의 전체 평균 8.5점보다 높아요. 여기어때 투숙객 평점은 8.5점(9,075건)이에요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "washer": true,
+   "nosmoking": true,
+   "front24": true,
+   "luggage": true,
+   "wifi": true,
+   "elevator": true,
+   "fridge": true
+  },
+  "stations": [],
+  "checkin": "3 pm",
+  "checkout": "10 am",
+  "stars": null,
+  "place": "신주쿠구 니시신주쿠",
+  "nearby": {
+   "stations": [
+    {
+     "name": "니시신주쿠5초메",
+     "meters": 386,
+     "walk_min": 6,
+     "operator": "Toei"
+    },
+    {
+     "name": "도초마에",
+     "meters": 457,
+     "walk_min": 7,
+     "operator": "Toei"
+    },
+    {
+     "name": "니시신주쿠",
+     "meters": 765,
+     "walk_min": 12,
+     "operator": "東京地下鉄"
+    },
+    {
+     "name": "하쓰다이",
+     "meters": 841,
+     "walk_min": 13,
+     "operator": "京王電鉄"
+    }
+   ],
+   "counts": {
+    "convenience": 11,
+    "drugstore": 5,
+    "supermarket": 6,
+    "restaurant": 31,
+    "bar": 0
+   }
+  }
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://expedia.com/affiliates/tokyo-hotels-the-knot-tokyo-shinjuku.YTWz33R",
+   "rating_all": 9.0,
+   "count_all": 2507,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "yeogi",
+   "url": "https://www.yeogi.com/overseas-accommodations/8868",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": 8.5,
+   "count_kr": 9075,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/jp/shinjuku-new-city.html",
+   "rating_all": 8.4,
+   "count_all": 12829,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": 8.27,
+   "sample_n": 300,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/tokyo-hotel-detail-17015322/the-knot-tokyo-shinjuku/",
+   "rating_all": 8.7,
+   "count_all": 519,
+   "rating_kr": 8.96,
+   "count_kr": 23,
+   "sample_all": 8.54,
+   "sample_n": 306,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/shinjuku-new-city-hotel/hotel/hatoyama-machi-jp.html",
+   "rating_all": 8.2,
+   "count_all": 7,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g14133673-d325634-Reviews-THE_KNOT_TOKYO_Shinjuku-Nishishinjuku_Shinjuku_Tokyo_Tokyo_Prefecture_Kanto.html",
+   "rating_all": 7.8,
+   "count_all": 430,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "New Zealand",
+   "count": 22,
+   "avg_rating": 8.32
+  },
+  {
+   "country": "Australia",
+   "count": 76,
+   "avg_rating": 8.07
+  },
+  {
+   "country": "United States",
+   "count": 48,
+   "avg_rating": 8.33
+  },
+  {
+   "country": "United Arab Emirates",
+   "count": 4,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Israel",
+   "count": 9,
+   "avg_rating": 8.67
+  },
+  {
+   "country": "Philippines",
+   "count": 3,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "United Kingdom",
+   "count": 51,
+   "avg_rating": 8.25
+  },
+  {
+   "country": "Panama",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Netherlands",
+   "count": 3,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Denmark",
+   "count": 3,
+   "avg_rating": 7.67
+  },
+  {
+   "country": "Kuwait",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Canada",
+   "count": 12,
+   "avg_rating": 8.25
+  },
+  {
+   "country": "Germany",
+   "count": 5,
+   "avg_rating": 8.6
+  },
+  {
+   "country": "Portugal",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Croatia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Italy",
+   "count": 4,
+   "avg_rating": 8.25
+  },
+  {
+   "country": "Pakistan",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Ireland",
+   "count": 9,
+   "avg_rating": 8.67
+  },
+  {
+   "country": "Lithuania",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Switzerland",
+   "count": 3,
+   "avg_rating": 8.67
+  },
+  {
+   "country": "Spain",
+   "count": 2,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Malaysia",
+   "count": 3,
+   "avg_rating": 7.67
+  },
+  {
+   "country": "Türkiye",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Norway",
+   "count": 3,
+   "avg_rating": 8.67
+  },
+  {
+   "country": "Mexico",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Belgium",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Austria",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Japan",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "France",
+   "count": 2,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Brazil",
+   "count": 3,
+   "avg_rating": 8.33
+  },
+  {
+   "country": "Sweden",
+   "count": 2,
+   "avg_rating": 7.5
+  },
+  {
+   "country": "Costa Rica",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Taiwan",
+   "count": 2,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Hong Kong",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Thailand",
+   "count": 2,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "India",
+   "count": 3,
+   "avg_rating": 8.67
+  },
+  {
+   "country": "Sri Lanka",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Argentina",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Latvia",
+   "count": 2,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Zambia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Maldives",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Singapore",
+   "count": 3,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "South Africa",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Chile",
+   "count": 1,
+   "avg_rating": 8.0
+  }
+ ],
+ "updated_at": "2026-12-15",
+ "analysis": {
+  "n": 631,
+  "n_used": 23,
+  "langs": {
+   "en": 446,
+   "other": 119,
+   "ko": 23,
+   "ja": 43
+  },
+  "satisfaction": {
+   "satisfied": 87,
+   "dissatisfied": 0,
+   "neutral": 13
+  },
+  "overall": {
+   "satisfied": 80,
+   "dissatisfied": 3,
+   "n": 631,
+   "neutral": 17
+  },
+  "sources": [
+   {
+    "source": "expedia",
+    "label": "Expedia",
+    "n": 25,
+    "ko": 0
+   },
+   {
+    "source": "booking",
+    "label": "Booking.com",
+    "n": 300,
+    "ko": 0
+   },
+   {
+    "source": "trip",
+    "label": "Trip.com",
+    "n": 306,
+    "ko": 23
+   }
+  ],
+  "topics": [
+   {
+    "key": "location",
+    "label": "위치·교통",
+    "mentions": 339,
+    "pos": 102,
+    "neg": 8,
+    "ko_mentions": 12,
+    "ko_pos": 3,
+    "ko_neg": 2,
+    "ko_review_mentions": 10,
+    "ko_review_pos": 3,
+    "ko_review_neg": 2,
+    "sites": 3
+   },
+   {
+    "key": "staff",
+    "label": "직원·서비스",
+    "mentions": 190,
+    "pos": 107,
+    "neg": 3,
+    "ko_mentions": 8,
+    "ko_pos": 5,
+    "ko_neg": 0,
+    "ko_review_mentions": 7,
+    "ko_review_pos": 5,
+    "ko_review_neg": 0,
+    "sites": 3
+   },
+   {
+    "key": "food",
+    "label": "조식·라운지",
+    "mentions": 124,
+    "pos": 51,
+    "neg": 1,
+    "ko_mentions": 3,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 3,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 3
+   },
+   {
+    "key": "around",
+    "label": "주변 편의",
+    "mentions": 124,
+    "pos": 5,
+    "neg": 0,
+    "ko_mentions": 5,
+    "ko_pos": 1,
+    "ko_neg": 0,
+    "ko_review_mentions": 5,
+    "ko_review_pos": 1,
+    "ko_review_neg": 0,
+    "sites": 3
+   },
+   {
+    "key": "clean",
+    "label": "청결",
+    "mentions": 117,
+    "pos": 110,
+    "neg": 6,
+    "ko_mentions": 9,
+    "ko_pos": 8,
+    "ko_neg": 0,
+    "ko_review_mentions": 8,
+    "ko_review_pos": 8,
+    "ko_review_neg": 0,
+    "sites": 3
+   },
+   {
+    "key": "room",
+    "label": "객실 크기",
+    "mentions": 74,
+    "pos": 17,
+    "neg": 35,
+    "ko_mentions": 12,
+    "ko_pos": 0,
+    "ko_neg": 2,
+    "ko_review_mentions": 9,
+    "ko_review_pos": 0,
+    "ko_review_neg": 2,
+    "sites": 2
+   },
+   {
+    "key": "noise",
+    "label": "방음·소음",
+    "mentions": 58,
+    "pos": 40,
+    "neg": 18,
+    "ko_mentions": 3,
+    "ko_pos": 2,
+    "ko_neg": 1,
+    "ko_review_mentions": 3,
+    "ko_review_pos": 2,
+    "ko_review_neg": 1,
+    "sites": 2
+   },
+   {
+    "key": "value",
+    "label": "가성비",
+    "mentions": 52,
+    "pos": 21,
+    "neg": 11,
+    "ko_mentions": 4,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 3,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "bath",
+    "label": "욕실·대욕장",
+    "mentions": 51,
+    "pos": 0,
+    "neg": 13,
+    "ko_mentions": 1,
+    "ko_pos": 0,
+    "ko_neg": 1,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 0,
+    "ko_review_neg": 1,
+    "sites": 2
+   },
+   {
+    "key": "bed",
+    "label": "침대·침구",
+    "mentions": 40,
+    "pos": 3,
+    "neg": 12,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "checkin",
+    "label": "체크인·체크아웃",
+    "mentions": 38,
+    "pos": 3,
+    "neg": 0,
+    "ko_mentions": 4,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 3,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "elevator",
+    "label": "엘리베이터",
+    "mentions": 36,
+    "pos": 0,
+    "neg": 35,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "facility",
+    "label": "시설·노후",
+    "mentions": 24,
+    "pos": 17,
+    "neg": 2,
+    "ko_mentions": 6,
+    "ko_pos": 0,
+    "ko_neg": 1,
+    "ko_review_mentions": 6,
+    "ko_review_pos": 0,
+    "ko_review_neg": 1,
+    "sites": 2
+   },
+   {
+    "key": "laundry",
+    "label": "세탁",
+    "mentions": 21,
+    "pos": 8,
+    "neg": 1,
+    "ko_mentions": 1,
+    "ko_pos": 1,
+    "ko_neg": 0,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 1,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "amenity",
+    "label": "어메니티·비품",
+    "mentions": 17,
+    "pos": 4,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 3
+   },
+   {
+    "key": "water",
+    "label": "수압·온수",
+    "mentions": 15,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "smell",
+    "label": "냄새·흡연",
+    "mentions": 11,
+    "pos": 0,
+    "neg": 11,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "aircon",
+    "label": "냉난방",
+    "mentions": 7,
+    "pos": 0,
+    "neg": 3,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "bugs",
+    "label": "벌레·해충",
+    "mentions": 2,
+    "pos": 0,
+    "neg": 2,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 0
+   }
+  ],
+  "travelers": [
+   {
+    "key": "family",
+    "label": "가족·아이 동반",
+    "n": 20,
+    "satisfied": 95
+   },
+   {
+    "key": "couple",
+    "label": "커플·신혼",
+    "n": 7,
+    "satisfied": 71
+   },
+   {
+    "key": "solo",
+    "label": "혼행",
+    "n": 4,
+    "satisfied": null
+   }
+  ],
+  "keywords": {
+   "pos": [
+    {
+     "word": "좋아요",
+     "count": 26
+    },
+    {
+     "word": "만족",
+     "count": 6
+    },
+    {
+     "word": "친절해요",
+     "count": 5
+    },
+    {
+     "word": "가까워요",
+     "count": 4
+    },
+    {
+     "word": "깔끔해요",
+     "count": 3
+    },
+    {
+     "word": "조용해요",
+     "count": 2
+    },
+    {
+     "word": "강추",
+     "count": 2
+    },
+    {
+     "word": "깨끗해요",
+     "count": 2
+    },
+    {
+     "word": "추천",
+     "count": 1
+    },
+    {
+     "word": "쾌적해요",
+     "count": 1
+    }
+   ],
+   "neg": [
+    {
+     "word": "좁아요",
+     "count": 2
+    },
+    {
+     "word": "답답해요",
+     "count": 1
+    },
+    {
+     "word": "불편해요",
+     "count": 1
+    },
+    {
+     "word": "낡았어요",
+     "count": 1
+    },
+    {
+     "word": "시끄러워요",
+     "count": 1
+    },
+    {
+     "word": "아쉬워요",
+     "count": 1
+    }
+   ]
+  }
+ },
+ "lat": 35.68851,
+ "lng": 139.68845,
+ "nations_source": "booking",
+ "area": "신주쿠구",
+ "region": "신주쿠구",
+ "region_slug": "shinjuku",
+ "country_code": "jp",
+ "country": "일본"
+}

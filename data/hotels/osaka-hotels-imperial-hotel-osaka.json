@@ -1,0 +1,1112 @@
+{
+ "slug": "osaka-hotels-imperial-hotel-osaka",
+ "name_en": "Imperial Hotel, Osaka",
+ "name_ko": "Imperial Hotel, Osaka",
+ "affiliate_url": "https://expedia.com/affiliates/osaka-hotels-imperial-hotel-osaka.fRrzp00",
+ "images": [
+  "/hotels/osaka-hotels-imperial-hotel-osaka/01.jpg",
+  "/hotels/osaka-hotels-imperial-hotel-osaka/02.jpg",
+  "/hotels/osaka-hotels-imperial-hotel-osaka/03.jpg",
+  "/hotels/osaka-hotels-imperial-hotel-osaka/04.jpg",
+  "/hotels/osaka-hotels-imperial-hotel-osaka/05.jpg",
+  "/hotels/osaka-hotels-imperial-hotel-osaka/06.jpg",
+  "/hotels/osaka-hotels-imperial-hotel-osaka/07.jpg",
+  "/hotels/osaka-hotels-imperial-hotel-osaka/08.jpg",
+  "/hotels/osaka-hotels-imperial-hotel-osaka/09.jpg",
+  "/hotels/osaka-hotels-imperial-hotel-osaka/10.jpg"
+ ],
+ "summary_ko": "5개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Agoda 9.0점부터 Expedia 9.6점까지예요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "wifi": true,
+   "aircon": true,
+   "elevator": true
+  },
+  "stations": [
+   {
+    "name": "Airport, Osaka (KIX-Kansai Intl.",
+    "detail": "62 min"
+   }
+  ],
+  "checkin": "2 pm",
+  "checkout": null,
+  "stars": null,
+  "place": "오사카시 기타구"
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://expedia.com/affiliates/osaka-hotels-imperial-hotel-osaka.fRrzp00",
+   "rating_all": 9.6,
+   "count_all": 1035,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/jp/imperial-osaka.html",
+   "rating_all": 9.2,
+   "count_all": 1583,
+   "rating_kr": null,
+   "count_kr": 2,
+   "sample_all": 9.49,
+   "sample_n": 300,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/osaka-hotel-detail-992398/imperial-hotel-osaka/",
+   "rating_all": 9.5,
+   "count_all": 1579,
+   "rating_kr": null,
+   "count_kr": 2,
+   "sample_all": 9.42,
+   "sample_n": 305,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/imperial-hotel-osaka/hotel/osaka-jp.html",
+   "rating_all": 9.0,
+   "count_all": 2721,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g298566-d302431-Reviews-Imperial_Hotel_Osaka-Osaka_Osaka_Prefecture_Kinki.html",
+   "rating_all": 9.0,
+   "count_all": 1326,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "United Kingdom",
+   "count": 49,
+   "avg_rating": 9.35
+  },
+  {
+   "country": "United States",
+   "count": 44,
+   "avg_rating": 9.73
+  },
+  {
+   "country": "Austria",
+   "count": 4,
+   "avg_rating": 9.75
+  },
+  {
+   "country": "Philippines",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Singapore",
+   "count": 12,
+   "avg_rating": 9.33
+  },
+  {
+   "country": "Ireland",
+   "count": 5,
+   "avg_rating": 9.8
+  },
+  {
+   "country": "Australia",
+   "count": 60,
+   "avg_rating": 9.52
+  },
+  {
+   "country": "Uzbekistan",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Canada",
+   "count": 11,
+   "avg_rating": 9.27
+  },
+  {
+   "country": "South Africa",
+   "count": 4,
+   "avg_rating": 9.25
+  },
+  {
+   "country": "Italy",
+   "count": 4,
+   "avg_rating": 8.75
+  },
+  {
+   "country": "Croatia",
+   "count": 3,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "Israel",
+   "count": 3,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Netherlands",
+   "count": 7,
+   "avg_rating": 9.29
+  },
+  {
+   "country": "Japan",
+   "count": 9,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "Kuwait",
+   "count": 4,
+   "avg_rating": 9.75
+  },
+  {
+   "country": "New Zealand",
+   "count": 10,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Sweden",
+   "count": 3,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "United Arab Emirates",
+   "count": 5,
+   "avg_rating": 9.4
+  },
+  {
+   "country": "Taiwan",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Poland",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Slovenia",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "France",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Russian Federation",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "India",
+   "count": 6,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "Germany",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Switzerland",
+   "count": 6,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Malaysia",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "China",
+   "count": 5,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Hong Kong",
+   "count": 6,
+   "avg_rating": 9.17
+  },
+  {
+   "country": "South Korea",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Finland",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Norway",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Iran",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Qatar",
+   "count": 3,
+   "avg_rating": 8.67
+  },
+  {
+   "country": "Saudi Arabia",
+   "count": 5,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Türkiye",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Oman",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Kenya",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Denmark",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Thailand",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Ukraine",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Luxembourg",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Brazil",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Greece",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Liechtenstein",
+   "count": 1,
+   "avg_rating": 8.0
+  }
+ ],
+ "updated_at": "2026-12-16",
+ "analysis": {
+  "n": 605,
+  "n_used": 4,
+  "langs": {
+   "other": 209,
+   "en": 352,
+   "ja": 42,
+   "ko": 2
+  },
+  "satisfaction": {
+   "satisfied": 75,
+   "dissatisfied": 0,
+   "neutral": 25
+  },
+  "overall": {
+   "satisfied": 96,
+   "dissatisfied": 1,
+   "n": 605,
+   "neutral": 3
+  },
+  "sources": [
+   {
+    "source": "booking",
+    "label": "Booking.com",
+    "n": 300,
+    "ko": 2,
+    "collected_texts": 300,
+    "total_reviews": 1583
+   },
+   {
+    "source": "trip",
+    "label": "Trip.com",
+    "n": 305,
+    "ko": 2,
+    "collected_texts": 305,
+    "total_reviews": 1579
+   }
+  ],
+  "topics": [
+   {
+    "key": "staff",
+    "label": "직원·서비스",
+    "mentions": 298,
+    "pos": 112,
+    "neg": 2,
+    "ko_mentions": 1,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 236,
+    "review_pos": 107,
+    "review_neg": 2,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "location",
+    "label": "위치·교통",
+    "mentions": 196,
+    "pos": 48,
+    "neg": 0,
+    "ko_mentions": 2,
+    "ko_pos": 1,
+    "ko_neg": 0,
+    "review_mentions": 148,
+    "review_pos": 45,
+    "review_neg": 0,
+    "ko_review_mentions": 2,
+    "ko_review_pos": 1,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "food",
+    "label": "조식·라운지",
+    "mentions": 86,
+    "pos": 24,
+    "neg": 4,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 74,
+    "review_pos": 24,
+    "review_neg": 4,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "clean",
+    "label": "청결",
+    "mentions": 71,
+    "pos": 68,
+    "neg": 2,
+    "ko_mentions": 1,
+    "ko_pos": 1,
+    "ko_neg": 0,
+    "review_mentions": 71,
+    "review_pos": 68,
+    "review_neg": 2,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 1,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "value",
+    "label": "가성비",
+    "mentions": 45,
+    "pos": 14,
+    "neg": 13,
+    "ko_mentions": 1,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 39,
+    "review_pos": 14,
+    "review_neg": 12,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "around",
+    "label": "주변 편의",
+    "mentions": 41,
+    "pos": 1,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 38,
+    "review_pos": 1,
+    "review_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "room",
+    "label": "객실 크기",
+    "mentions": 36,
+    "pos": 35,
+    "neg": 1,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 36,
+    "review_pos": 35,
+    "review_neg": 1,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "bath",
+    "label": "욕실·대욕장",
+    "mentions": 26,
+    "pos": 1,
+    "neg": 1,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 23,
+    "review_pos": 1,
+    "review_neg": 1,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "bed",
+    "label": "침대·침구",
+    "mentions": 21,
+    "pos": 10,
+    "neg": 2,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 21,
+    "review_pos": 10,
+    "review_neg": 2,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "noise",
+    "label": "방음·소음",
+    "mentions": 16,
+    "pos": 13,
+    "neg": 3,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 16,
+    "review_pos": 13,
+    "review_neg": 3,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "amenity",
+    "label": "어메니티·비품",
+    "mentions": 16,
+    "pos": 2,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 15,
+    "review_pos": 2,
+    "review_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "checkin",
+    "label": "체크인·체크아웃",
+    "mentions": 14,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 14,
+    "review_pos": 0,
+    "review_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "facility",
+    "label": "시설·노후",
+    "mentions": 11,
+    "pos": 4,
+    "neg": 6,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 11,
+    "review_pos": 4,
+    "review_neg": 6,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "water",
+    "label": "수압·온수",
+    "mentions": 8,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 8,
+    "review_pos": 0,
+    "review_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "smell",
+    "label": "냄새·흡연",
+    "mentions": 5,
+    "pos": 0,
+    "neg": 5,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 2,
+    "review_pos": 0,
+    "review_neg": 2,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "elevator",
+    "label": "엘리베이터",
+    "mentions": 4,
+    "pos": 0,
+    "neg": 2,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 4,
+    "review_pos": 0,
+    "review_neg": 2,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "aircon",
+    "label": "냉난방",
+    "mentions": 4,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 3,
+    "review_pos": 0,
+    "review_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "parking",
+    "label": "주차",
+    "mentions": 3,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 3,
+    "review_pos": 0,
+    "review_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   }
+  ],
+  "travelers": [
+   {
+    "key": "family",
+    "label": "가족·아이 동반",
+    "n": 4,
+    "satisfied": null
+   },
+   {
+    "key": "couple",
+    "label": "커플·신혼",
+    "n": 9,
+    "satisfied": 100
+   },
+   {
+    "key": "business",
+    "label": "출장",
+    "n": 3,
+    "satisfied": null
+   }
+  ],
+  "keywords": {
+   "pos": [
+    {
+     "word": "좋아요",
+     "count": 1
+    }
+   ],
+   "neg": []
+  },
+  "evidence": {
+   "facility": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "room is rather dated"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the rooms were a little outdated and could do with some refurbishment"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "excellent view with updated amenities and services available more crispy bacon at the breakfast buffet"
+    }
+   ],
+   "noise": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "less touristy , less noise"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "there was noise from other guests at midnight"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "a little further out but wonderful to get away from the noise of the city"
+    }
+   ],
+   "value": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "way too expensive"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "good inspected hotel is too expensive"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "limited facilities - had to pay extra for gym and swimming pool (so didn't use as quite expensive)"
+    }
+   ],
+   "room": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the [번호] is smaller than what i thought compare with the price"
+    }
+   ],
+   "staff": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "other guests can be quite rude, which is not something the hotel staff can control"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "staff a little unfriendly on arrival"
+    }
+   ],
+   "smell": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "you can sometimes smell cigarette smoke in the hallways due to those in smoking rooms"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "we stayed in smoking rooms level 17"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the area as soon as you get out of the lift smells"
+    }
+   ],
+   "bed": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "no powerpoint near bed …made it hard to use my cpap machine clean"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the bed is extremely hard love the location and the view of the river"
+    }
+   ],
+   "food": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "breakfast average for 5 star hotel"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "just the breakfast was a bit expensive, and service was ok"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "fruit selection at breakfast was limited and all fruit had the skin still on"
+    }
+   ],
+   "bugs": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "we walked in heavy rain from the station and staff at reception immediately approached us with towels, even drying o…"
+    }
+   ],
+   "bath": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the bathroom was very old style"
+    }
+   ],
+   "elevator": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the staff kept forcing my partner and i to go upstairs when we wanted to hang out in the lobby"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": false,
+     "text": "they even have a convenience store downstairs"
+    }
+   ],
+   "clean": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": false,
+     "text": "floorcarpet is not cleaned"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": false,
+     "text": "i just noticed that the cup in the [번호] a lipstick stain on it, but overall we really enjoyed our stay"
+    }
+   ]
+  },
+  "evidence_positive": {
+   "location": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "shuttle bus to and from osaka station is very convenient"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the hotel shuttle from jr osaka station was very convenient and we utilized it twice in a one night stay"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "we were fine with a 15 minute walk to a neighboring metro station"
+    }
+   ],
+   "staff": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "excellent hotel, good location on the river bank with parks, kind staff, outstanding breakfast"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "friendly staff always willing to help"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the hotel itself was quite elegant and staff were attentive"
+    }
+   ],
+   "noise": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "it was a peaceful and quiet way to end our vacation in japan"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "spacoius rooms, nice quiet location, amazing staff and service"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "location was quiet"
+    }
+   ],
+   "food": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "great breakfasts"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "great breakfast selection"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "staff are very helpful and the [번호] very comfortable, the hotel does a great breakfast"
+    }
+   ],
+   "clean": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "nothing comfortable and clean hotel"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the staff are excellent, spotless"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the [번호] also very clean and all features and details felt very well thought through in their design"
+    }
+   ],
+   "room": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "we had two spacious connected rooms, they were wonderfully appointed, had great views, lots of light, and the bath t…"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "spacious rooms and bathrooms, with all luxury facilities"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "spacious room, great view of the river and park"
+    }
+   ],
+   "amenity": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "very comfortable with great amenities"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the hotel was amazing from the room, to the facilities, dining and breakfast and the staff were excellent the [번호] e…"
+    }
+   ],
+   "facility": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "modern, clean, comfortable"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the rooms are ample and modern with all you can think off"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "like many hotels there weren't enough usb charging ports to meet modern technology needs"
+    }
+   ],
+   "bed": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the double bed was comfortable and the overall [번호] large enough and comfortable for two people"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the beds were comfortable with nice linens"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the attention to detail was remarkable, from the comfortable bedding to the well-stocked amenities"
+    }
+   ],
+   "value": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "this hotel is obviously it cheap but you get what you pay for"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "the other facility such as gym and swimming pool all need pay extra and the price is not cheap"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": false,
+     "text": "doesn't worth the smell"
+    }
+   ],
+   "bath": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": false,
+     "text": "the [번호] a spacious bathroom and everything was perfect"
+    }
+   ],
+   "around": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": false,
+     "text": "they even have a convenience store downstairs"
+    }
+   ]
+  },
+  "llm": {
+   "enabled": true,
+   "translated": 0,
+   "failed": 603,
+   "model": "llama-server/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf"
+  }
+ },
+ "lat": 34.70093,
+ "lng": 135.51979,
+ "nations_source": "booking",
+ "area": "오사카",
+ "region": "오사카",
+ "region_slug": "osaka",
+ "country_code": "jp",
+ "country": "일본"
+}

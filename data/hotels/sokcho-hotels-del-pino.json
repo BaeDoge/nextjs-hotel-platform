@@ -1,0 +1,388 @@
+{
+ "slug": "sokcho-hotels-del-pino",
+ "name_en": "Del Pino",
+ "name_ko": "Del Pino",
+ "affiliate_url": "https://expedia.com/affiliates/sokcho-hotels-del-pino.HCKwdbr",
+ "images": [
+  "/hotels/sokcho-hotels-del-pino/01.jpg",
+  "/hotels/sokcho-hotels-del-pino/02.jpg",
+  "/hotels/sokcho-hotels-del-pino/03.jpg",
+  "/hotels/sokcho-hotels-del-pino/04.jpg",
+  "/hotels/sokcho-hotels-del-pino/05.jpg",
+  "/hotels/sokcho-hotels-del-pino/06.jpg",
+  "/hotels/sokcho-hotels-del-pino/07.jpg",
+  "/hotels/sokcho-hotels-del-pino/08.jpg",
+  "/hotels/sokcho-hotels-del-pino/09.jpg",
+  "/hotels/sokcho-hotels-del-pino/10.jpg"
+ ],
+ "summary_ko": "5개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Tripadvisor 8.2점부터 Trip.com 9.8점까지예요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "washer": true,
+   "wifi": true,
+   "aircon": true,
+   "elevator": true
+  },
+  "stations": [],
+  "checkin": "3:00 pm",
+  "checkout": "11 am",
+  "stars": null,
+  "place": "토성면",
+  "nearby": {
+   "stations": [],
+   "counts": {
+    "convenience": 0,
+    "drugstore": 0,
+    "supermarket": 0,
+    "restaurant": 0,
+    "bar": 0
+   }
+  }
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://expedia.com/affiliates/sokcho-hotels-del-pino.HCKwdbr",
+   "rating_all": 8.6,
+   "count_all": 1011,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/it/albergo-del-pino.html",
+   "rating_all": 8.3,
+   "count_all": 241,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": 8.06,
+   "sample_n": 241,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://it.trip.com/hotels/laino-castello-hotel-detail-28836646/agriturismo-la-quiete-del-vecchio-pino/",
+   "rating_all": 9.8,
+   "count_all": 31,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/sono-del-pino-h61338202/hotel/sokcho-si-kr.html",
+   "rating_all": 8.5,
+   "count_all": 3,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g2018508-d10188726-Reviews-Sono_Del_Pino-Goseong_gun_Gangwon_do.html",
+   "rating_all": 8.2,
+   "count_all": 178,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "google",
+   "url": "https://www.google.com/maps/search/Del+Pino+Toseong-myeon/data=!3m1!4b1?hl=en&entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "Colombia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Ireland",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Spain",
+   "count": 3,
+   "avg_rating": 9.33
+  },
+  {
+   "country": "United Kingdom",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Australia",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Italy",
+   "count": 206,
+   "avg_rating": 8.06
+  },
+  {
+   "country": "France",
+   "count": 9,
+   "avg_rating": 7.89
+  },
+  {
+   "country": "Finland",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Switzerland",
+   "count": 4,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Austria",
+   "count": 2,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Czechia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Netherlands",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Sweden",
+   "count": 1,
+   "avg_rating": 6.0
+  },
+  {
+   "country": "San Marino",
+   "count": 1,
+   "avg_rating": 5.0
+  },
+  {
+   "country": "Türkiye",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Serbia",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Estonia",
+   "count": 1,
+   "avg_rating": 4.0
+  },
+  {
+   "country": "Albania",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Belgium",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Portugal",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Lithuania",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Bulgaria",
+   "count": 1,
+   "avg_rating": 6.0
+  }
+ ],
+ "updated_at": "2026-12-15",
+ "analysis": {
+  "n": 272,
+  "n_used": 0,
+  "langs": {
+   "en": 146,
+   "other": 126
+  },
+  "satisfaction": null,
+  "overall": {
+   "satisfied": 78,
+   "dissatisfied": 8,
+   "n": 272,
+   "neutral": 14
+  },
+  "sources": [
+   {
+    "source": "booking",
+    "label": "Booking.com",
+    "n": 241,
+    "ko": 0
+   },
+   {
+    "source": "trip",
+    "label": "Trip.com",
+    "n": 31,
+    "ko": 0
+   }
+  ],
+  "topics": [
+   {
+    "key": "staff",
+    "label": "직원·서비스",
+    "mentions": 22,
+    "pos": 1,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "facility",
+    "label": "시설·노후",
+    "mentions": 8,
+    "pos": 8,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "checkin",
+    "label": "체크인·체크아웃",
+    "mentions": 5,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "location",
+    "label": "위치·교통",
+    "mentions": 3,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "parking",
+    "label": "주차",
+    "mentions": 2,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "clean",
+    "label": "청결",
+    "mentions": 2,
+    "pos": 1,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 0
+   },
+   {
+    "key": "bed",
+    "label": "침대·침구",
+    "mentions": 2,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "food",
+    "label": "조식·라운지",
+    "mentions": 2,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   }
+  ],
+  "travelers": [
+   {
+    "key": "solo",
+    "label": "혼행",
+    "n": 6,
+    "satisfied": 50
+   }
+  ],
+  "keywords": {
+   "pos": [],
+   "neg": []
+  }
+ },
+ "lat": 38.21098,
+ "lng": 128.49469,
+ "nations_source": "booking",
+ "area": "토성면",
+ "region": "토성면",
+ "region_slug": "toseong-myeon",
+ "country_code": "kr",
+ "country": "대한민국"
+}

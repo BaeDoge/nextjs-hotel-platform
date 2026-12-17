@@ -1,0 +1,230 @@
+{
+ "slug": "tokyo-hotels-nippon-seinenkan-hotel",
+ "name_en": "Nippon Seinenkan Hotel",
+ "name_ko": "닛폰 청년관 호텔",
+ "affiliate_url": "https://expedia.com/affiliates/tokyo-hotels-nippon-seinenkan-hotel.Ak690qd",
+ "images": [
+  "/hotels/tokyo-hotels-nippon-seinenkan-hotel/01.jpg",
+  "/hotels/tokyo-hotels-nippon-seinenkan-hotel/02.jpg",
+  "/hotels/tokyo-hotels-nippon-seinenkan-hotel/03.jpg",
+  "/hotels/tokyo-hotels-nippon-seinenkan-hotel/04.jpg",
+  "/hotels/tokyo-hotels-nippon-seinenkan-hotel/05.jpg"
+ ],
+ "summary_ko": "4개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Tripadvisor 8.8점부터 Expedia 9.6점까지예요. 여기어때 투숙객 평점은 9.0점(12,254건)이에요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "washer": true,
+   "nosmoking": true,
+   "front24": true,
+   "luggage": true,
+   "wifi": true,
+   "aircon": true,
+   "elevator": true,
+   "fridge": true
+  },
+  "stations": [],
+  "checkin": "2:00 pm",
+  "checkout": "11 am",
+  "stars": null,
+  "place": "신주쿠구"
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://expedia.com/affiliates/tokyo-hotels-nippon-seinenkan-hotel.Ak690qd",
+   "rating_all": 9.6,
+   "count_all": 1412,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "yeogi",
+   "url": "https://www.yeogi.com/overseas-accommodations/2136442",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": 9.0,
+   "count_kr": 12254,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/nippon-seinenkan-hotel-tokyo-shinjuku/hotel/tokyo-jp.html",
+   "rating_all": 9.0,
+   "count_all": 12264,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g1066457-d12634757-Reviews-Nippon_Seinenkan_Hotel-Shinjuku_Tokyo_Tokyo_Prefecture_Kanto.html",
+   "rating_all": 8.8,
+   "count_all": 181,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [],
+ "updated_at": "2026-12-15",
+ "analysis": {
+  "n": 25,
+  "n_used": 0,
+  "langs": {
+   "en": 25
+  },
+  "satisfaction": null,
+  "overall": {
+   "satisfied": 100,
+   "dissatisfied": 0,
+   "n": 25,
+   "neutral": 0
+  },
+  "sources": [
+   {
+    "source": "expedia",
+    "label": "Expedia",
+    "n": 25,
+    "ko": 0
+   }
+  ],
+  "topics": [
+   {
+    "key": "staff",
+    "label": "직원·서비스",
+    "mentions": 16,
+    "pos": 11,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "clean",
+    "label": "청결",
+    "mentions": 11,
+    "pos": 11,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "location",
+    "label": "위치·교통",
+    "mentions": 8,
+    "pos": 2,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "amenity",
+    "label": "어메니티·비품",
+    "mentions": 5,
+    "pos": 1,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "bath",
+    "label": "욕실·대욕장",
+    "mentions": 4,
+    "pos": 1,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "food",
+    "label": "조식·라운지",
+    "mentions": 4,
+    "pos": 4,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "noise",
+    "label": "방음·소음",
+    "mentions": 2,
+    "pos": 2,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "value",
+    "label": "가성비",
+    "mentions": 2,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   }
+  ],
+  "travelers": [],
+  "keywords": {
+   "pos": [],
+   "neg": []
+  }
+ },
+ "lat": 35.6743,
+ "lng": 139.71555,
+ "nations_source": null,
+ "area": "신주쿠구",
+ "region": "신주쿠구",
+ "region_slug": "shinjuku",
+ "country_code": "jp",
+ "country": "일본"
+}

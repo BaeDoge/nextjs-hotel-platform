@@ -1,0 +1,663 @@
+{
+ "slug": "tokyo-hotels-hotel-villa-fontaine-grand-haneda-airport",
+ "name_en": "Hotel Villa Fontaine Grand Haneda Airport - Directly connected to Haneda Airport Terminal 3",
+ "name_ko": "Hotel Villa Fontaine Grand Haneda Airport - Directly connected to Haneda Airport Terminal 3",
+ "affiliate_url": "https://expedia.com/affiliates/tokyo-hotels-hotel-villa-fontaine-grand-haneda-airport.aP4skee",
+ "images": [
+  "/hotels/tokyo-hotels-hotel-villa-fontaine-grand-haneda-airport/01.jpg",
+  "/hotels/tokyo-hotels-hotel-villa-fontaine-grand-haneda-airport/02.jpg",
+  "/hotels/tokyo-hotels-hotel-villa-fontaine-grand-haneda-airport/03.jpg",
+  "/hotels/tokyo-hotels-hotel-villa-fontaine-grand-haneda-airport/04.jpg",
+  "/hotels/tokyo-hotels-hotel-villa-fontaine-grand-haneda-airport/05.jpg"
+ ],
+ "summary_ko": "3개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Booking.com 8.7점부터 Trip.com 9.3점까지예요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "washer": true,
+   "nosmoking": true,
+   "front24": true,
+   "luggage": true,
+   "wifi": true,
+   "aircon": true
+  },
+  "stations": [],
+  "checkin": "3:00 pm",
+  "checkout": "11:00 am",
+  "stars": null,
+  "place": "오타구",
+  "nearby": {
+   "stations": [
+    {
+     "name": "하네다 공항 제3 터미널",
+     "meters": 252,
+     "walk_min": 4,
+     "operator": "Keikyu Corporation"
+    }
+   ],
+   "counts": {
+    "convenience": 1,
+    "drugstore": 3,
+    "supermarket": 0,
+    "restaurant": 1,
+    "bar": 0
+   }
+  }
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://expedia.com/affiliates/tokyo-hotels-hotel-villa-fontaine-grand-haneda-airport.aP4skee",
+   "rating_all": 9.2,
+   "count_all": 13886,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/jp/villa-fontaine-grand-haneda-airport.html",
+   "rating_all": 8.7,
+   "count_all": 32107,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": 9.24,
+   "sample_n": 300,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/tokyo-hotel-detail-49509069/hotel-villa-fontaine-grand-haneda-airport-directly-connected-to-haneda-airport-terminal-3/",
+   "rating_all": 9.3,
+   "count_all": 8521,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": 9.37,
+   "sample_n": 300,
+   "kr_basis": "lang"
+  }
+ ],
+ "nations": [
+  {
+   "country": "United States",
+   "count": 96,
+   "avg_rating": 9.38
+  },
+  {
+   "country": "Australia",
+   "count": 68,
+   "avg_rating": 9.06
+  },
+  {
+   "country": "United Kingdom",
+   "count": 45,
+   "avg_rating": 9.02
+  },
+  {
+   "country": "Saudi Arabia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "France",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Japan",
+   "count": 10,
+   "avg_rating": 9.6
+  },
+  {
+   "country": "Singapore",
+   "count": 15,
+   "avg_rating": 9.13
+  },
+  {
+   "country": "Guam",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "South Africa",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Canada",
+   "count": 5,
+   "avg_rating": 9.2
+  },
+  {
+   "country": "Germany",
+   "count": 5,
+   "avg_rating": 9.6
+  },
+  {
+   "country": "Estonia",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Malaysia",
+   "count": 7,
+   "avg_rating": 9.14
+  },
+  {
+   "country": "Philippines",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Italy",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "India",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Switzerland",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "United Arab Emirates",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Thailand",
+   "count": 3,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "Sweden",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Spain",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Finland",
+   "count": 3,
+   "avg_rating": 9.67
+  },
+  {
+   "country": "China",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Czechia",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "French Polynesia",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Ireland",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Slovenia",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Netherlands",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Guernsey",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Denmark",
+   "count": 3,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Romania",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Hong Kong",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Russian Federation",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Türkiye",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Poland",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "New Zealand",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Morocco",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Indonesia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Brazil",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Mexico",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Israel",
+   "count": 1,
+   "avg_rating": 8.0
+  }
+ ],
+ "updated_at": "2026-12-15",
+ "analysis": {
+  "n": 600,
+  "n_used": 0,
+  "langs": {
+   "en": 476,
+   "ja": 2,
+   "other": 122
+  },
+  "satisfaction": null,
+  "overall": {
+   "satisfied": 96,
+   "dissatisfied": 1,
+   "n": 600,
+   "neutral": 3
+  },
+  "sources": [
+   {
+    "source": "booking",
+    "label": "Booking.com",
+    "n": 300,
+    "ko": 0
+   },
+   {
+    "source": "trip",
+    "label": "Trip.com",
+    "n": 300,
+    "ko": 0
+   }
+  ],
+  "topics": [
+   {
+    "key": "location",
+    "label": "위치·교통",
+    "mentions": 355,
+    "pos": 97,
+    "neg": 2,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "staff",
+    "label": "직원·서비스",
+    "mentions": 130,
+    "pos": 53,
+    "neg": 1,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "clean",
+    "label": "청결",
+    "mentions": 113,
+    "pos": 109,
+    "neg": 4,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "bath",
+    "label": "욕실·대욕장",
+    "mentions": 86,
+    "pos": 5,
+    "neg": 1,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "around",
+    "label": "주변 편의",
+    "mentions": 84,
+    "pos": 6,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "checkin",
+    "label": "체크인·체크아웃",
+    "mentions": 61,
+    "pos": 11,
+    "neg": 2,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "food",
+    "label": "조식·라운지",
+    "mentions": 50,
+    "pos": 14,
+    "neg": 2,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "value",
+    "label": "가성비",
+    "mentions": 40,
+    "pos": 8,
+    "neg": 17,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "bed",
+    "label": "침대·침구",
+    "mentions": 38,
+    "pos": 13,
+    "neg": 3,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "room",
+    "label": "객실 크기",
+    "mentions": 35,
+    "pos": 22,
+    "neg": 8,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "amenity",
+    "label": "어메니티·비품",
+    "mentions": 33,
+    "pos": 3,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "noise",
+    "label": "방음·소음",
+    "mentions": 23,
+    "pos": 17,
+    "neg": 6,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "elevator",
+    "label": "엘리베이터",
+    "mentions": 20,
+    "pos": 0,
+    "neg": 12,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "facility",
+    "label": "시설·노후",
+    "mentions": 17,
+    "pos": 16,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "water",
+    "label": "수압·온수",
+    "mentions": 14,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "smell",
+    "label": "냄새·흡연",
+    "mentions": 9,
+    "pos": 0,
+    "neg": 9,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "laundry",
+    "label": "세탁",
+    "mentions": 9,
+    "pos": 1,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "luggage",
+    "label": "짐 보관",
+    "mentions": 4,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "aircon",
+    "label": "냉난방",
+    "mentions": 3,
+    "pos": 0,
+    "neg": 2,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "parking",
+    "label": "주차",
+    "mentions": 2,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "mold",
+    "label": "곰팡이·습기",
+    "mentions": 2,
+    "pos": 0,
+    "neg": 2,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "wifi",
+    "label": "와이파이",
+    "mentions": 2,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   }
+  ],
+  "travelers": [
+   {
+    "key": "family",
+    "label": "가족·아이 동반",
+    "n": 11,
+    "satisfied": 100
+   },
+   {
+    "key": "couple",
+    "label": "커플·신혼",
+    "n": 7,
+    "satisfied": 100
+   },
+   {
+    "key": "business",
+    "label": "출장",
+    "n": 5,
+    "satisfied": 100
+   }
+  ],
+  "keywords": {
+   "pos": [],
+   "neg": []
+  }
+ },
+ "lat": 35.54383,
+ "lng": 139.76465,
+ "nations_source": "booking",
+ "area": "오타구",
+ "region": "오타구",
+ "region_slug": "ota",
+ "country_code": "jp",
+ "country": "일본"
+}

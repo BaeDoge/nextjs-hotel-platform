@@ -1,0 +1,1119 @@
+{
+ "slug": "incheon-hotels-the-november-stay-in-landmark-prugio",
+ "name_en": "The November Stay In Landmark",
+ "name_ko": "The November Stay In Landmark",
+ "affiliate_url": "https://expedia.com/affiliates/incheon-hotels-the-november-stay-in-landmark-prugio.Y06GpgG",
+ "images": [
+  "/hotels/incheon-hotels-the-november-stay-in-landmark-prugio/01.jpg",
+  "/hotels/incheon-hotels-the-november-stay-in-landmark-prugio/02.jpg",
+  "/hotels/incheon-hotels-the-november-stay-in-landmark-prugio/03.jpg",
+  "/hotels/incheon-hotels-the-november-stay-in-landmark-prugio/04.jpg",
+  "/hotels/incheon-hotels-the-november-stay-in-landmark-prugio/05.jpg",
+  "/hotels/incheon-hotels-the-november-stay-in-landmark-prugio/06.jpg",
+  "/hotels/incheon-hotels-the-november-stay-in-landmark-prugio/07.jpg",
+  "/hotels/incheon-hotels-the-november-stay-in-landmark-prugio/08.jpg",
+  "/hotels/incheon-hotels-the-november-stay-in-landmark-prugio/09.jpg",
+  "/hotels/incheon-hotels-the-november-stay-in-landmark-prugio/10.jpg"
+ ],
+ "summary_ko": "한국인 후기 152건을 분석했더니 77%가 만족했어요. 3개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Agoda 8.4점부터 Expedia 8.8점까지예요. Trip.com에서 한국인 후기 152건의 평균은 8.7점으로, 같은 표본의 전체 평균 8.7점보다 같아요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "luggage": true,
+   "wifi": true,
+   "aircon": true,
+   "fridge": true
+  },
+  "stations": [
+   {
+    "name": "Airport, Seoul (ICN-Incheon Intl.",
+    "detail": "22 min"
+   },
+   {
+    "name": "South Korea: [Luggage Storage] Incheon Airport T1/T2 Storage Service",
+    "detail": "10.4 mi"
+   },
+   {
+    "name": "Matina Lounge at Incheon International Airport (T2,Int Dep",
+    "detail": "10.6 mi"
+   },
+   {
+    "name": "ICN Seoul Incheon International Airport: Lounge Access",
+    "detail": "10.0 mi"
+   }
+  ],
+  "checkin": "3:00 pm",
+  "checkout": "11:00 am",
+  "stars": null,
+  "place": "인천광역시 송도2동"
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://expedia.com/affiliates/incheon-hotels-the-november-stay-in-landmark-prugio.Y06GpgG",
+   "rating_all": 8.8,
+   "count_all": 520,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/incheon-hotel-detail-78144840/de-shi-yi-yue-si-ta/",
+   "rating_all": 8.7,
+   "count_all": 433,
+   "rating_kr": 8.7,
+   "count_kr": 152,
+   "sample_all": 8.7,
+   "sample_n": 251,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/the-november-stay-in-landmark/hotel/incheon-kr.html",
+   "rating_all": 8.4,
+   "count_all": 3659,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g297889-d33422255-Reviews-The_November_Stay_In_Landmark-Incheon.html",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [],
+ "updated_at": "2026-12-17",
+ "analysis": {
+  "n": 251,
+  "n_used": 152,
+  "langs": {
+   "en": 45,
+   "other": 40,
+   "ko": 152,
+   "ja": 14
+  },
+  "satisfaction": {
+   "satisfied": 77,
+   "dissatisfied": 7,
+   "neutral": 16
+  },
+  "overall": {
+   "satisfied": 78,
+   "dissatisfied": 6,
+   "n": 251,
+   "neutral": 16
+  },
+  "sources": [
+   {
+    "source": "trip",
+    "label": "Trip.com",
+    "n": 251,
+    "ko": 152,
+    "collected_texts": 251,
+    "total_reviews": 433
+   }
+  ],
+  "topics": [
+   {
+    "key": "clean",
+    "label": "청결",
+    "mentions": 156,
+    "pos": 113,
+    "neg": 22,
+    "ko_mentions": 100,
+    "ko_pos": 76,
+    "ko_neg": 12,
+    "review_mentions": 128,
+    "review_pos": 105,
+    "review_neg": 17,
+    "ko_review_mentions": 81,
+    "ko_review_pos": 68,
+    "ko_review_neg": 10,
+    "sites": 1
+   },
+   {
+    "key": "room",
+    "label": "객실 크기",
+    "mentions": 102,
+    "pos": 10,
+    "neg": 7,
+    "ko_mentions": 51,
+    "ko_pos": 6,
+    "ko_neg": 6,
+    "review_mentions": 75,
+    "review_pos": 9,
+    "review_neg": 6,
+    "ko_review_mentions": 35,
+    "ko_review_pos": 5,
+    "ko_review_neg": 5,
+    "sites": 1
+   },
+   {
+    "key": "location",
+    "label": "위치·교통",
+    "mentions": 86,
+    "pos": 38,
+    "neg": 2,
+    "ko_mentions": 37,
+    "ko_pos": 19,
+    "ko_neg": 1,
+    "review_mentions": 76,
+    "review_pos": 37,
+    "review_neg": 2,
+    "ko_review_mentions": 33,
+    "ko_review_pos": 19,
+    "ko_review_neg": 1,
+    "sites": 1
+   },
+   {
+    "key": "around",
+    "label": "주변 편의",
+    "mentions": 72,
+    "pos": 23,
+    "neg": 0,
+    "ko_mentions": 36,
+    "ko_pos": 12,
+    "ko_neg": 0,
+    "review_mentions": 63,
+    "review_pos": 23,
+    "review_neg": 0,
+    "ko_review_mentions": 34,
+    "ko_review_pos": 12,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "checkin",
+    "label": "체크인·체크아웃",
+    "mentions": 60,
+    "pos": 5,
+    "neg": 3,
+    "ko_mentions": 26,
+    "ko_pos": 3,
+    "ko_neg": 0,
+    "review_mentions": 41,
+    "review_pos": 5,
+    "review_neg": 3,
+    "ko_review_mentions": 20,
+    "ko_review_pos": 3,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "value",
+    "label": "가성비",
+    "mentions": 58,
+    "pos": 20,
+    "neg": 2,
+    "ko_mentions": 44,
+    "ko_pos": 17,
+    "ko_neg": 1,
+    "review_mentions": 53,
+    "review_pos": 19,
+    "review_neg": 2,
+    "ko_review_mentions": 39,
+    "ko_review_pos": 16,
+    "ko_review_neg": 1,
+    "sites": 1
+   },
+   {
+    "key": "staff",
+    "label": "직원·서비스",
+    "mentions": 54,
+    "pos": 20,
+    "neg": 0,
+    "ko_mentions": 27,
+    "ko_pos": 14,
+    "ko_neg": 0,
+    "review_mentions": 47,
+    "review_pos": 19,
+    "review_neg": 0,
+    "ko_review_mentions": 25,
+    "ko_review_pos": 13,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "facility",
+    "label": "시설·노후",
+    "mentions": 53,
+    "pos": 3,
+    "neg": 1,
+    "ko_mentions": 40,
+    "ko_pos": 3,
+    "ko_neg": 1,
+    "review_mentions": 47,
+    "review_pos": 2,
+    "review_neg": 1,
+    "ko_review_mentions": 34,
+    "ko_review_pos": 2,
+    "ko_review_neg": 1,
+    "sites": 1
+   },
+   {
+    "key": "parking",
+    "label": "주차",
+    "mentions": 32,
+    "pos": 15,
+    "neg": 1,
+    "ko_mentions": 29,
+    "ko_pos": 14,
+    "ko_neg": 1,
+    "review_mentions": 28,
+    "review_pos": 14,
+    "review_neg": 1,
+    "ko_review_mentions": 25,
+    "ko_review_pos": 13,
+    "ko_review_neg": 1,
+    "sites": 1
+   },
+   {
+    "key": "bath",
+    "label": "욕실·대욕장",
+    "mentions": 28,
+    "pos": 4,
+    "neg": 5,
+    "ko_mentions": 20,
+    "ko_pos": 3,
+    "ko_neg": 5,
+    "review_mentions": 26,
+    "review_pos": 4,
+    "review_neg": 5,
+    "ko_review_mentions": 18,
+    "ko_review_pos": 3,
+    "ko_review_neg": 5,
+    "sites": 1
+   },
+   {
+    "key": "bed",
+    "label": "침대·침구",
+    "mentions": 22,
+    "pos": 3,
+    "neg": 2,
+    "ko_mentions": 13,
+    "ko_pos": 3,
+    "ko_neg": 2,
+    "review_mentions": 19,
+    "review_pos": 3,
+    "review_neg": 2,
+    "ko_review_mentions": 11,
+    "ko_review_pos": 3,
+    "ko_review_neg": 2,
+    "sites": 1
+   },
+   {
+    "key": "laundry",
+    "label": "세탁",
+    "mentions": 22,
+    "pos": 10,
+    "neg": 0,
+    "ko_mentions": 6,
+    "ko_pos": 2,
+    "ko_neg": 0,
+    "review_mentions": 21,
+    "review_pos": 10,
+    "review_neg": 0,
+    "ko_review_mentions": 5,
+    "ko_review_pos": 2,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "water",
+    "label": "수압·온수",
+    "mentions": 17,
+    "pos": 0,
+    "neg": 2,
+    "ko_mentions": 11,
+    "ko_pos": 0,
+    "ko_neg": 2,
+    "review_mentions": 15,
+    "review_pos": 0,
+    "review_neg": 2,
+    "ko_review_mentions": 9,
+    "ko_review_pos": 0,
+    "ko_review_neg": 2,
+    "sites": 1
+   },
+   {
+    "key": "noise",
+    "label": "방음·소음",
+    "mentions": 15,
+    "pos": 8,
+    "neg": 6,
+    "ko_mentions": 9,
+    "ko_pos": 6,
+    "ko_neg": 3,
+    "review_mentions": 15,
+    "review_pos": 8,
+    "review_neg": 6,
+    "ko_review_mentions": 9,
+    "ko_review_pos": 6,
+    "ko_review_neg": 3,
+    "sites": 1
+   },
+   {
+    "key": "aircon",
+    "label": "냉난방",
+    "mentions": 12,
+    "pos": 3,
+    "neg": 1,
+    "ko_mentions": 7,
+    "ko_pos": 1,
+    "ko_neg": 1,
+    "review_mentions": 11,
+    "review_pos": 3,
+    "review_neg": 1,
+    "ko_review_mentions": 6,
+    "ko_review_pos": 1,
+    "ko_review_neg": 1,
+    "sites": 1
+   },
+   {
+    "key": "smell",
+    "label": "냄새·흡연",
+    "mentions": 9,
+    "pos": 0,
+    "neg": 9,
+    "ko_mentions": 9,
+    "ko_pos": 0,
+    "ko_neg": 9,
+    "review_mentions": 7,
+    "review_pos": 0,
+    "review_neg": 7,
+    "ko_review_mentions": 7,
+    "ko_review_pos": 0,
+    "ko_review_neg": 7,
+    "sites": 1
+   },
+   {
+    "key": "amenity",
+    "label": "어메니티·비품",
+    "mentions": 5,
+    "pos": 0,
+    "neg": 2,
+    "ko_mentions": 2,
+    "ko_pos": 0,
+    "ko_neg": 1,
+    "review_mentions": 4,
+    "review_pos": 0,
+    "review_neg": 2,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 0,
+    "ko_review_neg": 1,
+    "sites": 1
+   },
+   {
+    "key": "wifi",
+    "label": "와이파이",
+    "mentions": 3,
+    "pos": 1,
+    "neg": 1,
+    "ko_mentions": 1,
+    "ko_pos": 1,
+    "ko_neg": 0,
+    "review_mentions": 3,
+    "review_pos": 1,
+    "review_neg": 1,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 1,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "mold",
+    "label": "곰팡이·습기",
+    "mentions": 2,
+    "pos": 0,
+    "neg": 2,
+    "ko_mentions": 2,
+    "ko_pos": 0,
+    "ko_neg": 2,
+    "review_mentions": 2,
+    "review_pos": 0,
+    "review_neg": 2,
+    "ko_review_mentions": 2,
+    "ko_review_pos": 0,
+    "ko_review_neg": 2,
+    "sites": 1
+   }
+  ],
+  "travelers": [
+   {
+    "key": "family",
+    "label": "가족·아이 동반",
+    "n": 13,
+    "satisfied": 92
+   },
+   {
+    "key": "solo",
+    "label": "혼행",
+    "n": 4,
+    "satisfied": null
+   },
+   {
+    "key": "friends",
+    "label": "친구와 함께",
+    "n": 4,
+    "satisfied": null
+   },
+   {
+    "key": "business",
+    "label": "출장",
+    "n": 12,
+    "satisfied": 100
+   }
+  ],
+  "keywords": {
+   "pos": [
+    {
+     "word": "좋아요",
+     "count": 131
+    },
+    {
+     "word": "깨끗해요",
+     "count": 41
+    },
+    {
+     "word": "만족",
+     "count": 22
+    },
+    {
+     "word": "깔끔해요",
+     "count": 21
+    },
+    {
+     "word": "편리해요",
+     "count": 14
+    },
+    {
+     "word": "친절해요",
+     "count": 14
+    },
+    {
+     "word": "편해요",
+     "count": 14
+    },
+    {
+     "word": "추천",
+     "count": 12
+    },
+    {
+     "word": "넓어요",
+     "count": 11
+    },
+    {
+     "word": "편안해요",
+     "count": 10
+    },
+    {
+     "word": "가까워요",
+     "count": 10
+    },
+    {
+     "word": "저렴해요",
+     "count": 8
+    }
+   ],
+   "neg": [
+    {
+     "word": "불편해요",
+     "count": 18
+    },
+    {
+     "word": "냄새",
+     "count": 9
+    },
+    {
+     "word": "좁아요",
+     "count": 6
+    },
+    {
+     "word": "아쉬워요",
+     "count": 5
+    },
+    {
+     "word": "실망",
+     "count": 3
+    },
+    {
+     "word": "불만",
+     "count": 3
+    },
+    {
+     "word": "부족",
+     "count": 3
+    },
+    {
+     "word": "힘들어요",
+     "count": 3
+    },
+    {
+     "word": "최악",
+     "count": 3
+    },
+    {
+     "word": "별로",
+     "count": 3
+    },
+    {
+     "word": "곰팡이",
+     "count": 2
+    },
+    {
+     "word": "지저분",
+     "count": 1
+    }
+   ]
+  },
+  "evidence": {
+   "room": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 작지만 잘 갖춰져 있습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "3명이 사용하기 좁은 것 빼고 가성비 숙소로 추천합니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "침대 2개 방이라 다른 공간이 조금 좁다는 거 외에는 대체로 만족합니다"
+    }
+   ],
+   "clean": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "그러나 식기가 더럽고, 세제가 없으며, 대형 목욕 타월도 없습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "방은 밝고 깨끗하지만 약간의 먼지가 있었고, 욕실이 약간 더럽기는 했지만 괜찮았습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "방이 기대만큼 깨끗하지 않았다는 점을 제외하면 모든 것이 훌륭했습니다"
+    }
+   ],
+   "amenity": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "치약 칫솔 등이 없다는 점을 불평하는 사람들도 있지만 이는 사소한 문제입니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "트윈베드에 각각 수건 2장씩 제공받았고 칫솔은 따로 없었고"
+    }
+   ],
+   "checkin": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "체크인 도움을 줄 실제 직원이 있었고 그분은 영어도 구사했습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ja",
+     "translated": true,
+     "text": "셀프 체크인 덕분에 대기 시간이 없어서 좋았지만, 프론트 직원이 있는 시간 외에는 수건이나 물을 받을 수 없어서, 아침 일찍 나가 밤늦게 돌아오면 받을 수 없어 불편했습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ja",
+     "translated": true,
+     "text": "체크인 시간이 늦어지면 사람이 없어지는 점이 불편하기는 했지만 그 외에는 좋았습니다"
+    }
+   ],
+   "noise": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "뷰는 공사장 뷴데 저 멀리 인천대교와 바다가 보여서 괜찮았어요^^"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "지하철에서 나오니 현재 공사 중이라 조금 우회해야 하며, 3층 호텔에는 셀프 체크인 기기가 있습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "시끄럽지 않고, 조용하게 편안하게 숙박하고 갑니다"
+    }
+   ],
+   "bath": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "단지 지하주차자 근처 엘레베이트에서 기다리는공간에서 화장실 냄새가 나는데 그것만 해결해주시면 최고일 것 같네요"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "닫고 에어컨 끄고, 짐을 풀어놓고 욕실 사용을 시작하면서 확인한 데다가 11시까지 직원 상주인걸 알았기 때문에 객실 교체를 굳이 하지 않았으나, 일반인이 사용하기에 너무 불편한 객실이었습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "화장실에서 계속 냄새가 올라와요"
+    }
+   ],
+   "smell": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "단지 지하주차자 근처 엘레베이트에서 기다리는공간에서 화장실 냄새가 나는데 그것만 해결해주시면 최고일 것 같네요"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "처음에 무슨 냄샌가 했는데 하수구에서 올라오는건지 냄새가 심함 ㅜㅜ 안빠짐 ㅜㅜ"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "방 안에는 눅진한 냄새가 났습니다"
+    }
+   ],
+   "wifi": [
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "객실 와이파이 연결이 안 되고 전체 네트워크 상태가 좋지 않습니다"
+    }
+   ],
+   "value": [
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "여기서 택시를 타는 것도 비싸지 않아 추천합니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "호텔 가격이 크게 비싸지 않으면서도 직원 분들의 서비스와 룸 청결도가 너무나 깨끗하여 출장 1박 2일 하루였지만 편하게 잘 지내고 왔습니다"
+    }
+   ],
+   "mold": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "다만, 에어컨이 침대 머리 맡 위쪽에 있는데, 먼지와 곰팡이가 너무 심했습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "비데 버튼 누르는데서 물떨어지고 화장실 곰팡이인지 깨끗하지 않아요"
+    }
+   ],
+   "water": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "나중에 다시 받은 객실도 곳곳에 지저분하고, 수압도 낮고, 샤워할 때 더운물과 찬물이 번갈아 나와서 곤욕을 치뤘습니다"
+    }
+   ],
+   "aircon": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "가격대비좋았는대 에어컨이 안되서 더웠어요"
+    }
+   ],
+   "location": [
+    {
+     "src": "trip",
+     "lang": "ja",
+     "translated": true,
+     "text": "역에서 그리 멀지 않았고 밤에도 사람들로 붐벼 치안은 나쁘지 않아 보였습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "위치는 별로여도 버스가 코앞까지와서 너무 좋다"
+    }
+   ],
+   "facility": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "예전에는 자주 이용하고 좋았었는데 이제는 시설이 많이 노후 됬습니다"
+    }
+   ],
+   "parking": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "호텔 찾기가 불편했고 주차도 힘들었고 침대도 낮아서 불편합니다"
+    }
+   ],
+   "bed": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "호텔 찾기가 불편했고 주차도 힘들었고 침대도 낮아서 불편합니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "침대가 푹 꺼져 허리가 아픈것 빼곤 다른건 다"
+    }
+   ]
+  },
+  "evidence_positive": {
+   "location": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "송도 달빛축제공원역 근처로 위치가 좋고, 호텔 1층에는 다양한 한국 요리, 커피숍, 24시간 편의점을 갖춘 캐주얼 레스토랑이 많습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "위치가 매우 편리하여 1층에 편의점과 식당이 여러 곳 있었습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "가장 가까운 지하철 역은 약 500미터 떨어져 있으며, 공항 리무진 6777번 정류장이 이 아파트 근처에 있습니다"
+    }
+   ],
+   "laundry": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "주방과 세탁기가 있어 편리합니다"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "작은 주방과 세탁기가 있는 작은 아파트 같습니다(다만 모든 다이얼 등이 한국어로 되어 있습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "방이 깨끗하고, 부엌과 세탁기가 있습니다"
+    }
+   ],
+   "clean": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "또한 충분히 깨끗하지도 않습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "방은 깨끗하고 넓으며 가성비가 좋았습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "전반적으로 청결도와 서비스가 매우 실망스러웠습니다"
+    }
+   ],
+   "value": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "방은 깨끗하고 넓으며 가성비가 좋았습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "상기 두 가지를 제외하면 정말 가성비가 좋은 숙소 입니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "생각하지만 숙박비 인플레인 송도에서 이 돈 주고 머물 수 있다는걸 생각하면 가성비 좋아하시는 분들께는 추천할 만 합니다"
+    }
+   ],
+   "staff": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "깨끗한 객실, 편안한 침대, 친절한 직원들"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "방은 깨끗하고 편안했으며, 직원분들은 친절하고 도움이 되었습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "프론트 데스크 직원과 한 번 대화했는데 친절하고 도움이 되었습니다"
+    }
+   ],
+   "around": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "주변에 많은 레스토랑과 편의점이 있습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "작은 쇼핑 센터 위에 위치해 있으며, 다양한 테이크아웃, 레스토랑 및 작은 편의점이 있습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "지하 주차 공간, 주변에 많은 레스토랑과 쇼핑 시설이 있는 좋은 호텔입니다"
+    }
+   ],
+   "room": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 발코니가 있는 넓은 공간입니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "건물내에 식당과 약국 편의시설이 있어서 편리했고 주차장도 넓었습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "일단 주차가 넓어서 좋았고, 엘레베이터도 5개라서 좋았어요"
+    }
+   ],
+   "checkin": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "체크인 절차도 매우 빠르고 쉬웠습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "체크인 수속도 빠르고 내부도 깔끔하고 베란다에 조그만 공간이 있어 좋았어요"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "체크인 무인으로 도착하자마자 1분만에 끝낼수 있었음"
+    }
+   ],
+   "parking": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "셀프 서비스 키오스크를 통한 체크인과 체크아웃은 매우 쉬웠고, 무료 지하 주차장은 편리했습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "건물내에 식당과 약국 편의시설이 있어서 편리했고 주차장도 넓었습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "일단 주차가 넓어서 좋았고, 엘레베이터도 5개라서 좋았어요"
+    }
+   ],
+   "noise": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 깨끗하고 조용했으며, 작업용 책상과 안정적인 wi-fi를 포함한 필요한 모든 편의시설이 잘 갖춰져 있어 업무 처리가 용이했습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "좋은 아파트, 조용하고 깨끗하며 편안한 숙박을 위한 모든 것이 갖춰져 있습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "바다두 보이고 산책도 적당하고 조용합니다"
+    }
+   ],
+   "bath": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "방도 넓고 조리도 할 수 있고, 전자레인지도 있고, 화장실도 깨끗해요"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "위치도 좋고 , 숙소내에 세탁기나 , 옷장 , 씽크대 , 화장실 깨끗하게 관리 되있어서 , 너무 잘 있다"
+    },
+    {
+     "src": "trip",
+     "lang": "ja",
+     "translated": true,
+     "text": "욕실은 매우 깨끗했지만, 방에 있던 의자 등받이에 먼지가 가득 쌓여 있어 신경이 쓰였습니다"
+    }
+   ],
+   "bed": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "침대 두개라 너무 편하게 애들하고도 잤어요ᩚ"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "객실이 깔끔하고 침구가 정말 편안해서 푹 쉬다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "넷플릭스도 이용할수있고 침대도 푹신하고 잠도잘왔습니다"
+    }
+   ],
+   "aircon": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "프런트 직원분이 친절하시고 난방이 잘되고 객실 상태도 깔끔해서 쾌적하게 머물다"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "헤어드라이어도 없었고 에어컨이 전혀 시원하지 않았습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "처음에는 에어컨이 전혀 시원하지 않은 다소 깨끗하지 않은 객실을 배정받았다"
+    }
+   ],
+   "wifi": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "와이파이도 잘되어있고 티비같은 경우도 넷플릭스뿐만 아니라 티빙도 있어서 편하게 본 것 같다"
+    }
+   ],
+   "facility": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "신축아파트의 오피스텔을 호텔로 만들었는데, 처음"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "시설은 신축이다보니 깨끗하고 좋았습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "급하게 예약했는데 저렴하게 예약해서 걱정했는데 신축이라 생각보다"
+    }
+   ]
+  },
+  "llm": {
+   "enabled": true,
+   "translated": 99,
+   "failed": 0,
+   "model": "llama-server/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf"
+  }
+ },
+ "lat": 37.40526,
+ "lng": 126.62806,
+ "nations_source": null,
+ "area": "인천",
+ "region": "인천",
+ "region_slug": "incheon",
+ "country_code": "kr",
+ "country": "대한민국"
+}

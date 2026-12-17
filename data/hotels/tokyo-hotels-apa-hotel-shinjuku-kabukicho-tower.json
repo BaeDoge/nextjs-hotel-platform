@@ -1,0 +1,805 @@
+{
+ "slug": "tokyo-hotels-apa-hotel-shinjuku-kabukicho-tower",
+ "name_en": "APA Hotel Shinjuku Kabukicho Tower",
+ "name_ko": "Apa 호텔 신주쿠 가부키초 타워",
+ "affiliate_url": "https://expedia.com/affiliates/tokyo-hotels-apa-hotel-shinjuku-kabukicho-tower.mohaElA",
+ "images": [
+  "/hotels/tokyo-hotels-apa-hotel-shinjuku-kabukicho-tower/01.jpg",
+  "/hotels/tokyo-hotels-apa-hotel-shinjuku-kabukicho-tower/02.jpg",
+  "/hotels/tokyo-hotels-apa-hotel-shinjuku-kabukicho-tower/03.jpg",
+  "/hotels/tokyo-hotels-apa-hotel-shinjuku-kabukicho-tower/04.jpg",
+  "/hotels/tokyo-hotels-apa-hotel-shinjuku-kabukicho-tower/05.jpg"
+ ],
+ "summary_ko": "한국인 후기 29건을 분석했더니 93%가 만족했어요. 6개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Tripadvisor 7.0점부터 Trip.com 8.9점까지예요. Trip.com에서 한국인 후기 29건의 평균은 9.1점으로, 같은 표본의 전체 평균 9.1점보다 같아요. 여기어때 투숙객 평점은 8.3점(3,525건)이에요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "washer": true,
+   "nosmoking": true,
+   "front24": true,
+   "luggage": true,
+   "wifi": true,
+   "aircon": true,
+   "elevator": true,
+   "fridge": true
+  },
+  "stations": [],
+  "checkin": "3:00 pm",
+  "checkout": "10:00 am",
+  "stars": null,
+  "place": "신주쿠구 歌舞伎町"
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://expedia.com/affiliates/tokyo-hotels-apa-hotel-shinjuku-kabukicho-tower.mohaElA",
+   "rating_all": 8.4,
+   "count_all": 3116,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "yeogi",
+   "url": "https://www.yeogi.com/overseas-accommodations/7479",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": 8.3,
+   "count_kr": 3525,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/jp/apa-hotel-shinjuku-kabukicho-tower.html",
+   "rating_all": 8.0,
+   "count_all": 7990,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": 7.92,
+   "sample_n": 300,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/tokyo-hotel-detail-22936444/apa-hotel-shinjuku-kabukicho-tower/",
+   "rating_all": 8.9,
+   "count_all": 276,
+   "rating_kr": 9.09,
+   "count_kr": 29,
+   "sample_all": 9.05,
+   "sample_n": 232,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/apa-hotel-shinjuku-kabukicho-tower/hotel/tokyo-jp.html",
+   "rating_all": 8.2,
+   "count_all": 24847,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g14133667-d8557280-Reviews-APA_Hotel_Shinjuku_Kabukicho_Tower-Kabukicho_Shinjuku_Tokyo_Tokyo_Prefecture_Kanto.html",
+   "rating_all": 7.0,
+   "count_all": 985,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "hotelpass",
+   "url": "https://www.hotelpass.com/search/detail.asp?hotelCode=JPTYO808",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "Macao",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Saudi Arabia",
+   "count": 3,
+   "avg_rating": 7.67
+  },
+  {
+   "country": "Hong Kong",
+   "count": 3,
+   "avg_rating": 7.33
+  },
+  {
+   "country": "Italy",
+   "count": 2,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "United States",
+   "count": 62,
+   "avg_rating": 7.98
+  },
+  {
+   "country": "Curaçao",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Australia",
+   "count": 80,
+   "avg_rating": 7.91
+  },
+  {
+   "country": "United Kingdom",
+   "count": 36,
+   "avg_rating": 7.94
+  },
+  {
+   "country": "Philippines",
+   "count": 5,
+   "avg_rating": 8.4
+  },
+  {
+   "country": "Singapore",
+   "count": 10,
+   "avg_rating": 8.1
+  },
+  {
+   "country": "Zimbabwe",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Croatia",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "New Zealand",
+   "count": 13,
+   "avg_rating": 8.15
+  },
+  {
+   "country": "Netherlands",
+   "count": 5,
+   "avg_rating": 7.6
+  },
+  {
+   "country": "Israel",
+   "count": 9,
+   "avg_rating": 7.78
+  },
+  {
+   "country": "Canada",
+   "count": 11,
+   "avg_rating": 8.09
+  },
+  {
+   "country": "France",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Thailand",
+   "count": 3,
+   "avg_rating": 7.67
+  },
+  {
+   "country": "Cyprus",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "India",
+   "count": 2,
+   "avg_rating": 7.5
+  },
+  {
+   "country": "Sweden",
+   "count": 3,
+   "avg_rating": 7.33
+  },
+  {
+   "country": "Japan",
+   "count": 3,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Malaysia",
+   "count": 6,
+   "avg_rating": 7.83
+  },
+  {
+   "country": "Mexico",
+   "count": 2,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Spain",
+   "count": 2,
+   "avg_rating": 7.5
+  },
+  {
+   "country": "Türkiye",
+   "count": 5,
+   "avg_rating": 7.6
+  },
+  {
+   "country": "Indonesia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Norway",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Portugal",
+   "count": 2,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Poland",
+   "count": 3,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Switzerland",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Taiwan",
+   "count": 2,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Luxembourg",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Iceland",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Belgium",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Austria",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "South Africa",
+   "count": 2,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Costa Rica",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Nepal",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Qatar",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Colombia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "United Arab Emirates",
+   "count": 2,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Laos",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Finland",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Germany",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Ghana",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Kazakhstan",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Ireland",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Kenya",
+   "count": 1,
+   "avg_rating": 8.0
+  }
+ ],
+ "updated_at": "2026-12-15",
+ "analysis": {
+  "n": 557,
+  "n_used": 29,
+  "langs": {
+   "en": 437,
+   "other": 69,
+   "ko": 29,
+   "ja": 22
+  },
+  "satisfaction": {
+   "satisfied": 93,
+   "dissatisfied": 0,
+   "neutral": 7
+  },
+  "overall": {
+   "satisfied": 75,
+   "dissatisfied": 1,
+   "n": 557,
+   "neutral": 24
+  },
+  "sources": [
+   {
+    "source": "expedia",
+    "label": "Expedia",
+    "n": 25,
+    "ko": 0
+   },
+   {
+    "source": "booking",
+    "label": "Booking.com",
+    "n": 300,
+    "ko": 0
+   },
+   {
+    "source": "trip",
+    "label": "Trip.com",
+    "n": 232,
+    "ko": 29
+   }
+  ],
+  "topics": [
+   {
+    "key": "location",
+    "label": "위치·교통",
+    "mentions": 362,
+    "pos": 106,
+    "neg": 0,
+    "ko_mentions": 13,
+    "ko_pos": 10,
+    "ko_neg": 0,
+    "ko_review_mentions": 11,
+    "ko_review_pos": 10,
+    "ko_review_neg": 0,
+    "sites": 3
+   },
+   {
+    "key": "staff",
+    "label": "직원·서비스",
+    "mentions": 141,
+    "pos": 73,
+    "neg": 2,
+    "ko_mentions": 4,
+    "ko_pos": 2,
+    "ko_neg": 0,
+    "ko_review_mentions": 4,
+    "ko_review_pos": 2,
+    "ko_review_neg": 0,
+    "sites": 3
+   },
+   {
+    "key": "clean",
+    "label": "청결",
+    "mentions": 139,
+    "pos": 121,
+    "neg": 11,
+    "ko_mentions": 12,
+    "ko_pos": 7,
+    "ko_neg": 2,
+    "ko_review_mentions": 11,
+    "ko_review_pos": 7,
+    "ko_review_neg": 2,
+    "sites": 3
+   },
+   {
+    "key": "room",
+    "label": "객실 크기",
+    "mentions": 70,
+    "pos": 5,
+    "neg": 49,
+    "ko_mentions": 15,
+    "ko_pos": 1,
+    "ko_neg": 6,
+    "ko_review_mentions": 11,
+    "ko_review_pos": 1,
+    "ko_review_neg": 6,
+    "sites": 3
+   },
+   {
+    "key": "around",
+    "label": "주변 편의",
+    "mentions": 63,
+    "pos": 3,
+    "neg": 0,
+    "ko_mentions": 5,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 5,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 3
+   },
+   {
+    "key": "noise",
+    "label": "방음·소음",
+    "mentions": 59,
+    "pos": 14,
+    "neg": 45,
+    "ko_mentions": 6,
+    "ko_pos": 1,
+    "ko_neg": 5,
+    "ko_review_mentions": 3,
+    "ko_review_pos": 1,
+    "ko_review_neg": 3,
+    "sites": 2
+   },
+   {
+    "key": "bath",
+    "label": "욕실·대욕장",
+    "mentions": 53,
+    "pos": 1,
+    "neg": 7,
+    "ko_mentions": 5,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 5,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 3
+   },
+   {
+    "key": "bed",
+    "label": "침대·침구",
+    "mentions": 48,
+    "pos": 8,
+    "neg": 5,
+    "ko_mentions": 4,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 3,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "food",
+    "label": "조식·라운지",
+    "mentions": 48,
+    "pos": 15,
+    "neg": 3,
+    "ko_mentions": 4,
+    "ko_pos": 3,
+    "ko_neg": 0,
+    "ko_review_mentions": 4,
+    "ko_review_pos": 3,
+    "ko_review_neg": 0,
+    "sites": 3
+   },
+   {
+    "key": "value",
+    "label": "가성비",
+    "mentions": 45,
+    "pos": 15,
+    "neg": 6,
+    "ko_mentions": 3,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 3,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "elevator",
+    "label": "엘리베이터",
+    "mentions": 42,
+    "pos": 0,
+    "neg": 9,
+    "ko_mentions": 1,
+    "ko_pos": 0,
+    "ko_neg": 1,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 0,
+    "ko_review_neg": 1,
+    "sites": 2
+   },
+   {
+    "key": "checkin",
+    "label": "체크인·체크아웃",
+    "mentions": 37,
+    "pos": 2,
+    "neg": 0,
+    "ko_mentions": 2,
+    "ko_pos": 1,
+    "ko_neg": 0,
+    "ko_review_mentions": 2,
+    "ko_review_pos": 1,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "amenity",
+    "label": "어메니티·비품",
+    "mentions": 31,
+    "pos": 5,
+    "neg": 0,
+    "ko_mentions": 1,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 3
+   },
+   {
+    "key": "laundry",
+    "label": "세탁",
+    "mentions": 28,
+    "pos": 5,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "aircon",
+    "label": "냉난방",
+    "mentions": 20,
+    "pos": 0,
+    "neg": 6,
+    "ko_mentions": 1,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "facility",
+    "label": "시설·노후",
+    "mentions": 12,
+    "pos": 3,
+    "neg": 2,
+    "ko_mentions": 6,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 5,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "smell",
+    "label": "냄새·흡연",
+    "mentions": 10,
+    "pos": 0,
+    "neg": 10,
+    "ko_mentions": 4,
+    "ko_pos": 0,
+    "ko_neg": 4,
+    "ko_review_mentions": 2,
+    "ko_review_pos": 0,
+    "ko_review_neg": 2,
+    "sites": 2
+   },
+   {
+    "key": "luggage",
+    "label": "짐 보관",
+    "mentions": 8,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "water",
+    "label": "수압·온수",
+    "mentions": 7,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 1,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "wifi",
+    "label": "와이파이",
+    "mentions": 4,
+    "pos": 1,
+    "neg": 1,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   }
+  ],
+  "travelers": [
+   {
+    "key": "family",
+    "label": "가족·아이 동반",
+    "n": 9,
+    "satisfied": 78
+   },
+   {
+    "key": "couple",
+    "label": "커플·신혼",
+    "n": 3,
+    "satisfied": null
+   },
+   {
+    "key": "solo",
+    "label": "혼행",
+    "n": 9,
+    "satisfied": 67
+   },
+   {
+    "key": "friends",
+    "label": "친구와 함께",
+    "n": 3,
+    "satisfied": null
+   },
+   {
+    "key": "business",
+    "label": "출장",
+    "n": 7,
+    "satisfied": 86
+   }
+  ],
+  "keywords": {
+   "pos": [
+    {
+     "word": "좋아요",
+     "count": 24
+    },
+    {
+     "word": "만족",
+     "count": 6
+    },
+    {
+     "word": "깨끗해요",
+     "count": 5
+    },
+    {
+     "word": "가까워요",
+     "count": 3
+    },
+    {
+     "word": "재방문 의사",
+     "count": 2
+    },
+    {
+     "word": "깔끔해요",
+     "count": 2
+    },
+    {
+     "word": "넓어요",
+     "count": 2
+    },
+    {
+     "word": "친절해요",
+     "count": 2
+    },
+    {
+     "word": "추천",
+     "count": 2
+    },
+    {
+     "word": "훌륭해요",
+     "count": 1
+    },
+    {
+     "word": "맛있어요",
+     "count": 1
+    },
+    {
+     "word": "완벽",
+     "count": 1
+    }
+   ],
+   "neg": [
+    {
+     "word": "좁아요",
+     "count": 3
+    },
+    {
+     "word": "냄새",
+     "count": 2
+    },
+    {
+     "word": "소음",
+     "count": 2
+    },
+    {
+     "word": "시끄러워요",
+     "count": 2
+    },
+    {
+     "word": "힘들어요",
+     "count": 1
+    },
+    {
+     "word": "불만",
+     "count": 1
+    },
+    {
+     "word": "아쉬워요",
+     "count": 1
+    }
+   ]
+  }
+ },
+ "lat": 35.6959,
+ "lng": 139.70123,
+ "nations_source": "booking",
+ "area": "신주쿠구",
+ "region": "신주쿠구",
+ "region_slug": "shinjuku",
+ "country_code": "jp",
+ "country": "일본"
+}

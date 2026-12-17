@@ -1,0 +1,1514 @@
+{
+ "slug": "incheon-hotels-airsky-hotel",
+ "name_en": "Airsky Hotel",
+ "name_ko": "Airsky Hotel",
+ "affiliate_url": "https://expedia.com/affiliates/incheon-hotels-airsky-hotel.AXBmU8W",
+ "images": [
+  "/hotels/incheon-hotels-airsky-hotel/01.jpg",
+  "/hotels/incheon-hotels-airsky-hotel/02.jpg",
+  "/hotels/incheon-hotels-airsky-hotel/03.jpg",
+  "/hotels/incheon-hotels-airsky-hotel/04.jpg",
+  "/hotels/incheon-hotels-airsky-hotel/05.jpg",
+  "/hotels/incheon-hotels-airsky-hotel/06.jpg",
+  "/hotels/incheon-hotels-airsky-hotel/07.jpg",
+  "/hotels/incheon-hotels-airsky-hotel/08.jpg",
+  "/hotels/incheon-hotels-airsky-hotel/09.jpg",
+  "/hotels/incheon-hotels-airsky-hotel/10.jpg"
+ ],
+ "summary_ko": "한국인 후기 262건을 분석했더니 74%가 만족했어요. 4개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Booking.com 8.2점부터 Trip.com 8.8점까지예요. Trip.com에서 한국인 후기 144건의 평균은 8.6점으로, 같은 표본의 전체 평균 8.7점보다 낮아요. Booking.com에서 한국인 후기 105건의 평균은 7.9점으로, 같은 표본의 전체 평균 8.0점보다 낮아요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "luggage": true,
+   "wifi": true,
+   "aircon": true,
+   "elevator": true
+  },
+  "stations": [],
+  "checkin": "3:00 pm",
+  "checkout": "11:00 am",
+  "stars": null,
+  "place": "인천광역시 영종구",
+  "nearby": {
+   "stations": [],
+   "counts": {
+    "convenience": 0,
+    "drugstore": 0,
+    "supermarket": 0,
+    "restaurant": 0,
+    "bar": 0
+   }
+  }
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://expedia.com/affiliates/incheon-hotels-airsky-hotel.AXBmU8W",
+   "rating_all": 8.8,
+   "count_all": 1008,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/kr/rgb-sky.html",
+   "rating_all": 8.2,
+   "count_all": 605,
+   "rating_kr": 7.9,
+   "count_kr": 105,
+   "sample_all": 8.04,
+   "sample_n": 300,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/incheon-hotel-detail-30840446/airsky-hotel-incheon/",
+   "rating_all": 8.8,
+   "count_all": 569,
+   "rating_kr": 8.57,
+   "count_kr": 144,
+   "sample_all": 8.7,
+   "sample_n": 301,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/airsky-hotel/hotel/busan-kr.html",
+   "rating_all": 8.7,
+   "count_all": 4359,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "Italy",
+   "count": 9,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Japan",
+   "count": 8,
+   "avg_rating": 7.88
+  },
+  {
+   "country": "United Kingdom",
+   "count": 9,
+   "avg_rating": 8.11
+  },
+  {
+   "country": "Canada",
+   "count": 8,
+   "avg_rating": 7.25
+  },
+  {
+   "country": "United States",
+   "count": 26,
+   "avg_rating": 8.12
+  },
+  {
+   "country": "Singapore",
+   "count": 5,
+   "avg_rating": 9.8
+  },
+  {
+   "country": "Austria",
+   "count": 3,
+   "avg_rating": 7.67
+  },
+  {
+   "country": "Türkiye",
+   "count": 7,
+   "avg_rating": 7.71
+  },
+  {
+   "country": "Germany",
+   "count": 20,
+   "avg_rating": 8.1
+  },
+  {
+   "country": "Croatia",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Nigeria",
+   "count": 2,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Kenya",
+   "count": 4,
+   "avg_rating": 7.5
+  },
+  {
+   "country": "Ethiopia",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Malta",
+   "count": 3,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Hong Kong",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Hungary",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "New Zealand",
+   "count": 5,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Guatemala",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "South Korea",
+   "count": 105,
+   "avg_rating": 7.9
+  },
+  {
+   "country": "India",
+   "count": 2,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "France",
+   "count": 12,
+   "avg_rating": 8.17
+  },
+  {
+   "country": "Brunei Darussalam",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Australia",
+   "count": 4,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Malaysia",
+   "count": 3,
+   "avg_rating": 8.67
+  },
+  {
+   "country": "Saudi Arabia",
+   "count": 3,
+   "avg_rating": 6.0
+  },
+  {
+   "country": "Mongolia",
+   "count": 2,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Angola",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Brazil",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Uganda",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Ghana",
+   "count": 2,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Kazakhstan",
+   "count": 8,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Russian Federation",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Thailand",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Ireland",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Pakistan",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Poland",
+   "count": 5,
+   "avg_rating": 9.4
+  },
+  {
+   "country": "Netherlands",
+   "count": 6,
+   "avg_rating": 7.83
+  },
+  {
+   "country": "Guam",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "United Arab Emirates",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "El Salvador",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Nepal",
+   "count": 1,
+   "avg_rating": 6.0
+  },
+  {
+   "country": "Switzerland",
+   "count": 2,
+   "avg_rating": 4.5
+  },
+  {
+   "country": "Czechia",
+   "count": 1,
+   "avg_rating": 5.0
+  },
+  {
+   "country": "Norway",
+   "count": 1,
+   "avg_rating": 1.0
+  },
+  {
+   "country": "Spain",
+   "count": 2,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Taiwan",
+   "count": 5,
+   "avg_rating": 6.6
+  },
+  {
+   "country": "Finland",
+   "count": 1,
+   "avg_rating": 7.0
+  },
+  {
+   "country": "Mexico",
+   "count": 3,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Ukraine",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Kyrgyzstan",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "French Polynesia",
+   "count": 1,
+   "avg_rating": 10.0
+  }
+ ],
+ "updated_at": "2026-12-17",
+ "analysis": {
+  "n": 601,
+  "n_used": 262,
+  "langs": {
+   "en": 154,
+   "other": 165,
+   "ko": 258,
+   "ja": 24
+  },
+  "satisfaction": {
+   "satisfied": 74,
+   "dissatisfied": 8,
+   "neutral": 18
+  },
+  "overall": {
+   "satisfied": 75,
+   "dissatisfied": 8,
+   "n": 601,
+   "neutral": 17
+  },
+  "sources": [
+   {
+    "source": "booking",
+    "label": "Booking.com",
+    "n": 300,
+    "ko": 118,
+    "collected_texts": 300,
+    "total_reviews": 605
+   },
+   {
+    "source": "trip",
+    "label": "Trip.com",
+    "n": 301,
+    "ko": 144,
+    "collected_texts": 301,
+    "total_reviews": 569
+   }
+  ],
+  "topics": [
+   {
+    "key": "location",
+    "label": "위치·교통",
+    "mentions": 338,
+    "pos": 104,
+    "neg": 4,
+    "ko_mentions": 90,
+    "ko_pos": 42,
+    "ko_neg": 2,
+    "review_mentions": 272,
+    "review_pos": 103,
+    "review_neg": 4,
+    "ko_review_mentions": 88,
+    "ko_review_pos": 42,
+    "ko_review_neg": 2,
+    "sites": 2
+   },
+   {
+    "key": "room",
+    "label": "객실 크기",
+    "mentions": 265,
+    "pos": 33,
+    "neg": 35,
+    "ko_mentions": 106,
+    "ko_pos": 7,
+    "ko_neg": 21,
+    "review_mentions": 213,
+    "review_pos": 33,
+    "review_neg": 33,
+    "ko_review_mentions": 77,
+    "ko_review_pos": 7,
+    "ko_review_neg": 19,
+    "sites": 2
+   },
+   {
+    "key": "clean",
+    "label": "청결",
+    "mentions": 235,
+    "pos": 188,
+    "neg": 18,
+    "ko_mentions": 107,
+    "ko_pos": 90,
+    "ko_neg": 7,
+    "review_mentions": 208,
+    "review_pos": 180,
+    "review_neg": 18,
+    "ko_review_mentions": 96,
+    "ko_review_pos": 84,
+    "ko_review_neg": 7,
+    "sites": 2
+   },
+   {
+    "key": "around",
+    "label": "주변 편의",
+    "mentions": 226,
+    "pos": 40,
+    "neg": 0,
+    "ko_mentions": 91,
+    "ko_pos": 15,
+    "ko_neg": 0,
+    "review_mentions": 181,
+    "review_pos": 40,
+    "review_neg": 0,
+    "ko_review_mentions": 79,
+    "ko_review_pos": 15,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "staff",
+    "label": "직원·서비스",
+    "mentions": 206,
+    "pos": 75,
+    "neg": 1,
+    "ko_mentions": 80,
+    "ko_pos": 43,
+    "ko_neg": 1,
+    "review_mentions": 181,
+    "review_pos": 73,
+    "review_neg": 1,
+    "ko_review_mentions": 70,
+    "ko_review_pos": 42,
+    "ko_review_neg": 1,
+    "sites": 2
+   },
+   {
+    "key": "food",
+    "label": "조식·라운지",
+    "mentions": 146,
+    "pos": 27,
+    "neg": 3,
+    "ko_mentions": 72,
+    "ko_pos": 10,
+    "ko_neg": 3,
+    "review_mentions": 119,
+    "review_pos": 25,
+    "review_neg": 3,
+    "ko_review_mentions": 52,
+    "ko_review_pos": 9,
+    "ko_review_neg": 3,
+    "sites": 2
+   },
+   {
+    "key": "value",
+    "label": "가성비",
+    "mentions": 119,
+    "pos": 46,
+    "neg": 7,
+    "ko_mentions": 67,
+    "ko_pos": 29,
+    "ko_neg": 4,
+    "review_mentions": 108,
+    "review_pos": 46,
+    "review_neg": 7,
+    "ko_review_mentions": 62,
+    "ko_review_pos": 29,
+    "ko_review_neg": 4,
+    "sites": 2
+   },
+   {
+    "key": "noise",
+    "label": "방음·소음",
+    "mentions": 90,
+    "pos": 31,
+    "neg": 48,
+    "ko_mentions": 53,
+    "ko_pos": 17,
+    "ko_neg": 30,
+    "review_mentions": 74,
+    "review_pos": 30,
+    "review_neg": 42,
+    "ko_review_mentions": 42,
+    "ko_review_pos": 16,
+    "ko_review_neg": 27,
+    "sites": 2
+   },
+   {
+    "key": "checkin",
+    "label": "체크인·체크아웃",
+    "mentions": 90,
+    "pos": 0,
+    "neg": 3,
+    "ko_mentions": 22,
+    "ko_pos": 0,
+    "ko_neg": 1,
+    "review_mentions": 77,
+    "review_pos": 0,
+    "review_neg": 3,
+    "ko_review_mentions": 19,
+    "ko_review_pos": 0,
+    "ko_review_neg": 1,
+    "sites": 2
+   },
+   {
+    "key": "facility",
+    "label": "시설·노후",
+    "mentions": 81,
+    "pos": 3,
+    "neg": 4,
+    "ko_mentions": 42,
+    "ko_pos": 1,
+    "ko_neg": 2,
+    "review_mentions": 76,
+    "review_pos": 3,
+    "review_neg": 4,
+    "ko_review_mentions": 38,
+    "ko_review_pos": 1,
+    "ko_review_neg": 2,
+    "sites": 2
+   },
+   {
+    "key": "parking",
+    "label": "주차",
+    "mentions": 68,
+    "pos": 8,
+    "neg": 16,
+    "ko_mentions": 57,
+    "ko_pos": 7,
+    "ko_neg": 14,
+    "review_mentions": 55,
+    "review_pos": 8,
+    "review_neg": 15,
+    "ko_review_mentions": 44,
+    "ko_review_pos": 7,
+    "ko_review_neg": 13,
+    "sites": 2
+   },
+   {
+    "key": "bath",
+    "label": "욕실·대욕장",
+    "mentions": 56,
+    "pos": 8,
+    "neg": 3,
+    "ko_mentions": 24,
+    "ko_pos": 3,
+    "ko_neg": 0,
+    "review_mentions": 51,
+    "review_pos": 8,
+    "review_neg": 3,
+    "ko_review_mentions": 21,
+    "ko_review_pos": 3,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "bed",
+    "label": "침대·침구",
+    "mentions": 47,
+    "pos": 11,
+    "neg": 2,
+    "ko_mentions": 26,
+    "ko_pos": 7,
+    "ko_neg": 0,
+    "review_mentions": 45,
+    "review_pos": 11,
+    "review_neg": 2,
+    "ko_review_mentions": 25,
+    "ko_review_pos": 7,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "aircon",
+    "label": "냉난방",
+    "mentions": 33,
+    "pos": 7,
+    "neg": 2,
+    "ko_mentions": 15,
+    "ko_pos": 4,
+    "ko_neg": 1,
+    "review_mentions": 30,
+    "review_pos": 7,
+    "review_neg": 2,
+    "ko_review_mentions": 14,
+    "ko_review_pos": 4,
+    "ko_review_neg": 1,
+    "sites": 2
+   },
+   {
+    "key": "water",
+    "label": "수압·온수",
+    "mentions": 30,
+    "pos": 1,
+    "neg": 0,
+    "ko_mentions": 11,
+    "ko_pos": 1,
+    "ko_neg": 0,
+    "review_mentions": 26,
+    "review_pos": 1,
+    "review_neg": 0,
+    "ko_review_mentions": 10,
+    "ko_review_pos": 1,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "amenity",
+    "label": "어메니티·비품",
+    "mentions": 25,
+    "pos": 1,
+    "neg": 3,
+    "ko_mentions": 13,
+    "ko_pos": 1,
+    "ko_neg": 2,
+    "review_mentions": 22,
+    "review_pos": 1,
+    "review_neg": 3,
+    "ko_review_mentions": 10,
+    "ko_review_pos": 1,
+    "ko_review_neg": 2,
+    "sites": 2
+   },
+   {
+    "key": "elevator",
+    "label": "엘리베이터",
+    "mentions": 18,
+    "pos": 0,
+    "neg": 2,
+    "ko_mentions": 12,
+    "ko_pos": 0,
+    "ko_neg": 2,
+    "review_mentions": 16,
+    "review_pos": 0,
+    "review_neg": 2,
+    "ko_review_mentions": 11,
+    "ko_review_pos": 0,
+    "ko_review_neg": 2,
+    "sites": 2
+   },
+   {
+    "key": "smell",
+    "label": "냄새·흡연",
+    "mentions": 11,
+    "pos": 1,
+    "neg": 10,
+    "ko_mentions": 5,
+    "ko_pos": 1,
+    "ko_neg": 4,
+    "review_mentions": 11,
+    "review_pos": 1,
+    "review_neg": 10,
+    "ko_review_mentions": 5,
+    "ko_review_pos": 1,
+    "ko_review_neg": 4,
+    "sites": 2
+   },
+   {
+    "key": "bugs",
+    "label": "벌레·해충",
+    "mentions": 6,
+    "pos": 1,
+    "neg": 5,
+    "ko_mentions": 5,
+    "ko_pos": 1,
+    "ko_neg": 4,
+    "review_mentions": 3,
+    "review_pos": 1,
+    "review_neg": 3,
+    "ko_review_mentions": 2,
+    "ko_review_pos": 1,
+    "ko_review_neg": 2,
+    "sites": 1
+   },
+   {
+    "key": "laundry",
+    "label": "세탁",
+    "mentions": 6,
+    "pos": 1,
+    "neg": 2,
+    "ko_mentions": 1,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "review_mentions": 6,
+    "review_pos": 1,
+    "review_neg": 2,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "mold",
+    "label": "곰팡이·습기",
+    "mentions": 4,
+    "pos": 0,
+    "neg": 4,
+    "ko_mentions": 3,
+    "ko_pos": 0,
+    "ko_neg": 3,
+    "review_mentions": 3,
+    "review_pos": 0,
+    "review_neg": 3,
+    "ko_review_mentions": 2,
+    "ko_review_pos": 0,
+    "ko_review_neg": 2,
+    "sites": 1
+   }
+  ],
+  "travelers": [
+   {
+    "key": "family",
+    "label": "가족·아이 동반",
+    "n": 27,
+    "satisfied": 67
+   },
+   {
+    "key": "solo",
+    "label": "혼행",
+    "n": 4,
+    "satisfied": null
+   },
+   {
+    "key": "friends",
+    "label": "친구와 함께",
+    "n": 5,
+    "satisfied": 60
+   },
+   {
+    "key": "business",
+    "label": "출장",
+    "n": 4,
+    "satisfied": null
+   },
+   {
+    "key": "parents",
+    "label": "부모님과 함께",
+    "n": 4,
+    "satisfied": null
+   }
+  ],
+  "keywords": {
+   "pos": [
+    {
+     "word": "좋아요",
+     "count": 287
+    },
+    {
+     "word": "깨끗해요",
+     "count": 51
+    },
+    {
+     "word": "친절해요",
+     "count": 42
+    },
+    {
+     "word": "만족",
+     "count": 31
+    },
+    {
+     "word": "가까워요",
+     "count": 17
+    },
+    {
+     "word": "맛있어요",
+     "count": 16
+    },
+    {
+     "word": "깔끔해요",
+     "count": 16
+    },
+    {
+     "word": "저렴해요",
+     "count": 14
+    },
+    {
+     "word": "훌륭해요",
+     "count": 13
+    },
+    {
+     "word": "편해요",
+     "count": 12
+    },
+    {
+     "word": "조용해요",
+     "count": 12
+    },
+    {
+     "word": "최고",
+     "count": 11
+    }
+   ],
+   "neg": [
+    {
+     "word": "아쉬워요",
+     "count": 28
+    },
+    {
+     "word": "불편해요",
+     "count": 20
+    },
+    {
+     "word": "시끄러워요",
+     "count": 13
+    },
+    {
+     "word": "소음",
+     "count": 12
+    },
+    {
+     "word": "부족",
+     "count": 10
+    },
+    {
+     "word": "협소",
+     "count": 8
+    },
+    {
+     "word": "최악",
+     "count": 8
+    },
+    {
+     "word": "좁아요",
+     "count": 6
+    },
+    {
+     "word": "냄새",
+     "count": 6
+    },
+    {
+     "word": "별로",
+     "count": 6
+    },
+    {
+     "word": "벌레",
+     "count": 5
+    },
+    {
+     "word": "힘들어요",
+     "count": 4
+    }
+   ]
+  },
+  "evidence": {
+   "noise": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "밤늦게 중국인 여행객들의 소음이 있었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "밤새도록 달리고, 두드리며 시끄러운 소음을 일으키는 매우 시끄러운 이웃들이 있었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "밤늦게까지 매우 시끄러운 이웃들"
+    }
+   ],
+   "room": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실이 약간 작았지만 충분히 견딜 만했습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "ja",
+     "translated": true,
+     "text": "방은 좁지만 발코니가 있어 좋았습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "객실숫자대비 주차공간이 너무너무 협소했음"
+    }
+   ],
+   "clean": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "그리고 발코니는 먼지와 오염으로 지저분했습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "방은 더럽고 손상이 많았습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "방 바닥에 얼룩과 복도 바닥 청소가 조금 더 필요한 것 같다"
+    }
+   ],
+   "smell": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "냄새가 방 안으로 들어오는 것을 막기 위해 창문을 열 수 없었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "욕실에 강한 담배 냄새가 났습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "욕실에서 소변 냄새가 났고 침대는 너무 불편했으며 은근히 더러웠다"
+    }
+   ],
+   "bath": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "욕실에 강한 담배 냄새가 났습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "욕실에서 소변 냄새가 났고 침대는 너무 불편했으며 은근히 더러웠다"
+    },
+    {
+     "src": "booking",
+     "lang": "other",
+     "translated": true,
+     "text": "샤워 커튼이 너무 좁았습니다"
+    }
+   ],
+   "facility": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "오래된 건물로, 큰 컨퍼런스 그룹이 숙박 중이었고 엘리베이터와 복도가 매우 혼잡했으며 사람들이 밀치고 다투는 모습이었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "침구 컨디션은 좋았으나 수건, 특히 나이트 가운은 너무 오래되어 뻣뻣하고 심지어 오래된 얼룩이 엉덩이 쪽에 뭉치듯 남아 있어서 도저히 사용을 못할 상태였어요"
+    },
+    {
+     "src": "booking",
+     "lang": "other",
+     "translated": true,
+     "text": "위치, 불량한 청결 상태, 매우 낮은 조식 품질, 복장의 카펫이 완전히 더럽고 낡으며 얼룩이 있음"
+    }
+   ],
+   "aircon": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "조명과 에어컨 장치의 여러 고장도 있었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "실내온도 29도 찍히는데 에어컨이 안되는게 말이 되는 상황인지"
+    }
+   ],
+   "bed": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "욕실에서 소변 냄새가 났고 침대는 너무 불편했으며 은근히 더러웠다"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "경치가 좋고 방이 깨끗하지만, 베개가 너무 얇아서 욕실 안에서 수건을 접어 베개 밑에 깔아야 잘 잤습니다"
+    }
+   ],
+   "food": [
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "아침조식이 많이 실망스러웠습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "호텔조식 가격으로는 비싸지 않다고는 하지만"
+    }
+   ],
+   "parking": [
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "객실숫자대비 주차공간이 너무너무 협소했음"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "주차장이 만차여서 좀 떨어진 야외에 주차하는 불편함이 있었고, 야외 주차장 위치에 대한 안내가 부족한 점 가격이 저렴하고, 청결했음"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "주차가 너무 불편하고 힘들어요ㅠㅠ"
+    }
+   ],
+   "elevator": [
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "방음이 약간 아쉽고 엘리베이터가 좁고 느립니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "바로 호텔 정문 앞에 있는 나무계단 올라가면 씨사이드파크와 영종진해변가로 연결되고, 반대쪽 길로 나가서 길만 건너면 구읍뱃터가 있어서 인천 월미도로 건너가는 페리호 타고 가서 월미도 바다열차도 타고 구경할 수…"
+    }
+   ],
+   "mold": [
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "욕실에 곰팡이가 너무 많아 불결했습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "일주일간 머물러서 특별히 청소를 부탁했음에도 임시방편으로 곰팡이 위에 흰 퍼터만 발라주어 아쉬웠습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "other",
+     "translated": true,
+     "text": "샤워실은 곰팡이가 피어 있었고, 조식 장소는 시끄럽고 울림이 있었습니다"
+    }
+   ],
+   "staff": [
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "청소하는 직원들이 매우 불친절하였고 이틀째 날에는 아예 청소를 해주지 않아서 프론트에 수건을 바꾸러 달라고 직접 가야 했음"
+    }
+   ],
+   "amenity": [
+    {
+     "src": "booking",
+     "lang": "other",
+     "translated": true,
+     "text": "일회용 슬리퍼가 없었던 점"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "치약칫솔없는건 아는데 그외것도 아예없으니 면도기,빗등 챙겨오세요"
+    }
+   ],
+   "bugs": [
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "아이를 데리고 갔는데 테라스가 위험하여 문을 닫아 놓았는데 매우 더웠고, 열어 두기엔 모기장이 뜯겨있어 불안하였습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "사진 속 벌레(바퀴인지,,뭔지"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "그런데 밤에 자다가 새벽에 화장실 가려고 욕실불을 켰더니 욕실 사방에 저 벌레들이 수십마리가 보이더라구요"
+    }
+   ],
+   "value": [
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "호텔조식 가격으로는 비싸지 않다고는 하지만"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "숙소는비싸다는느낌아니었지만 조식은꽤비싼듯"
+    },
+    {
+     "src": "booking",
+     "lang": "other",
+     "translated": true,
+     "text": "그다지 좋은 것도 아니고 너무 비싸다"
+    }
+   ],
+   "checkin": [
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "많은사람들이대기했다가체크인을해서불편"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "서비스: 서비스가 좋으며, 체크인 시간이 비교적 늦었습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "참고: 오후 3시 이후에 체크인하세요, 이번에는 체크인 대기 줄을 봤습니다😊"
+    }
+   ],
+   "laundry": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "제 유일한 우려사항은 세탁 서비스가 없다는 점입니다"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "방이 넓었지만, 세탁기가 없다는 점이 흠이었습니다"
+    }
+   ],
+   "location": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "공항근처라 해서 하루 지내긴 했는데 택시 없이는 이동불가한 위치라 애매했어요"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "위치는 좀 멀었지만 경치와 주변 볼거리 좋았어요"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "- 호텔 위치가 비교적 멀리 있지만, 다행히 아래층에 튀김 전문점, 편의점 등이 있어 밤에도 음식을 보충할 수 있었습니다"
+    }
+   ]
+  },
+  "evidence_positive": {
+   "location": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "공항 근처로 위치가 좋지만 인천의 아름다운 동네이기도 합니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "택시로 공항까지 약 30분, 시내로 가는 열차를 탈 수 있는 가장 가까운 역까지 택시로 20분이 소요됩니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "위치는 좋으며 황해의 아름다운 경치를 감상할 수 있습니다"
+    }
+   ],
+   "clean": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 깨끗하고 넓으며 모든 것이 훌륭했습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 매우 깨끗하고 편안했으며, 영어를 구사하는 친절한 직원들이 있었습니다(한국에서는 이것이 당연시되지 않으니 주의하세요"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 완전히 깨끗했습니다"
+    }
+   ],
+   "staff": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 매우 깨끗하고 편안했으며, 영어를 구사하는 친절한 직원들이 있었습니다(한국에서는 이것이 당연시되지 않으니 주의하세요"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "프론트 데스크 직원이 매우 친절했으며, 제 항공편이 취소되었는지 확인해 주었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "매우 도움이 되고 친절한 직원들"
+    }
+   ],
+   "value": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "멋진 경치, 호텔 바로 앞의 아름다운 해안 공책, 같은 건물 내 편의점과 레스토랑, 합리적인 가격"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "합리적인 가격의 쾌적한 4성급 호텔로, 훌륭한 조식과 아름다운 경관을 자랑합니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "가격이 매우 합리적이고 공항에서 불과 20분 거리입니다"
+    }
+   ],
+   "food": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "조식은 맛있고 건강했습니다👌"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "조식은 훌륭하고 만족스러웠습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "연회 뷔페 조식도 매우 좋았습니다"
+    }
+   ],
+   "room": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "직원들이 약간 바빴던 것 같거나 뭐 그런 이유였겠지만, 평소처럼 넓은 미소를 짓지는 않았습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실의 크기와 시설, 위치, 그리고 직원들이 마음에 들었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 넓고 럭셔리한 욕조가 갖춰져 있어 가족 여행에 완벽했습니다"
+    }
+   ],
+   "around": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "레일바이크 체험장 근처이고 바다와 공원의 전망이 좋았으며, 주변에 식당도 많았습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": true,
+     "text": "호텔은 매우 깨끗했고 1층에 편의점이 있었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "근처에 맛있는 음식을 먹을 수 있는 곳이 많고 호텔 내에 편의점이 있어 배고픔을 느끼지 않을 수 있어 좋습니다"
+    }
+   ],
+   "bath": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 넓고 럭셔리한 욕조가 갖춰져 있어 가족 여행에 완벽했습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "화장실이 특히 넓고 깔끔해서 아이들이 좋아했습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "유색인종 특히 동남아만 바글바글 화장실 깨끗"
+    }
+   ],
+   "bed": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실 크기와 뷰가 좋았고, 침대도 편안했습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "직원들이 매우 도움이 되었고, 시설은 완벽하게 깨끗했으며, 방도 청결했고, 전망이 아름다웠으며, 침대가 매우 편안했습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "조식이 맛있고 다양하며, 시설이 넓고 객실 디자인이 매우 실용적이며 침대가 매우 편안합니다"
+    }
+   ],
+   "noise": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "예약 시 언어 소통에 어려움이 있었지만, 조용하고 깔끔했다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔 주변의 공원과 산책로는 매우 아름답고 위치가 매우 조용합니다"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "방음이 잘 된 것 같아 좋았어요"
+    }
+   ],
+   "aircon": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 편안하고 깨끗했으며 에어컨도 잘 작동했습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "난방이 엄청 따뜻한 느낌은 아니네요"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "난방도 잘되고 베드 관리도 잘 되어 있어 편하게 쉬고 왔어요"
+    }
+   ],
+   "laundry": [
+    {
+     "src": "booking",
+     "lang": "other",
+     "translated": true,
+     "text": "세탁을 할 수 있는 방법이 전혀 없으며, 도시 전체에서도 세탁 시설을 찾을 수 없습니다"
+    }
+   ],
+   "parking": [
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "위치좋고 주차가편하고 생각보다"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "옥외주차장 이용이 가능하다지만 아무래도 좀 불편하죠"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "위치와 주변 경치는 괜찮았고 주차도 편리했습니다"
+    }
+   ],
+   "smell": [
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": false,
+     "text": "숙소는 작지만 청결하고 담배냄새등 아무냄새도 안나고, 좋았습니다"
+    }
+   ],
+   "facility": [
+    {
+     "src": "booking",
+     "lang": "other",
+     "translated": true,
+     "text": "위생 상태가 낡아 리모델링이 필요합니다"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "전반적으로 위치를 제외하면 호텔은 거의 신축이며 훌륭한 서비스와 편의시설을 갖추고 있었습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "객실은 좀 좁지만 내부시설이 신축호텔인듯 깨끗했고 침구도 잘 정돈되 있었다"
+    }
+   ],
+   "bugs": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "다행히 바꾼 방에는 벌레가 없었지만, 방을 바꿔도 벌레가 나오면 퇴실하고 새벽에 운전해서 가려고 했습니다"
+    }
+   ]
+  },
+  "llm": {
+   "enabled": true,
+   "translated": 343,
+   "failed": 0,
+   "model": "llama-server/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf"
+  }
+ },
+ "lat": 37.49092,
+ "lng": 126.58054,
+ "nations_source": "booking",
+ "area": "인천",
+ "region": "인천",
+ "region_slug": "incheon",
+ "country_code": "kr",
+ "country": "대한민국"
+}

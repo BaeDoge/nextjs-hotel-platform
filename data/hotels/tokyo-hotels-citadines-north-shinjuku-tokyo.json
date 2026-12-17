@@ -1,0 +1,445 @@
+{
+ "slug": "tokyo-hotels-citadines-north-shinjuku-tokyo",
+ "name_en": "Citadines North Shinjuku Tokyo",
+ "name_ko": "Citadines North Shinjuku Tokyo",
+ "affiliate_url": "https://expedia.com/affiliates/tokyo-hotels-citadines-north-shinjuku-tokyo.yk8gaZO",
+ "images": [
+  "/hotels/tokyo-hotels-citadines-north-shinjuku-tokyo/01.jpg",
+  "/hotels/tokyo-hotels-citadines-north-shinjuku-tokyo/02.jpg",
+  "/hotels/tokyo-hotels-citadines-north-shinjuku-tokyo/03.jpg",
+  "/hotels/tokyo-hotels-citadines-north-shinjuku-tokyo/04.jpg",
+  "/hotels/tokyo-hotels-citadines-north-shinjuku-tokyo/05.jpg"
+ ],
+ "summary_ko": "2개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Booking.com 8.7점부터 Trip.com 10.0점까지예요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "washer": true,
+   "front24": true,
+   "luggage": true,
+   "wifi": true,
+   "aircon": true,
+   "elevator": true
+  },
+  "stations": [],
+  "checkin": "3:00 pm",
+  "checkout": "11:00 am",
+  "stars": null,
+  "place": "신주쿠구 百人町",
+  "nearby": {
+   "stations": [
+    {
+     "name": "오쿠보",
+     "meters": 247,
+     "walk_min": 4,
+     "operator": "東日本旅客鉄道"
+    },
+    {
+     "name": "신오쿠보",
+     "meters": 451,
+     "walk_min": 7,
+     "operator": "East Japan Railway Company"
+    },
+    {
+     "name": "세이부신주쿠",
+     "meters": 880,
+     "walk_min": 14,
+     "operator": "西武鉄道"
+    }
+   ],
+   "counts": {
+    "convenience": 10,
+    "drugstore": 9,
+    "supermarket": 8,
+    "restaurant": 41,
+    "bar": 0
+   }
+  }
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://expedia.com/affiliates/tokyo-hotels-citadines-north-shinjuku-tokyo.yk8gaZO",
+   "rating_all": null,
+   "count_all": 35,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/jp/citadines-north-shinjuku-tokyo.html",
+   "rating_all": 8.7,
+   "count_all": 38,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": 8.66,
+   "sample_n": 38,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/tokyo-hotel-detail-23227203/citadines-north-shinjuku-tokyo/",
+   "rating_all": 10.0,
+   "count_all": 21,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "tripadvisor",
+   "url": "https://www.tripadvisor.com/Hotel_Review-g1066457-d34809301-Reviews-Citadines_North_Shinjuku_Tokyo-Shinjuku_Tokyo_Tokyo_Prefecture_Kanto.html",
+   "rating_all": null,
+   "count_all": 0,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "Philippines",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "United States",
+   "count": 6,
+   "avg_rating": 8.67
+  },
+  {
+   "country": "New Zealand",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Australia",
+   "count": 4,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Sri Lanka",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Canada",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Belgium",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "United Arab Emirates",
+   "count": 2,
+   "avg_rating": 7.5
+  },
+  {
+   "country": "Japan",
+   "count": 5,
+   "avg_rating": 8.2
+  },
+  {
+   "country": "Mexico",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Taiwan",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Israel",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Poland",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Türkiye",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Brazil",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "French Polynesia",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "South Africa",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Singapore",
+   "count": 2,
+   "avg_rating": 5.5
+  },
+  {
+   "country": "Saudi Arabia",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Germany",
+   "count": 1,
+   "avg_rating": 8.0
+  }
+ ],
+ "updated_at": "2026-12-15",
+ "analysis": {
+  "n": 62,
+  "n_used": 1,
+  "langs": {
+   "en": 36,
+   "ko": 1,
+   "ja": 3,
+   "other": 22
+  },
+  "satisfaction": {
+   "satisfied": 100,
+   "dissatisfied": 0,
+   "neutral": 0
+  },
+  "overall": {
+   "satisfied": 90,
+   "dissatisfied": 5,
+   "n": 62,
+   "neutral": 5
+  },
+  "sources": [
+   {
+    "source": "expedia",
+    "label": "Expedia",
+    "n": 23,
+    "ko": 1
+   },
+   {
+    "source": "booking",
+    "label": "Booking.com",
+    "n": 38,
+    "ko": 0
+   },
+   {
+    "source": "trip",
+    "label": "Trip.com",
+    "n": 1,
+    "ko": 0
+   }
+  ],
+  "topics": [
+   {
+    "key": "staff",
+    "label": "직원·서비스",
+    "mentions": 27,
+    "pos": 13,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "location",
+    "label": "위치·교통",
+    "mentions": 19,
+    "pos": 10,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "clean",
+    "label": "청결",
+    "mentions": 14,
+    "pos": 14,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "checkin",
+    "label": "체크인·체크아웃",
+    "mentions": 9,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "around",
+    "label": "주변 편의",
+    "mentions": 7,
+    "pos": 1,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "room",
+    "label": "객실 크기",
+    "mentions": 6,
+    "pos": 5,
+    "neg": 0,
+    "ko_mentions": 1,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 2
+   },
+   {
+    "key": "food",
+    "label": "조식·라운지",
+    "mentions": 5,
+    "pos": 0,
+    "neg": 1,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "noise",
+    "label": "방음·소음",
+    "mentions": 3,
+    "pos": 2,
+    "neg": 1,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "bath",
+    "label": "욕실·대욕장",
+    "mentions": 3,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "amenity",
+    "label": "어메니티·비품",
+    "mentions": 3,
+    "pos": 0,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "facility",
+    "label": "시설·노후",
+    "mentions": 2,
+    "pos": 2,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 1
+   },
+   {
+    "key": "laundry",
+    "label": "세탁",
+    "mentions": 2,
+    "pos": 1,
+    "neg": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "sites": 0
+   }
+  ],
+  "travelers": [
+   {
+    "key": "family",
+    "label": "가족·아이 동반",
+    "n": 3,
+    "satisfied": null
+   }
+  ],
+  "keywords": {
+   "pos": [
+    {
+     "word": "좋아요",
+     "count": 1
+    }
+   ],
+   "neg": []
+  }
+ },
+ "lat": 35.70238,
+ "lng": 139.69542,
+ "nations_source": "booking",
+ "area": "신주쿠구",
+ "region": "신주쿠구",
+ "region_slug": "shinjuku",
+ "country_code": "jp",
+ "country": "일본"
+}
