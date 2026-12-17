@@ -125,7 +125,7 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
           <KeywordCloud kw={{ pos: an.keywords.pos, neg: an.keywords.neg }} />
         </section></Reveal>
       ) : (
-        <Reveal><section className="panel"><h2><Icon name="users" size={18} /> 한국인 후기 한눈에</h2><p className="mute">한국인이 남긴 후기를 모아 분석하는 중이에요. 분석이 끝나면 만족도와 칭찬·단점이 여기에 표시돼요.</p></section></Reveal>
+        <Reveal><section className="panel"><h2><Icon name="users" size={18} /> 한국인 후기 한눈에</h2><p className="mute">아직 후기 감정 분석 결과가 없어요.</p></section></Reveal>
       )}
 
       {an && <Reveal><OverallReviewInsights analysis={an} /></Reveal>}
