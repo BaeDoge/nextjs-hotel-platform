@@ -15,7 +15,7 @@ from images import download_images
 from kakao import kakao_reviews
 from nearby import nearby as osm_nearby, reverse_geo
 from pipeline_status import collection_exit_code, upload_error_guidance
-from sources import DEFAULT_PLATFORMS, PLATFORMS, PRESETS, candidates, ko_from_title, korean_name, looks_blocked, resolve_expedia, sample_expedia, verify_candidates
+from sources import DEFAULT_PLATFORMS, PLATFORMS, PRESETS, candidates, ko_from_title, korean_name, looks_blocked, resolve_expedia, rejected_location_platforms, sample_expedia, verify_candidates
 
 HANGUL = re.compile(r"[\uac00-\ud7a3]")
 OUT = pathlib.Path("out")
@@ -99,9 +99,10 @@ def collect_one(page, url, a, affiliate_url=None):
             if "direct" in cfg: return cfg["direct"](page, info["name"], city, limit), key
             cands = candidates(page, key, variants())
             if not cands: return None, "search0"
-            pick = cands[0] if cands[0]["score"] >= 1.0 else verify_candidates(page, cands, info["name"], city_words=[city, area])   # 한글 제목은 페이지 본문+도시명으로 확인
+            # 검색 결과 제목의 호텔명 일치만으로 채택하지 않는다. 동명이숙소 오수집 방지를 위해 페이지 본문에서 호텔명과 도시를 모두 검증한다.
+            pick = verify_candidates(page, cands, info["name"], city_words=[city, area])
             if not pick:
-                queue[key] = cands[:3]; return None, f"nomatch|{cands[0]['score']}|{cands[0]['title'][:60]}"
+                queue[key] = cands[:5]; return None, f"nomatch|{cands[0]['score']}|{cands[0]['title'][:60]}"
             return cfg["fetch"](page, pick["url"], limit), pick["title"]
         try:
             r, title = run()
@@ -196,7 +197,7 @@ def collect_one(page, url, a, affiliate_url=None):
         pipeline_status["revalidation"] = {"status": "dry_run", "ok": False}
     else:
         try:
-            result = upload(a, aff, info, ko, results, summary, extra)
+            result = upload(a, aff, info, ko, results, summary, extra, queue=queue)
             pipeline_status["supabase_upload"] = {
                 "status": "uploaded" if result.get("uploaded") else result.get("status", "failed"),
                 "ok": bool(result.get("uploaded")),
@@ -234,7 +235,9 @@ def supabase_service_key():
     return (os.getenv("SUPABASE_SECRET_KEY") or os.getenv("SUPABASE_SERVICE_KEY") or "").strip()
 
 
-def upload(a, aff, info, ko, results, summary, extra):
+
+
+def upload(a, aff, info, ko, results, summary, extra, queue=None):
     from supabase_client import create_supabase_client
     url = (os.getenv("SUPABASE_URL") or "").strip()
     key = supabase_service_key()
@@ -265,6 +268,12 @@ def upload(a, aff, info, ko, results, summary, extra):
             "rating_kr": r["rating_kr"], "count_kr": r["count_kr"], "sample_all": r.get("sample_all"), "sample_n": r.get("sample_n"), "kr_basis": r.get("kr_basis")}).execute()
     for n in (nat["nations"] if nat else []):
         sb.table("nationality_stats").upsert({"hotel_id": h["id"], **n}).execute()
+    # 같은 이름의 타 도시 숙소로 판정되어 자동 매칭에서 제외된 플랫폼의 과거 평점도 제거한다.
+    # 이번 실행에서 정상 검증된 다른 플랫폼 데이터는 유지한다.
+    for platform in rejected_location_platforms(queue or {}):
+        sb.table("platform_ratings").delete().eq("hotel_id", h["id"]).eq("platform", platform).execute()
+        print(f"  [데이터 정합성] 지역 불일치 후보로 {platform}의 기존 평점을 삭제했습니다.")
+
     print("Supabase 업로드 완료, published =", published)
     revalidation = revalidate(info["slug"]) if published else {"status": "not_published", "ok": False}
     publish_status = "published" if published else "quality_gate_not_met"

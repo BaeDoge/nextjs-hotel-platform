@@ -123,15 +123,42 @@ def candidates(page, key: str, variants: list[str]) -> list[dict]:
                 if u not in seen or s > seen[u]["score"]: seen[u] = {"url": u, "title": r["title"], "score": round(s, 2)}
     return sorted(seen.values(), key=lambda c: -c["score"])
 
-def verify_candidates(page, cands: list[dict], name: str, top: int = 3, city_words=()):
-    """제목이 한글이라 이름 비교가 안 되는 후보는 페이지를 열어 상단에 영문 호텔명이 있는지로 확인"""
+def verify_candidates(page, cands: list[dict], name: str, top: int = 5, city_words=()):
+    """후보 페이지에서 호텔명과 도시를 모두 확인한다. 도시가 주어지면 도시 확인 없이는 채택하지 않는다."""
+    expected_cities = [str(w).strip().casefold() for w in city_words if str(w).strip()]
     for c in cands[:top]:
         try:
-            page.goto(c["url"], wait_until="domcontentloaded"); page.wait_for_timeout(3000)
-            head = page.title() + " " + page.inner_text("body")[:1500]
-            if coverage(name, head) >= 1.0 and (not city_words or any(w and w.lower() in head.lower() for w in city_words)): return c
-        except Exception: continue
+            page.goto(c["url"], wait_until="domcontentloaded")
+            page.wait_for_timeout(2500)
+            head = page.title() + " " + page.inner_text("body")[:2000]
+            name_ok = coverage(name, head) >= 1.0
+            head_folded = head.casefold()
+            city_ok = not expected_cities or any(city in head_folded for city in expected_cities)
+            c["verification"] = {
+                "name_match": name_ok,
+                "city_match": city_ok,
+            }
+            if name_ok and city_ok:
+                return c
+        except Exception as exc:
+            c["verification"] = {"error": type(exc).__name__}
+            continue
     return None
+
+
+def rejected_location_platforms(queue: dict) -> list[str]:
+    """Return platforms with same-name candidates rejected because their city did not match."""
+    rejected = []
+    for platform, candidates_for_platform in (queue or {}).items():
+        checks = [
+            candidate.get("verification")
+            for candidate in candidates_for_platform
+            if isinstance(candidate, dict) and isinstance(candidate.get("verification"), dict)
+        ]
+        if checks and any(check.get("name_match") and not check.get("city_match") for check in checks):
+            rejected.append(platform)
+    return rejected
+
 
 def ko_from_title(title: str) -> str:
     name = re.split(r"\s*(?:,|\||예약| - )", title)[0].strip()
