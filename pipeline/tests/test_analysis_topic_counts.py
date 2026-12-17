@@ -12,10 +12,11 @@ class TopicReviewCountTests(unittest.TestCase):
                 "score10": 2,
                 "ko": True,
                 "text": "방에 벌레가 나왔어요. 침대에도 벌레가 있었어요.",
+                "classification": {"sentiment": "negative", "topics": [{"key": "bugs", "sentiment": "negative", "evidence": "방에 벌레가 나왔어요."}]},
             }
         ])
         bugs = next(topic for topic in result["topics"] if topic["key"] == "bugs")
-        self.assertGreater(bugs["ko_neg"], 1)
+        self.assertEqual(bugs["ko_neg"], 1)
         self.assertEqual(bugs["ko_review_mentions"], 1)
         self.assertEqual(bugs["ko_review_neg"], 1)
         self.assertEqual(bugs["ko_review_pos"], 0)
@@ -27,12 +28,14 @@ class TopicReviewCountTests(unittest.TestCase):
                 "score10": 2,
                 "ko": True,
                 "text": "객실에 벌레가 나왔어요.",
+                "classification": {"sentiment": "negative", "topics": [{"key": "bugs", "sentiment": "negative", "evidence": "객실에 벌레가 나왔어요."}]},
             },
             {
                 "source": "trip",
                 "score10": 9,
                 "ko": True,
                 "text": "벌레가 없어서 편하게 잤어요.",
+                "classification": {"sentiment": "positive", "topics": [{"key": "bugs", "sentiment": "positive", "evidence": "벌레가 없어서 편하게 잤어요."}]},
             },
         ])
         bugs = next(topic for topic in result["topics"] if topic["key"] == "bugs")
@@ -47,12 +50,14 @@ class TopicReviewCountTests(unittest.TestCase):
                 "score10": 2,
                 "ko": False,
                 "text": "There were bugs in the room.",
+                "classification": {"sentiment": "negative", "topics": [{"key": "bugs", "sentiment": "negative", "evidence": "There were bugs in the room."}]},
             },
             {
                 "source": "trip",
                 "score10": 2,
                 "ko": False,
                 "text": "The room had bugs near the bed.",
+                "classification": {"sentiment": "negative", "topics": [{"key": "bugs", "sentiment": "negative", "evidence": "The room had bugs near the bed."}]},
             },
         ])
         bugs = next(topic for topic in result["topics"] if topic["key"] == "bugs")
