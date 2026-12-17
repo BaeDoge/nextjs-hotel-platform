@@ -271,8 +271,8 @@ def upload(a, aff, info, ko, results, summary, extra, queue=None):
     # 같은 이름의 타 도시 숙소로 판정되어 자동 매칭에서 제외된 플랫폼의 과거 평점도 제거한다.
     # 이번 실행에서 정상 검증된 다른 플랫폼 데이터는 유지한다.
     for platform in rejected_location_platforms(queue or {}):
-        deleted = sb.table("platform_ratings").delete().eq("hotel_id", h["id"]).eq("platform", platform).execute()
-        print(f"  [데이터 정합성] 지역 불일치 후보로 {platform}의 기존 평점 {len(deleted.data or [])}건 삭제")
+        sb.table("platform_ratings").delete().eq("hotel_id", h["id"]).eq("platform", platform).execute()
+        print(f"  [데이터 정합성] 지역 불일치 후보로 {platform}의 기존 평점을 삭제했습니다.")
 
     print("Supabase 업로드 완료, published =", published)
     revalidation = revalidate(info["slug"]) if published else {"status": "not_published", "ok": False}
