@@ -48,9 +48,9 @@ export function verdictOf(h: Hotel): { tone: Tone; label: string } | undefined {
 export function topAspects(h: Hotel): { praise: Topic[]; gripe: Topic[]; mixed: Topic[] } {
   const a = topicsOf(h).map(koreanTopic);
   return {
-    praise: [...a].filter((x) => x.pos >= 3 && x.neg === 0).sort((p, q) => q.pos - p.pos).slice(0, 3),
-    gripe: [...a].filter((x) => x.neg >= 3 && x.pos === 0 && x.neg / Math.max(1, x.mentions) >= 0.15).sort((p, q) => q.neg - p.neg).slice(0, 3),
-    mixed: [...a].filter((x) => x.pos > 0 && x.neg > 0).sort((p, q) => (q.pos + q.neg) - (p.pos + p.neg)).slice(0, 3),
+    praise: [...a].filter((x) => x.pos >= 3 && x.neg === 0 && (x.mixed ?? 0) === 0).sort((p, q) => q.pos - p.pos).slice(0, 3),
+    gripe: [...a].filter((x) => x.neg >= 3 && x.pos === 0 && (x.mixed ?? 0) === 0 && x.neg / Math.max(1, x.mentions) >= 0.15).sort((p, q) => q.neg - p.neg).slice(0, 3),
+    mixed: [...a].filter((x) => (x.mixed ?? 0) > 0 || (x.pos > 0 && x.neg > 0)).sort((p, q) => (q.pos + q.neg + (q.mixed ?? 0)) - (p.pos + p.neg + (p.mixed ?? 0))).slice(0, 3),
   };
 }
 
