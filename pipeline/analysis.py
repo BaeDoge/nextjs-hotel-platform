@@ -154,7 +154,7 @@ def analyze(reviews, evidence=False):
     trav = {k: Counter() for k, *_ in TRAV}
     lab_ko, lab_all, kp, kn = Counter(), Counter(), Counter(), Counter()
     evidence_by_review_sentiment = {"positive": {}, "negative": {}, "mixed": {}}
-    max_evidence = 10 if evidence else 6
+    max_evidence = 10 if evidence else 8
     valid_sentiments = {"positive", "negative", "mixed", "neutral"}
     sentiment_code = {
         "positive": "pos",
