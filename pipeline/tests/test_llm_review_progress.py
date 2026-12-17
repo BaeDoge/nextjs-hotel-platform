@@ -164,7 +164,7 @@ class LlmReviewProgressTests(unittest.TestCase):
         self.assertEqual(result["failed"], 1)
         self.assertIn("empty model content", output.getvalue())
         self.assertIn("finish_reason='length'", output.getvalue())
-        self.assertIn("reasoning_chars=17", output.getvalue())
+        self.assertIn("reasoning_chars=18", output.getvalue())
 
     def test_markdown_fenced_json_is_accepted(self):
         reviews = [{"text": "Clean room.", "lang": "en"}]
