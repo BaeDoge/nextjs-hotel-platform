@@ -99,7 +99,8 @@ def collect_one(page, url, a, affiliate_url=None):
             if "direct" in cfg: return cfg["direct"](page, info["name"], city, limit), key
             cands = candidates(page, key, variants())
             if not cands: return None, "search0"
-            pick = cands[0] if cands[0]["score"] >= 1.0 else verify_candidates(page, cands, info["name"], city_words=[city, area])   # 한글 제목은 페이지 본문+도시명으로 확인
+            # 검색 결과 제목의 호텔명 일치만으로 채택하지 않는다. 동명이숙소 오수집 방지를 위해 페이지 본문에서 호텔명과 도시를 모두 검증한다.
+            pick = verify_candidates(page, cands, info["name"], city_words=[city, area])
             if not pick:
                 queue[key] = cands[:3]; return None, f"nomatch|{cands[0]['score']}|{cands[0]['title'][:60]}"
             return cfg["fetch"](page, pick["url"], limit), pick["title"]
