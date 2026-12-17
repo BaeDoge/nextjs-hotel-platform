@@ -105,6 +105,7 @@ T = [
   r"(세탁|건조기).{0,6}(있|편|무료|좋)|laundry (room|facilit)|free laundry"),
 ]
 TOPICS = [(k, lb, re.compile(m, re.I), re.compile(n, re.I), re.compile(p, re.I)) for k, lb, m, n, p in T]
+TOPIC_CATALOG = [{"key": k, "label": lb} for k, lb, *_ in T]
 TRAVELERS = [("family", "가족·아이 동반", r"가족|아이|아기|유모차|애들|어린이|\bfamily\b|\bkids?\b|children|toddler"), ("couple", "커플·신혼", r"커플|연인|신혼|부부|couple|honeymoon|husband|wife"),
              ("solo", "혼행", r"혼자|혼행|1인|\bsolo\b|alone|by myself"), ("friends", "친구와 함께", r"친구|friends"), ("business", "출장", r"출장|business trip|\bbusiness\b"), ("parents", "부모님과 함께", r"부모님|어머니|아버지|엄마|아빠|my parents")]
 TRAV = [(k, lb, re.compile(p, re.I)) for k, lb, p in TRAVELERS]
@@ -141,101 +142,210 @@ def decide(neg, pos, s):
     return -1 if a else 1 if b else 0
 
 def analyze(reviews, evidence=False):
-    """reviews: [{source, score10(없으면 None), text, ko(선택)}] → 집계 dict (후기가 없으면 None)"""
-    if not reviews: return None
-    langs, per, topic = Counter(), {}, {k: Counter() for k, *_ in TOPICS}
+    """Aggregate LLM-classified review sentiment and topic opinions."""
+    if not reviews:
+        return None
+
+    langs, per = Counter(), {}
+    topic = {k: Counter() for k, *_ in TOPICS}
     tsrc = {k: Counter() for k, *_ in TOPICS}
     all_topic_reviews = {k: Counter() for k, *_ in TOPICS}
     ko_topic_reviews = {k: Counter() for k, *_ in TOPICS}
     trav = {k: Counter() for k, *_ in TRAV}
     lab_ko, lab_all, kp, kn = Counter(), Counter(), Counter(), Counter()
-    ev_pos, ev_neg = {}, {}
-    max_evidence = 6 if evidence else 3
+    evidence_by_review_sentiment = {"positive": {}, "negative": {}, "mixed": {}}
+    max_evidence = 10 if evidence else 8
+    valid_sentiments = {"positive", "negative", "mixed", "neutral"}
+    sentiment_code = {
+        "positive": "pos",
+        "negative": "neg",
+        "mixed": "mixed",
+        "neutral": "neutral",
+    }
+    topic_sentiments = {"positive": "pos", "negative": "neg", "mixed": "mixed"}
+    topic_keys = {key for key, *_ in TOPICS}
+
     for r in reviews:
         raw_text = (r.get("text") or "")[:2000]
         lg = r.get("lang") or lang_of(raw_text)
         langs[lg] += 1
         ko = (lg == "ko") or bool(r.get("ko"))
-        # Foreign-language reviews translated by the local model are analyzed in Korean,
-        # but remain part of the original-language cohort in the language/source counts.
         text = (r.get("analysis_text") or raw_text)[:2400]
         translated = bool(r.get("analysis_text"))
-        src = r.get("source", "?"); e = per.setdefault(src, Counter()); e["n"] += 1; e["ko"] += ko
-        score = r.get("score10"); low = text.lower()
-        review_topic_hits, ko_review_topic_hits = {}, {}
-        pol = 0
-        if lg == "ko" or translated:
-            hs = [h for part in SPLIT.split(low) for h in kr_hits(part)]
-            pol = sum(h[0] for h in hs)
-        elif lg == "en":
-            pol = len(EN_POS.findall(low)) - len(EN_NEG.findall(low))
-        if score is not None: lab = label_score(score)
-        elif (lg in ("ko", "en") or translated) and pol != 0: lab = "pos" if pol > 0 else "neg"
-        else: lab = None
-        if lab:
-            lab_all[lab] += 1
-            if ko: lab_ko[lab] += 1
-            for k, _, rx in TRAV:
-                if rx.search(low): trav[k]["n"] += 1; trav[k][lab] += 1
-        elif any(rx.search(low) for _, _, rx in TRAV):
-            for k, _, rx in TRAV:
-                if rx.search(low): trav[k]["n"] += 1
+        low = text.lower()
+        src = r.get("source", "?")
+        source_counts = per.setdefault(src, Counter())
+        source_counts["n"] += 1
+        source_counts["ko"] += ko
+
+        classification = r.get("classification") or {}
+        sentiment = classification.get("sentiment")
+        overall_code = sentiment_code.get(sentiment) if sentiment in valid_sentiments else None
+        if overall_code:
+            lab_all[overall_code] += 1
+            if ko:
+                lab_ko[overall_code] += 1
+
+        # Keyword counts are descriptive only; they do not determine sentiment.
         if (lg == "ko" or translated) and ko:
-            for sg, w, fl in hs:
-                if not fl: (kp if sg > 0 else kn)[w] += 1
-        if lg not in ("ko", "en") and not translated: continue
-        for s in (x for x in SPLIT.split(low) if x.strip()):
-            for k, _, m, n, p in TOPICS:
-                if not m.search(s): continue
-                d = decide(n, p, s); c = topic[k]
-                c["m"] += 1; tsrc[k][src] += 1
-                # Count every review that mentions the topic, even if its sentiment is neutral.
-                review_topic_hits.setdefault(k, set())
-                if ko:
-                    c["km"] += 1
-                    ko_review_topic_hits.setdefault(k, set())
-                if d > 0:
-                    c["p"] += 1; c["kp"] += ko
-                    review_topic_hits.setdefault(k, set()).add("pos")
-                    if ko: ko_review_topic_hits.setdefault(k, set()).add("pos")
-                elif d < 0:
-                    c["n"] += 1; c["kn"] += ko
-                    review_topic_hits.setdefault(k, set()).add("neg")
-                    if ko: ko_review_topic_hits.setdefault(k, set()).add("neg")
+            for part in (x for x in SPLIT.split(low) if x.strip()):
+                for polarity, word, flipped in kr_hits(part):
+                    if not flipped:
+                        (kp if polarity > 0 else kn)[word] += 1
 
-                # Keep at most three short, redacted fragments per topic and polarity.
-                # The full review body and unredacted translation are never persisted.
-                if d != 0 and 15 <= len(s) <= 240:
-                    target = ev_pos if d > 0 else ev_neg
-                    examples = target.setdefault(k, [])
-                    excerpt = safe_excerpt(s)
-                    if excerpt and len(examples) < max_evidence and all(x.get("text") != excerpt for x in examples):
-                        examples.append({"src": src, "lang": "ko" if ko else lg, "translated": translated, "text": excerpt})
+        for traveler_key, _label, rx in TRAV:
+            if not rx.search(low):
+                continue
+            traveler = trav[traveler_key]
+            traveler["n"] += 1
+            if overall_code:
+                traveler[overall_code] += 1
 
-        for key, sentiments in review_topic_hits.items():
+        grouped_topics = {}
+        for item in classification.get("topics", []) if isinstance(classification, dict) else []:
+            if not isinstance(item, dict):
+                continue
+            key = item.get("key")
+            polarity = topic_sentiments.get(item.get("sentiment"))
+            if key not in topic_keys or not polarity:
+                continue
+            grouped_topics.setdefault(key, {"polarities": set(), "evidence": []})
+            grouped_topics[key]["polarities"].add(polarity)
+            phrase = str(item.get("evidence") or "").strip()
+            if phrase and phrase in text:
+                grouped_topics[key]["evidence"].append(phrase)
+
+        for key, item in grouped_topics.items():
+            polarities = item["polarities"]
+            # Duplicate topic rows in one model response still count as one review.
+            if "mixed" in polarities or ({"pos", "neg"} <= polarities):
+                polarity = "mixed"
+            elif "neg" in polarities:
+                polarity = "neg"
+            else:
+                polarity = "pos"
+
+            counts = topic[key]
+            counts["m"] += 1
+            counts[polarity] += 1
+            tsrc[key][src] += 1
+            if ko:
+                counts["km"] += 1
+                counts[f"k{polarity}"] += 1
+
             all_topic_reviews[key]["mentions"] += 1
-            if "pos" in sentiments: all_topic_reviews[key]["pos"] += 1
-            if "neg" in sentiments: all_topic_reviews[key]["neg"] += 1
-        for key, sentiments in ko_review_topic_hits.items():
-            ko_topic_reviews[key]["mentions"] += 1
-            if "pos" in sentiments: ko_topic_reviews[key]["pos"] += 1
-            if "neg" in sentiments: ko_topic_reviews[key]["neg"] += 1
-    used = sum(lab_ko.values())
-    sat = ({"satisfied": pct(lab_ko["pos"], used), "dissatisfied": pct(lab_ko["neg"], used)} if used else None)
-    if sat: sat["neutral"] = 100 - sat["satisfied"] - sat["dissatisfied"]
-    ua = sum(lab_all.values())
-    overall = ({"satisfied": pct(lab_all["pos"], ua), "dissatisfied": pct(lab_all["neg"], ua), "n": ua} if ua else None)
-    if overall: overall["neutral"] = 100 - overall["satisfied"] - overall["dissatisfied"]
-    topics = [{"key": k, "label": lb, "mentions": topic[k]["m"], "pos": topic[k]["p"], "neg": topic[k]["n"], "ko_mentions": topic[k]["km"], "ko_pos": topic[k]["kp"], "ko_neg": topic[k]["kn"],
-               "review_mentions": all_topic_reviews[k]["mentions"], "review_pos": all_topic_reviews[k]["pos"], "review_neg": all_topic_reviews[k]["neg"],
-               "ko_review_mentions": ko_topic_reviews[k]["mentions"], "ko_review_pos": ko_topic_reviews[k]["pos"], "ko_review_neg": ko_topic_reviews[k]["neg"],
-               "sites": sum(1 for v in tsrc[k].values() if v >= 2)} for k, lb, *_ in TOPICS if topic[k]["m"] >= 2]
-    out = {"n": len(reviews), "n_used": used, "langs": dict(langs), "satisfaction": sat, "overall": overall,
-           "sources": [{"source": s, "label": SRC_LABEL.get(s, s), "n": c["n"], "ko": c["ko"]} for s, c in per.items()],
-           "topics": sorted(topics, key=lambda t: -t["mentions"]),
-           "travelers": [{"key": k, "label": lb, "n": trav[k]["n"], "satisfied": pct(trav[k]["pos"], trav[k]["pos"] + trav[k]["neu"] + trav[k]["neg"]) if (trav[k]["pos"] + trav[k]["neu"] + trav[k]["neg"]) >= 5 else None}
-                         for k, lb, _ in TRAV if trav[k]["n"] >= 3],
-           "keywords": {"pos": [{"word": w, "count": c} for w, c in kp.most_common(12)], "neg": [{"word": w, "count": c} for w, c in kn.most_common(12)]}}
-    if ev_neg: out["evidence"] = ev_neg
-    if ev_pos: out["evidence_positive"] = ev_pos
+            if overall_code:
+                all_topic_reviews[key][overall_code] += 1
+            if ko:
+                ko_topic_reviews[key]["mentions"] += 1
+                if overall_code:
+                    ko_topic_reviews[key][overall_code] += 1
+
+            # Examples are grouped by the sentiment of the whole review, not a
+            # single negative phrase inside an otherwise positive review.
+            review_group = {
+                "pos": "positive",
+                "neg": "negative",
+                "mixed": "mixed",
+            }.get(overall_code)
+            if review_group:
+                target = evidence_by_review_sentiment[review_group].setdefault(key, [])
+                for phrase in item["evidence"]:
+                    excerpt = safe_excerpt(phrase)
+                    if (
+                        excerpt
+                        and 12 <= len(excerpt) <= 117
+                        and len(target) < max_evidence
+                        and all(existing["text"] != excerpt for existing in target)
+                    ):
+                        target.append({
+                            "src": src,
+                            "lang": "ko" if ko else lg,
+                            "translated": translated,
+                            "text": excerpt,
+                        })
+
+    used_ko = sum(lab_ko.values())
+    used_all = sum(lab_all.values())
+
+    def percentages(counts, total):
+        if not total:
+            return None
+        return {
+            "satisfied": pct(counts["pos"], total),
+            "mixed": pct(counts["mixed"], total),
+            "neutral": pct(counts["neutral"], total),
+            "dissatisfied": pct(counts["neg"], total),
+        }
+
+    satisfaction = percentages(lab_ko, used_ko)
+    overall = percentages(lab_all, used_all)
+    if overall:
+        overall["n"] = used_all
+
+    topics = []
+    for key, label, *_ in TOPICS:
+        counts = topic[key]
+        if counts["m"] < 2:
+            continue
+        topics.append({
+            "key": key,
+            "label": label,
+            "mentions": counts["m"],
+            "pos": counts["pos"],
+            "neg": counts["neg"],
+            "mixed": counts["mixed"],
+            "ko_mentions": counts["km"],
+            "ko_pos": counts["kpos"],
+            "ko_neg": counts["kneg"],
+            "ko_mixed": counts["kmixed"],
+            "review_mentions": all_topic_reviews[key]["mentions"],
+            "review_pos": all_topic_reviews[key]["pos"],
+            "review_neg": all_topic_reviews[key]["neg"],
+            "review_mixed": all_topic_reviews[key]["mixed"],
+            "ko_review_mentions": ko_topic_reviews[key]["mentions"],
+            "ko_review_pos": ko_topic_reviews[key]["pos"],
+            "ko_review_neg": ko_topic_reviews[key]["neg"],
+            "ko_review_mixed": ko_topic_reviews[key]["mixed"],
+            "sites": sum(1 for value in tsrc[key].values() if value >= 2),
+        })
+
+    out = {
+        "classification_version": 2,
+        "n": len(reviews),
+        "n_used": used_ko,
+        "n_classified": used_all,
+        "langs": dict(langs),
+        "satisfaction": satisfaction,
+        "overall": overall,
+        "sources": [
+            {"source": source, "label": SRC_LABEL.get(source, source), "n": counts["n"], "ko": counts["ko"]}
+            for source, counts in per.items()
+        ],
+        "topics": sorted(topics, key=lambda item: -item["mentions"]),
+        "travelers": [
+            {
+                "key": key,
+                "label": label,
+                "n": trav[key]["n"],
+                "satisfied": pct(
+                    trav[key]["pos"],
+                    trav[key]["pos"] + trav[key]["mixed"] + trav[key]["neutral"] + trav[key]["neg"],
+                ) if (trav[key]["pos"] + trav[key]["mixed"] + trav[key]["neutral"] + trav[key]["neg"]) >= 5 else None,
+            }
+            for key, label, _ in TRAV
+            if trav[key]["n"] >= 3
+        ],
+        "keywords": {
+            "pos": [{"word": word, "count": count} for word, count in kp.most_common(12)],
+            "neg": [{"word": word, "count": count} for word, count in kn.most_common(12)],
+        },
+    }
+
+    if evidence_by_review_sentiment["negative"]:
+        out["evidence"] = evidence_by_review_sentiment["negative"]
+    if evidence_by_review_sentiment["positive"]:
+        out["evidence_positive"] = evidence_by_review_sentiment["positive"]
+    if evidence_by_review_sentiment["mixed"]:
+        out["evidence_mixed"] = evidence_by_review_sentiment["mixed"]
     return out

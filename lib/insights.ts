@@ -5,8 +5,8 @@ export type Tone = "good" | "warn" | "info";
 export const PLATFORM_NAME: Record<string, string> = { expedia: "Expedia", booking: "Booking.com", trip: "Trip.com", agoda: "Agoda", tripadvisor: "Tripadvisor", klook: "Klook",
   rakuten: "Rakuten Travel", jalan: "Jalan", ikyu: "Ikyu", myrealtrip: "마이리얼트립", google: "Google", yeogi: "여기어때", yanolja: "야놀자", triple: "트리플", hotelpass: "호텔패스", interpark: "인터파크" };
 export const pname = (p: string) => PLATFORM_NAME[p] ?? p;
-export const satisfaction = (h: Hotel) => (h.analysis?.satisfaction && (h.analysis.n_used ?? 0) >= 20 ? h.analysis.satisfaction : null);
-export const topicsOf = (h: Hotel): Topic[] => h.analysis?.topics ?? h.analysis?.aspects ?? [];
+export const satisfaction = (h: Hotel) => (h.analysis?.classification_version === 2 && h.analysis.satisfaction && (h.analysis.n_used ?? 0) >= 20 ? h.analysis.satisfaction : null);
+export const topicsOf = (h: Hotel): Topic[] => h.analysis?.classification_version === 2 ? (h.analysis.topics ?? h.analysis.aspects ?? []) : [];
 export const fmtDate = (d?: string | null) => (d ? d.replace(/-/g, ".") : null);
 
 // 한국인이 예약 전에 자주 확인하는 항목 (Expedia 숙소 페이지에 표시된 정보 기준, '있어요'로 확인된 것만 보여준다)
@@ -48,9 +48,9 @@ export function verdictOf(h: Hotel): { tone: Tone; label: string } | undefined {
 export function topAspects(h: Hotel): { praise: Topic[]; gripe: Topic[]; mixed: Topic[] } {
   const a = topicsOf(h).map(koreanTopic);
   return {
-    praise: [...a].filter((x) => x.pos >= 3 && x.neg === 0).sort((p, q) => q.pos - p.pos).slice(0, 3),
-    gripe: [...a].filter((x) => x.neg >= 3 && x.pos === 0 && x.neg / Math.max(1, x.mentions) >= 0.15).sort((p, q) => q.neg - p.neg).slice(0, 3),
-    mixed: [...a].filter((x) => x.pos > 0 && x.neg > 0).sort((p, q) => (q.pos + q.neg) - (p.pos + p.neg)).slice(0, 3),
+    praise: [...a].filter((x) => x.pos >= 3 && x.neg === 0 && (x.mixed ?? 0) === 0).sort((p, q) => q.pos - p.pos).slice(0, 3),
+    gripe: [...a].filter((x) => x.neg >= 3 && x.pos === 0 && (x.mixed ?? 0) === 0 && x.neg / Math.max(1, x.mentions) >= 0.15).sort((p, q) => q.neg - p.neg).slice(0, 3),
+    mixed: [...a].filter((x) => (x.mixed ?? 0) > 0 || (x.pos > 0 && x.neg > 0)).sort((p, q) => (q.pos + q.neg + (q.mixed ?? 0)) - (p.pos + p.neg + (p.mixed ?? 0))).slice(0, 3),
   };
 }
 
@@ -61,15 +61,19 @@ export type TopicInsight = {
   mentions: number;
   pos: number;
   neg: number;
+  mixed: number;
   posPct: number;
   negPct: number;
+  mixedPct: number;
   status: "good" | "mixed" | "warn";
   mode: "sentiment" | "incident";
   positiveEvidence: ReviewExcerpt[];
   negativeEvidence: ReviewExcerpt[];
+  mixedEvidence: ReviewExcerpt[];
   reviewMentions?: number;
   reviewPos?: number;
   reviewNeg?: number;
+  reviewMixed?: number;
   incidentCount?: number;
   incidentRate?: number;
   incidentIsReviewCount?: boolean;
@@ -77,7 +81,7 @@ export type TopicInsight = {
 };
 
 function koreanTopic(t: Topic): Topic {
-  return { ...t, mentions: t.ko_mentions ?? t.mentions, pos: t.ko_pos ?? t.pos, neg: t.ko_neg ?? t.neg };
+  return { ...t, mentions: t.ko_mentions ?? t.mentions, pos: t.ko_pos ?? t.pos, neg: t.ko_neg ?? t.neg, mixed: t.ko_mixed ?? t.mixed ?? 0 };
 }
 
 // 일반 품질 항목과 문제 발생형 항목은 서로 다른 기준으로 보여준다.
@@ -88,24 +92,28 @@ export const INCIDENT_TOPICS = new Set([
 export function topicInsights(h: Hotel): TopicInsight[] {
   const baseReviews = Math.max(0, h.analysis?.n_used ?? 0);
   const koreanExamples = (items: ReviewExcerpt[] | undefined) =>
-    (items ?? []).filter((item) => !item.lang || item.lang === "ko").slice(0, 3);
+    (items ?? []).filter((item) => !item.lang || item.lang === "ko").slice(0, 10);
   const all = topicsOf(h).map(koreanTopic).filter((t) => t.mentions >= 3);
   const sentiment = all
-    .filter((t) => !INCIDENT_TOPICS.has(t.key) && t.pos + t.neg >= 3)
+    .filter((t) => !INCIDENT_TOPICS.has(t.key) && t.pos + t.neg + (t.mixed ?? 0) >= 3)
     .map((t) => {
-      const opinions = t.pos + t.neg;
+      const opinions = t.pos + t.neg + (t.mixed ?? 0);
       const posPct = opinions ? Math.round((t.pos / opinions) * 100) : 0;
+      const negPct = opinions ? Math.round((t.neg / opinions) * 100) : 0;
+      const mixedPct = Math.max(0, 100 - posPct - negPct);
       return {
         key: t.key, label: t.label, mentions: t.mentions, pos: t.pos, neg: t.neg,
-        posPct, negPct: 100 - posPct,
-        status: (t.pos > 0 && t.neg > 0 ? "mixed" : t.pos > 0 ? "good" : "warn") as TopicInsight["status"],
+        posPct, negPct, mixedPct, mixed: t.mixed ?? 0,
+        status: ((t.mixed ?? 0) > 0 || (t.pos > 0 && t.neg > 0) ? "mixed" : t.pos > 0 ? "good" : "warn") as TopicInsight["status"],
         mode: "sentiment" as const,
         baseReviews,
         reviewMentions: t.ko_review_mentions ?? t.mentions,
         reviewPos: t.ko_review_pos ?? t.pos,
         reviewNeg: t.ko_review_neg ?? t.neg,
+        reviewMixed: t.ko_review_mixed ?? 0,
         positiveEvidence: koreanExamples(h.analysis?.evidence_positive?.[t.key]),
         negativeEvidence: koreanExamples(h.analysis?.evidence?.[t.key]),
+        mixedEvidence: koreanExamples(h.analysis?.evidence_mixed?.[t.key]),
       };
     })
     .sort((a, b) => b.mentions - a.mentions)
@@ -114,20 +122,21 @@ export function topicInsights(h: Hotel): TopicInsight[] {
   const incidents = all
     .filter((t) => INCIDENT_TOPICS.has(t.key) && t.neg > 0)
     .map((t) => {
-      const reviewCount = t.ko_review_neg;
-      const incidentCount = reviewCount ?? t.neg;
+      const incidentCount = t.neg;
       const rate = baseReviews ? (incidentCount / baseReviews) * 100 : 0;
       return {
-        key: t.key, label: t.label, mentions: t.mentions, pos: 0, neg: incidentCount,
-        posPct: 0, negPct: 100, status: "warn" as const, mode: "incident" as const,
+        key: t.key, label: t.label, mentions: t.mentions, pos: 0, neg: incidentCount, mixed: 0,
+        posPct: 0, negPct: 100, mixedPct: 0, status: "warn" as const, mode: "incident" as const,
         positiveEvidence: [],
         negativeEvidence: koreanExamples(h.analysis?.evidence?.[t.key]),
         reviewMentions: t.ko_review_mentions ?? incidentCount,
         reviewPos: 0,
         reviewNeg: incidentCount,
+        reviewMixed: 0,
+        mixedEvidence: koreanExamples(h.analysis?.evidence_mixed?.[t.key]),
         incidentCount,
         incidentRate: rate,
-        incidentIsReviewCount: reviewCount != null,
+        incidentIsReviewCount: false,
         baseReviews,
       };
     })
@@ -183,7 +192,7 @@ export function prebookFaq(h: Hotel): PrebookFaq[] {
 export function coreTopics(h: Hotel): { shown: (Topic & { status: "good" | "mixed" | "warn" })[]; unknown: string[] } {
   const by = new Map(topicsOf(h).map((t) => [t.key, koreanTopic(t)]));
   const shown = CORE.map((k) => by.get(k)).filter((t): t is Topic => !!t && t.mentions >= 3)
-    .map((t) => ({ ...t, status: (t.pos >= 2 * t.neg && t.pos >= 2 ? "good" : t.neg >= 2 && t.neg >= t.pos ? "warn" : "mixed") as "good" | "mixed" | "warn" }));
+    .map((t) => ({ ...t, status: ((t.mixed ?? 0) === 0 && t.pos >= 2 * t.neg && t.pos >= 2 ? "good" : (t.mixed ?? 0) === 0 && t.neg >= 2 && t.neg >= t.pos ? "warn" : "mixed") as "good" | "mixed" | "warn" }));
   return { shown, unknown: CORE.filter((k) => !by.get(k) || (by.get(k)?.mentions ?? 0) < 3).map((k) => TOPIC_LABEL[k]) };
 }
 

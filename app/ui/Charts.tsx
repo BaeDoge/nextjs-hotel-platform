@@ -1,13 +1,13 @@
-type Sat = { satisfied: number; neutral: number; dissatisfied: number };
+type Sat = { satisfied: number; mixed?: number; neutral: number; dissatisfied: number };
 
 // 만족 / 보통 / 불만족 비율 막대
 export function SatisfactionBar({ s }: { s: Sat }) {
   return (
     <div className="sat">
-      <div className="sat-bar" role="img" aria-label={`만족 ${s.satisfied}%, 보통 ${s.neutral}%, 불만족 ${s.dissatisfied}%`}>
-        <i className="g" style={{ width: `${s.satisfied}%` }} /><i className="n" style={{ width: `${s.neutral}%` }} /><i className="b" style={{ width: `${s.dissatisfied}%` }} />
+      <div className="sat-bar" role="img" aria-label={`만족 ${s.satisfied}%, 복합 ${s.mixed ?? 0}%, 보통 ${s.neutral}%, 불만족 ${s.dissatisfied}%`}>
+        <i className="g" style={{ width: `${s.satisfied}%` }} /><i className="m" style={{ width: `${s.mixed ?? 0}%` }} /><i className="n" style={{ width: `${s.neutral}%` }} /><i className="b" style={{ width: `${s.dissatisfied}%` }} />
       </div>
-      <div className="sat-leg"><span><i className="g" />만족 <b>{s.satisfied}%</b></span><span><i className="n" />보통 <b>{s.neutral}%</b></span><span><i className="b" />불만족 <b>{s.dissatisfied}%</b></span></div>
+      <div className="sat-leg"><span><i className="g" />만족 <b>{s.satisfied}%</b></span><span><i className="m" />복합 <b>{s.mixed ?? 0}%</b></span><span><i className="n" />보통 <b>{s.neutral}%</b></span><span><i className="b" />불만족 <b>{s.dissatisfied}%</b></span></div>
     </div>
   );
 }

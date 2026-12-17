@@ -6,7 +6,7 @@ import { CHECKLIST, issuesOf, pname, satisfaction, topicInsights } from "@/lib/i
 import { destinationOf } from "@/lib/regions";
 import { SITE_URL, abs } from "@/lib/site";
 import { Gallery } from "../../ui/Gallery";
-import { KeywordCloud, SatisfactionBar } from "../../ui/Charts";
+import { SatisfactionBar } from "../../ui/Charts";
 import { HotelCard } from "../../ui/HotelCard";
 import { HotelMap } from "../../ui/HotelMap";
 import { Icon } from "../../ui/Icon";
@@ -108,7 +108,7 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
             <div className="chips">{h.verdict && <span className={`chip ${h.verdict.tone}`}>{h.verdict.label}</span>}<span className="chip plain">{h.region}</span>{h.stars ? <span className="chip plain">{h.stars}성급</span> : null}</div>
             <h1>{h.name_ko} <span className="h1s">한국인 후기 분석</span></h1>
             <p className="sub">{h.name_en}</p>
-            <p className="sum">{sat ? `한국인 후기 ${nUsed.toLocaleString()}건 중 ${sat.satisfied}%가 만족했어요.` : kp ? `${pname(kp.platform)} 한국인 평점 ${Number(kp.rating_kr).toFixed(1)}점 (${(kp.count_kr ?? 0).toLocaleString()}명)` : "한국인 후기를 분석하고 있어요."}</p>
+            {sat ? <p className="sum">{`한국인 후기 ${nUsed.toLocaleString()}건 중 ${sat.satisfied}%가 만족했어요.`}</p> : kp ? <p className="sum">{`${pname(kp.platform)} 한국인 평점 ${Number(kp.rating_kr).toFixed(1)}점 (${(kp.count_kr ?? 0).toLocaleString()}명)`}</p> : null}
           </div>
           {sat && <div className="rings"><Ring value={sat.satisfied} max={100} decimals={0} suffix="%" size={132} stroke={11} label="한국인 만족" /></div>}
         </section>
@@ -122,10 +122,9 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
             <h3>후기에서 많이 언급된 항목</h3>
             <TopicInsights items={topicNotes} />
           </div>
-          <KeywordCloud kw={{ pos: an.keywords.pos, neg: an.keywords.neg }} />
         </section></Reveal>
       ) : (
-        <Reveal><section className="panel"><h2><Icon name="users" size={18} /> 한국인 후기 한눈에</h2><p className="mute">한국인이 남긴 후기를 모아 분석하는 중이에요. 분석이 끝나면 만족도와 칭찬·단점이 여기에 표시돼요.</p></section></Reveal>
+        <Reveal><section className="panel"><h2><Icon name="users" size={18} /> 한국인 후기 한눈에</h2><p className="mute">새 감정 분류 기준으로 다시 분석해야 해요.</p></section></Reveal>
       )}
 
       {an && <Reveal><OverallReviewInsights analysis={an} /></Reveal>}
@@ -135,7 +134,7 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
           <HotelMap pins={pins} current={h.slug} height={340} />
           {h.lat != null && h.lng != null && <div className="mapfoot"><a className="btn ghost" href={`https://www.google.com/maps/search/?api=1&query=${h.lat},${h.lng}`} target="_blank" rel="noopener noreferrer">Google 지도에서 열기</a></div>}</section></Reveal>}
         {(practicalFacts.length > 0 || yes.length > 0) && <Reveal className="b5" delay={80}><section className="panel"><h2><Icon name="check" size={18} /> 숙박 전 알아두면 좋아요</h2>
-          {practicalFacts.length > 0 && <div className="practical-grid">{practicalFacts.map((item) => <div className="practical-item" key={item.label}><small>{item.label}</small><b>{item.value}</b></div>)}</div>}
+          {practicalFacts.length > 0 && <div className="practical-grid">{practicalFacts.map((item, index) => <div className="practical-item" key={`${item.label}-${item.value}-${index}`}><small>{item.label}</small><b>{item.value}</b></div>)}</div>}
           {yes.length > 0 && <div className="practical-amenities">{yes.map((item) => <span className="nchip on" key={item.key}><Icon name={item.icon} size={14} /> {item.label}</span>)}</div>}
         </section></Reveal>}
       </div>
