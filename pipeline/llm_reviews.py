@@ -73,8 +73,8 @@ def _parse_model_json(raw: str) -> dict[str, Any]:
 
     # Remove a surrounding Markdown code fence without logging the response.
     if text.startswith("```"):
-        text = re.sub(r"^\\`{3}(?:json)?\\s*", "", text, flags=re.IGNORECASE)
-        text = re.sub(r"\\s*\\`{3}$", "", text).strip()
+        text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
+        text = re.sub(r"\s*```$", "", text).strip()
 
     try:
         parsed = json.loads(text)
