@@ -6,7 +6,7 @@ Stay-at is a hotel research platform for Korean travellers. It combines accommod
 
 The website uses Next.js. The Python collection pipeline uses Expedia as the starting point and Playwright for browser-driven collection. **Every property added to the website must have a valid Expedia Creator tracked affiliate link.**
 
-![Stay-at hotel discovery homepage](https://raw.githubusercontent.com/BaeDoge/backup/main/261217_images_and_trouble/hotel-platform/main.png)
+![Stay-at hotel discovery homepage](docs/images/stay-at-home.png)
 
 ## Collection menu
 
