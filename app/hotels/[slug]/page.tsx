@@ -108,7 +108,7 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
             <div className="chips">{h.verdict && <span className={`chip ${h.verdict.tone}`}>{h.verdict.label}</span>}<span className="chip plain">{h.region}</span>{h.stars ? <span className="chip plain">{h.stars}성급</span> : null}</div>
             <h1>{h.name_ko} <span className="h1s">한국인 후기 분석</span></h1>
             <p className="sub">{h.name_en}</p>
-            <p className="sum">{sat ? `한국인 후기 ${nUsed.toLocaleString()}건 중 ${sat.satisfied}%가 만족했어요.` : kp ? `${pname(kp.platform)} 한국인 평점 ${Number(kp.rating_kr).toFixed(1)}점 (${(kp.count_kr ?? 0).toLocaleString()}명)` : "아직 후기 감정 분석 결과가 없어요."}</p>
+            {sat ? <p className="sum">{`한국인 후기 ${nUsed.toLocaleString()}건 중 ${sat.satisfied}%가 만족했어요.`}</p> : kp ? <p className="sum">{`${pname(kp.platform)} 한국인 평점 ${Number(kp.rating_kr).toFixed(1)}점 (${(kp.count_kr ?? 0).toLocaleString()}명)`}</p> : null}
           </div>
           {sat && <div className="rings"><Ring value={sat.satisfied} max={100} decimals={0} suffix="%" size={132} stroke={11} label="한국인 만족" /></div>}
         </section>
@@ -124,7 +124,7 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
           </div>
         </section></Reveal>
       ) : (
-        <Reveal><section className="panel"><h2><Icon name="users" size={18} /> 한국인 후기 한눈에</h2><p className="mute">아직 후기 감정 분석 결과가 없어요.</p></section></Reveal>
+        <Reveal><section className="panel"><h2><Icon name="users" size={18} /> 한국인 후기 한눈에</h2><p className="mute">새 감정 분류 기준으로 다시 분석해야 해요.</p></section></Reveal>
       )}
 
       {an && <Reveal><OverallReviewInsights analysis={an} /></Reveal>}
