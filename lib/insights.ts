@@ -122,8 +122,7 @@ export function topicInsights(h: Hotel): TopicInsight[] {
   const incidents = all
     .filter((t) => INCIDENT_TOPICS.has(t.key) && t.neg > 0)
     .map((t) => {
-      const reviewCount = t.ko_review_neg;
-      const incidentCount = reviewCount ?? t.neg;
+      const incidentCount = t.neg;
       const rate = baseReviews ? (incidentCount / baseReviews) * 100 : 0;
       return {
         key: t.key, label: t.label, mentions: t.mentions, pos: 0, neg: incidentCount, mixed: 0,
@@ -137,7 +136,7 @@ export function topicInsights(h: Hotel): TopicInsight[] {
         mixedEvidence: koreanExamples(h.analysis?.evidence_mixed?.[t.key]),
         incidentCount,
         incidentRate: rate,
-        incidentIsReviewCount: reviewCount != null,
+        incidentIsReviewCount: false,
         baseReviews,
       };
     })
@@ -193,7 +192,7 @@ export function prebookFaq(h: Hotel): PrebookFaq[] {
 export function coreTopics(h: Hotel): { shown: (Topic & { status: "good" | "mixed" | "warn" })[]; unknown: string[] } {
   const by = new Map(topicsOf(h).map((t) => [t.key, koreanTopic(t)]));
   const shown = CORE.map((k) => by.get(k)).filter((t): t is Topic => !!t && t.mentions >= 3)
-    .map((t) => ({ ...t, status: (t.pos >= 2 * t.neg && t.pos >= 2 ? "good" : t.neg >= 2 && t.neg >= t.pos ? "warn" : "mixed") as "good" | "mixed" | "warn" }));
+    .map((t) => ({ ...t, status: ((t.mixed ?? 0) === 0 && t.pos >= 2 * t.neg && t.pos >= 2 ? "good" : (t.mixed ?? 0) === 0 && t.neg >= 2 && t.neg >= t.pos ? "warn" : "mixed") as "good" | "mixed" | "warn" }));
   return { shown, unknown: CORE.filter((k) => !by.get(k) || (by.get(k)?.mentions ?? 0) < 3).map((k) => TOPIC_LABEL[k]) };
 }
 
