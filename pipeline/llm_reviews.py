@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 import urllib.request
 from typing import Any
@@ -62,6 +63,32 @@ def _make_chunks(
         chunks.append(current)
     return chunks
 
+
+
+def _parse_model_json(raw: str) -> dict[str, Any]:
+    """Parse JSON returned by a model, tolerating fences and surrounding prose."""
+    text = (raw or "").strip()
+    if not text:
+        raise ValueError("empty model content")
+
+    # Remove a surrounding Markdown code fence without logging the response.
+    if text.startswith("```"):
+        text = re.sub(r"^\\`{3}(?:json)?\\s*", "", text, flags=re.IGNORECASE)
+        text = re.sub(r"\\s*\\`{3}$", "", text).strip()
+
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        # Some models prepend/append a short explanation despite the JSON-only prompt.
+        start = text.find("{")
+        end = text.rfind("}")
+        if start < 0 or end <= start:
+            raise
+        parsed = json.loads(text[start : end + 1])
+
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("items"), list):
+        raise ValueError("model JSON must contain an items array")
+    return parsed
 
 def translate_reviews(
     reviews: list[dict[str, Any]],
@@ -171,18 +198,58 @@ def translate_reviews(
         )
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
-                payload = json.loads(response.read().decode("utf-8"))
-            raw = payload["choices"][0]["message"]["content"].strip()
-            if raw.startswith(chr(96) * 3):
-                raw = raw.split("\n", 1)[-1]
-            if raw.endswith(chr(96) * 3):
-                raw = raw[:-3].strip()
-            parsed = json.loads(raw)
-            mapped = {
-                int(item["id"]): str(item["translation_ko"]).strip()
-                for item in parsed.get("items", [])
-                if isinstance(item, dict) and item.get("translation_ko")
-            }
+                http_status = getattr(response, "status", None)
+                response_bytes = response.read()
+            try:
+                payload = json.loads(response_bytes.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise ValueError(
+                    "invalid API response JSON "
+                    f"(HTTP {http_status}, body_bytes={len(response_bytes)}, "
+                    f"decode_error={type(exc).__name__})"
+                ) from exc
+
+            choices = payload.get("choices") if isinstance(payload, dict) else None
+            if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+                raise ValueError(
+                    f"missing choices in API response (HTTP {http_status}, "
+                    f"body_bytes={len(response_bytes)})"
+                )
+            choice = choices[0]
+            message = choice.get("message") or {}
+            if not isinstance(message, dict):
+                message = {}
+            raw_content = message.get("content")
+            raw = raw_content if isinstance(raw_content, str) else ""
+            finish_reason = choice.get("finish_reason")
+            reasoning = message.get("reasoning_content")
+            reasoning_chars = len(reasoning) if isinstance(reasoning, str) else 0
+            if not raw.strip():
+                raise ValueError(
+                    "empty model content "
+                    f"(HTTP {http_status}, finish_reason={finish_reason!r}, "
+                    f"content_chars={len(raw)}, reasoning_chars={reasoning_chars}, "
+                    f"message_keys={sorted(message.keys())})"
+                )
+            try:
+                parsed = _parse_model_json(raw)
+            except (json.JSONDecodeError, ValueError) as exc:
+                raise ValueError(
+                    f"invalid model JSON ({type(exc).__name__}, "
+                    f"finish_reason={finish_reason!r}, content_chars={len(raw)}, "
+                    f"reasoning_chars={reasoning_chars})"
+                ) from exc
+
+            mapped: dict[int, str] = {}
+            for item in parsed["items"]:
+                if not isinstance(item, dict) or "id" not in item:
+                    continue
+                value = str(item.get("translation_ko") or "").strip()
+                if value:
+                    try:
+                        mapped[int(item["id"])] = value
+                    except (TypeError, ValueError):
+                        continue
             batch_translated = 0
             batch_failed = 0
             for index, review, _text in chunk:
