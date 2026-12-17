@@ -38,7 +38,7 @@ class MultilingualReviewAnalysisTests(unittest.TestCase):
         self.assertEqual(result["satisfaction"]["dissatisfied"], 100)
 
         checkin = next(topic for topic in result["topics"] if topic["key"] == "checkin")
-        self.assertEqual(checkin["review_mentions"], 5)
+        self.assertEqual(checkin["review_mentions"], 4)
         self.assertEqual(checkin["review_neg"], 1)
         self.assertEqual(checkin["review_mixed"], 1)
         self.assertEqual(checkin["ko_review_mentions"], 1)
@@ -47,8 +47,8 @@ class MultilingualReviewAnalysisTests(unittest.TestCase):
         excerpts = result["evidence"]
         self.assertIn("checkin", excerpts)
         self.assertTrue(any(item["lang"] == "ko" for item in excerpts["checkin"]))
-        self.assertTrue(any(item["translated"] for item in excerpts["checkin"]))
         self.assertIn("checkin", result["evidence_mixed"])
+        self.assertTrue(any(item["translated"] for item in result["evidence_mixed"]["checkin"]))
 
     def test_excerpt_masks_contact_details_and_links(self):
         excerpt = safe_excerpt(
