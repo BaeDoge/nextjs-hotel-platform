@@ -30,7 +30,7 @@ function EvidenceList({ items, title }: { items: { src: string; text: string; la
   return (
     <div className="topic-evidence">
       <small>{title}</small>
-      {items.slice(0, 6).map((item, index) => (
+      {items.slice(0, 10).map((item, index) => (
         <blockquote className="review-example" key={index}>
           <q>{item.text}</q>
           <footer><span>{pname(item.src)}</span><span>{langLabel(item.lang, item.translated)}</span></footer>
@@ -145,8 +145,8 @@ export function TopicInsights({ items }: { items: TopicInsight[] }) {
 }
 
 export function OverallReviewInsights({ analysis }: { analysis: NonNullable<import("@/lib/data").Hotel["analysis"]> }) {
-  const overall = analysis.overall;
-  const topics = (analysis.topics ?? []).filter((topic) => topic.pos + topic.neg + (topic.mixed ?? 0) > 0).slice(0, 10);
+  const overall = analysis.classification_version === 2 ? analysis.overall : null;
+  const topics = analysis.classification_version === 2 ? (analysis.topics ?? []).filter((topic) => topic.pos + topic.neg + (topic.mixed ?? 0) > 0).slice(0, 10) : [];
   const sources = [...(analysis.sources ?? [])].sort((a, b) => (b.collected_texts ?? b.n) - (a.collected_texts ?? a.n));
   const names: Record<string, string> = { ko: "한국어", en: "영어", ja: "일본어", other: "기타 언어" };
   return (
@@ -164,7 +164,7 @@ export function OverallReviewInsights({ analysis }: { analysis: NonNullable<impo
           </div>
           <p className="note">만족 {overall.satisfied}% · 복합 {overall.mixed ?? 0}% · 보통 {overall.neutral}% · 불만족 {overall.dissatisfied}%</p>
         </>
-      ) : <p className="mute">평가를 판별할 수 있는 전체 언어 표본이 부족해요.</p>}
+      ) : <p className="mute">후기 감정 분석 결과가 아직 없어요.</p>}
       <div className="topic-summary">
         <h3>수집된 후기 언어</h3>
         <div className="rc">
@@ -176,8 +176,10 @@ export function OverallReviewInsights({ analysis }: { analysis: NonNullable<impo
       {topics.length > 0 && (
         <div className="topic-insights-grid">
           {topics.map((topic) => {
-            const opinions = topic.pos + topic.neg;
+            const opinions = topic.pos + topic.neg + (topic.mixed ?? 0);
             const positive = opinions ? Math.round(topic.pos / opinions * 100) : 0;
+            const mixed = opinions ? Math.round((topic.mixed ?? 0) / opinions * 100) : 0;
+            const negative = Math.max(0, 100 - positive - mixed);
             const item: DrilldownItem = {
               key: topic.key, label: topic.label, mentions: topic.mentions, pos: topic.pos, neg: topic.neg, mixed: topic.mixed ?? 0,
               reviewMentions: topic.review_mentions ?? topic.mentions,
@@ -191,8 +193,8 @@ export function OverallReviewInsights({ analysis }: { analysis: NonNullable<impo
             return (
               <article className="topic-insight mixed" key={topic.key}>
                 <header className="topic-insight-head"><b>{topic.label}</b><span>전체 언어 · {topic.mentions}회 언급</span></header>
-                <div className="topic-insight-bar" role="img" aria-label={`${topic.label}: 긍정 ${positive}%, 부정 ${topic.neg + (topic.mixed ?? 0) ? Math.round(topic.neg / (topic.pos + topic.neg + (topic.mixed ?? 0)) * 100) : 0}%, 복합 ${topic.mixed ?? 0}`}>
-                  <i className="positive" style={{ width: `${positive}%` }} /><i className="mixed" style={{ width: `${Math.round((topic.mixed ?? 0) / (topic.pos + topic.neg + (topic.mixed ?? 0)) * 100)}%` }} /><i className="negative" style={{ width: `${Math.round(topic.neg / (topic.pos + topic.neg + (topic.mixed ?? 0)) * 100)}%` }} />
+                <div className="topic-insight-bar" role="img" aria-label={`${topic.label}: 긍정 ${positive}%, 복합 ${mixed}%, 부정 ${negative}%`}>
+                  <i className="positive" style={{ width: `${positive}%` }} /><i className="mixed" style={{ width: `${mixed}%` }} /><i className="negative" style={{ width: `${negative}%` }} />
                 </div>
                 <div className="topic-insight-counts"><span className="positive-text">긍정 <b>{topic.pos}건</b></span><span className="mixed-text">복합 <b>{topic.mixed ?? 0}건</b></span><span className="negative-text">부정 <b>{topic.neg}건</b></span></div>
                 <TopicDrilldown item={item} cohort="전체 언어" baseReviews={analysis.n} />
