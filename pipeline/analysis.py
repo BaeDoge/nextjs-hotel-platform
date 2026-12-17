@@ -311,6 +311,7 @@ def analyze(reviews, evidence=False):
         })
 
     out = {
+        "classification_version": 2,
         "n": len(reviews),
         "n_used": used_ko,
         "n_classified": used_all,
