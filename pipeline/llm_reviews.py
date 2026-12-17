@@ -234,8 +234,13 @@ def translate_reviews(
             try:
                 parsed = _parse_model_json(raw)
             except (json.JSONDecodeError, ValueError) as exc:
+                parse_detail = (
+                    f", json_error={exc.msg!r}, json_pos={exc.pos}"
+                    if isinstance(exc, json.JSONDecodeError)
+                    else f", validation_error={str(exc)[:100]!r}"
+                )
                 raise ValueError(
-                    f"invalid model JSON ({type(exc).__name__}, "
+                    f"invalid model JSON ({type(exc).__name__}{parse_detail}, "
                     f"finish_reason={finish_reason!r}, content_chars={len(raw)}, "
                     f"reasoning_chars={reasoning_chars})"
                 ) from exc
