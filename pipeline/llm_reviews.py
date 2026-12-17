@@ -47,7 +47,7 @@ def _make_chunks(
     current_chars = 0
 
     for index, review in pending:
-        text = str(review.get("text") or "")[:max_review_chars]
+        text = str(review.get("analysis_text") or review.get("text") or "")[:max_review_chars]
         if current and (
             len(current) >= batch_size
             or current_chars + len(text) > max_batch_chars
@@ -324,7 +324,7 @@ def classify_reviews(
     for index, review in enumerate(reviews):
         text = str(review.get("analysis_text") or review.get("text") or "").strip()
         if text:
-            pending.append((index, review, text[:max_review_chars]))
+            pending.append((index, review))
         else:
             review.pop("classification", None)
 
