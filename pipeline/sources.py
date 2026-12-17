@@ -130,7 +130,7 @@ def verify_candidates(page, cands: list[dict], name: str, top: int = 5, city_wor
         try:
             page.goto(c["url"], wait_until="domcontentloaded")
             page.wait_for_timeout(2500)
-            head = page.title() + " " + page.inner_text("body")[:5000]
+            head = page.title() + " " + page.inner_text("body")[:2000]
             name_ok = coverage(name, head) >= 1.0
             head_folded = head.casefold()
             city_ok = not expected_cities or any(city in head_folded for city in expected_cities)
