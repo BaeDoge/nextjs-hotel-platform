@@ -40,6 +40,7 @@ def _make_chunks(
     batch_size: int,
     max_review_chars: int,
     max_batch_chars: int,
+    prefer_analysis_text: bool = False,
 ) -> list[list[tuple[int, dict[str, Any], str]]]:
     """Split by both review count and total prompt text size."""
     chunks: list[list[tuple[int, dict[str, Any], str]]] = []
@@ -47,7 +48,8 @@ def _make_chunks(
     current_chars = 0
 
     for index, review in pending:
-        text = str(review.get("analysis_text") or review.get("text") or "")[:max_review_chars]
+        source_text = review.get("analysis_text") if prefer_analysis_text else None
+        text = str(source_text or review.get("text") or "")[:max_review_chars]
         if current and (
             len(current) >= batch_size
             or current_chars + len(text) > max_batch_chars
@@ -333,6 +335,7 @@ def classify_reviews(
         batch_size=size,
         max_review_chars=max_review_chars,
         max_batch_chars=max_batch_chars,
+        prefer_analysis_text=True,
     )
     if not chunks:
         return {"enabled": True, "classified": 0, "failed": 0, "model": model}
