@@ -6,6 +6,8 @@ Stay-at is a hotel research platform for Korean travellers. It combines accommod
 
 The website uses Next.js. The Python collection pipeline uses Expedia as the starting point and Playwright for browser-driven collection. **Every property added to the website must have a valid Expedia Creator tracked affiliate link.**
 
+![Stay-at hotel discovery homepage](https://raw.githubusercontent.com/BaeDoge/backup/main/261217_images_and_trouble/hotel-platform/main.png)
+
 ## Collection menu
 
 Run the menu from the pipeline directory:
@@ -21,6 +23,7 @@ Use the Up/Down arrow keys and Enter.
 | Collect one hotel | Enter an Expedia property URL or an existing Creator tracked link. A normal Expedia URL triggers affiliate-link generation first. |
 | Automatically collect a destination | Enter a city such as Osaka. The pipeline finds Expedia recommended properties, creates tracked links, and collects only properties where a tracked link is retrieved. |
 | Refresh existing hotels | Re-collect older records that already have tracked affiliate links. |
+| Delete registered hotels | Search local and Supabase records by region or name, review the selected property, and confirm deletion. Local JSON and image assets are backed up first. |
 | Recent collection results | Review recent outcomes and success/failure counts. |
 | Run tests | Execute the pipeline regression tests. |
 
@@ -137,6 +140,12 @@ pipeline/
   out/                   Internal queues, runtime records, and diagnostics (Git-ignored)
 .github/workflows/       Automated tests
 ~~~
+
+## Architecture
+
+![Stay-at collection and publishing pipeline](docs/diagrams/hotel-research-pipeline.svg)
+
+The Python pipeline validates an Expedia Creator tracked link before creating a website record. It then collects property details, review-platform signals, and nearby-place information; selected foreign-language review text can be translated by a local OmniRoute endpoint. A quality gate controls publication to the Next.js site and Supabase.
 
 ## Data handling
 
