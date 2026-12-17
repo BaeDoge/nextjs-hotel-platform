@@ -150,7 +150,7 @@ def collect_one(page, url, a, affiliate_url=None):
     if analysis:
         sat, srcs, lg = analysis["satisfaction"], ", ".join(f"{s['label']} {s['n']}건" for s in analysis["sources"]), analysis["langs"]
         print(f"후기 분석: 총 {analysis['n']}건(한국어 {lg.get('ko', 0)} · 영어 {lg.get('en', 0)} · 기타 {analysis['n'] - lg.get('ko', 0) - lg.get('en', 0)}) [{srcs}]")
-        print("  한국인 만족도: " + (f"{analysis['n_used']}건 중 만족 {sat['satisfied']}% / 보통 {sat['neutral']}% / 불만족 {sat['dissatisfied']}%" if sat else "한국어 후기 없음")
+        print("  한국인 후기 감정: " + (f"{analysis['n_used']}건 중 만족 {sat['satisfied']}% / 복합 {sat['mixed']}% / 보통 {sat['neutral']}% / 불만족 {sat['dissatisfied']}%" if sat else "분류된 한국어 후기 없음")
               + f" | 항목 {len(analysis['topics'])}개 감지")
     else: print("후기 텍스트를 하나도 못 모아 분석을 건너뜁니다. (--debug 로그의 (진단:...) 줄과 네이버 키 설정을 확인하세요)")
     if not any(r.get("rating_all") or r.get("rating_kr") for r in results) and not analysis:
