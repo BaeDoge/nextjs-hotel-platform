@@ -197,7 +197,7 @@ export function OverallReviewInsights({ analysis }: { analysis: NonNullable<impo
                   <i className="positive" style={{ width: `${positive}%` }} /><i className="mixed" style={{ width: `${mixed}%` }} /><i className="negative" style={{ width: `${negative}%` }} />
                 </div>
                 <div className="topic-insight-counts"><span className="positive-text">긍정 <b>{topic.pos}건</b></span><span className="mixed-text">복합 <b>{topic.mixed ?? 0}건</b></span><span className="negative-text">부정 <b>{topic.neg}건</b></span></div>
-                <TopicDrilldown item={item} cohort="전체 언어" baseReviews={analysis.n} />
+                <TopicDrilldown item={item} cohort="전체 언어" baseReviews={overall?.n ?? analysis.n} />
               </article>
             );
           })}
