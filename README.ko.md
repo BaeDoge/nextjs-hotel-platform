@@ -6,6 +6,8 @@ Stay-at은 한국 여행자가 숙소를 예약하기 전에 여러 예약·리�
 
 웹사이트는 Next.js로, 수집 파이프라인은 Python과 Playwright로 구성됩니다. 데이터 수집의 시작점은 Expedia이며, **사이트에 등록하는 모든 숙소에는 Expedia Creator 추적 링크가 필수**입니다.
 
+![Stay-at 숙소 탐색 화면](https://raw.githubusercontent.com/BaeDoge/backup/main/261217_images_and_trouble/hotel-platform/main.png)
+
 ## 수집 메뉴
 
 저장소의 pipeline 디렉터리에서 실행합니다.
@@ -147,6 +149,12 @@ notify pgrst, 'reload schema';
 ~~~
 
 위 SQL은 저장소의 `0006_facts.sql`, `0007_analysis_geo.sql`, `0008_regions.sql` 마이그레이션에 해당하는 컬럼을 보완하고 API 스키마 캐시를 다시 읽도록 요청합니다. 실행 후 수집을 다시 시도하세요. 사용자에게 공개할 데이터는 재수집 후 Supabase 업로드와 게시 상태를 확인해야 합니다.
+
+## 아키텍처
+
+![Stay-at 수집 및 게시 파이프라인](docs/diagrams/hotel-research-pipeline.svg)
+
+Python 수집 파이프라인은 Expedia Creator 추적 링크의 유효성을 확인한 뒤에만 숙소 데이터를 생성합니다. 이후 숙소 상세 정보, 여러 리뷰 플랫폼의 평점과 후기, 주변 장소 정보를 수집합니다. 선택한 외국어 후기는 로컬 OmniRoute 엔드포인트로 번역할 수 있으며, 표본 수와 제휴 링크 조건을 확인하는 품질 게이트를 통과한 데이터만 Next.js 사이트와 Supabase에 게시합니다.
 
 ## 데이터 저장 및 게시
 
