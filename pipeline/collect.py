@@ -197,7 +197,7 @@ def collect_one(page, url, a, affiliate_url=None):
         pipeline_status["revalidation"] = {"status": "dry_run", "ok": False}
     else:
         try:
-            result = upload(a, aff, info, ko, results, summary, extra)
+            result = upload(a, aff, info, ko, results, summary, extra, queue=queue)
             pipeline_status["supabase_upload"] = {
                 "status": "uploaded" if result.get("uploaded") else result.get("status", "failed"),
                 "ok": bool(result.get("uploaded")),
@@ -235,7 +235,22 @@ def supabase_service_key():
     return (os.getenv("SUPABASE_SECRET_KEY") or os.getenv("SUPABASE_SERVICE_KEY") or "").strip()
 
 
-def upload(a, aff, info, ko, results, summary, extra):
+
+def rejected_location_platforms(queue):
+    """Return platforms whose same-name candidates were all rejected for city mismatch."""
+    rejected = []
+    for platform, candidates_for_platform in (queue or {}).items():
+        checks = [
+            candidate.get("verification")
+            for candidate in candidates_for_platform
+            if isinstance(candidate, dict) and isinstance(candidate.get("verification"), dict)
+        ]
+        if checks and any(check.get("name_match") and not check.get("city_match") for check in checks):
+            rejected.append(platform)
+    return rejected
+
+
+def upload(a, aff, info, ko, results, summary, extra, queue=None):
     from supabase_client import create_supabase_client
     url = (os.getenv("SUPABASE_URL") or "").strip()
     key = supabase_service_key()
@@ -266,6 +281,12 @@ def upload(a, aff, info, ko, results, summary, extra):
             "rating_kr": r["rating_kr"], "count_kr": r["count_kr"], "sample_all": r.get("sample_all"), "sample_n": r.get("sample_n"), "kr_basis": r.get("kr_basis")}).execute()
     for n in (nat["nations"] if nat else []):
         sb.table("nationality_stats").upsert({"hotel_id": h["id"], **n}).execute()
+    # 같은 이름의 타 도시 숙소로 판정되어 자동 매칭에서 제외된 플랫폼의 과거 평점도 제거한다.
+    # 이번 실행에서 정상 검증된 다른 플랫폼 데이터는 유지한다.
+    for platform in rejected_location_platforms(queue or {}):
+        deleted = sb.table("platform_ratings").delete().eq("hotel_id", h["id"]).eq("platform", platform).execute()
+        print(f"  [데이터 정합성] 지역 불일치 후보로 {platform}의 기존 평점 {len(deleted.data or [])}건 삭제")
+
     print("Supabase 업로드 완료, published =", published)
     revalidation = revalidate(info["slug"]) if published else {"status": "not_published", "ok": False}
     publish_status = "published" if published else "quality_gate_not_met"
