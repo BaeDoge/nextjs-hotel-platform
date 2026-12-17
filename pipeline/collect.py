@@ -15,7 +15,7 @@ from images import download_images
 from kakao import kakao_reviews
 from nearby import nearby as osm_nearby, reverse_geo
 from pipeline_status import collection_exit_code, upload_error_guidance
-from sources import DEFAULT_PLATFORMS, PLATFORMS, PRESETS, candidates, ko_from_title, korean_name, looks_blocked, resolve_expedia, sample_expedia, verify_candidates
+from sources import DEFAULT_PLATFORMS, PLATFORMS, PRESETS, candidates, ko_from_title, korean_name, looks_blocked, resolve_expedia, rejected_location_platforms, sample_expedia, verify_candidates
 
 HANGUL = re.compile(r"[\uac00-\ud7a3]")
 OUT = pathlib.Path("out")
@@ -235,19 +235,6 @@ def supabase_service_key():
     return (os.getenv("SUPABASE_SECRET_KEY") or os.getenv("SUPABASE_SERVICE_KEY") or "").strip()
 
 
-
-def rejected_location_platforms(queue):
-    """Return platforms whose same-name candidates were all rejected for city mismatch."""
-    rejected = []
-    for platform, candidates_for_platform in (queue or {}).items():
-        checks = [
-            candidate.get("verification")
-            for candidate in candidates_for_platform
-            if isinstance(candidate, dict) and isinstance(candidate.get("verification"), dict)
-        ]
-        if checks and any(check.get("name_match") and not check.get("city_match") for check in checks):
-            rejected.append(platform)
-    return rejected
 
 
 def upload(a, aff, info, ko, results, summary, extra, queue=None):
