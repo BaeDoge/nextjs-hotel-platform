@@ -13,12 +13,19 @@ class TopicReviewCountTests(unittest.TestCase):
                 "ko": True,
                 "text": "방에 벌레가 나왔어요. 침대에도 벌레가 있었어요.",
                 "classification": {"sentiment": "negative", "topics": [{"key": "bugs", "sentiment": "negative", "evidence": "방에 벌레가 나왔어요."}]},
+            },
+            {
+                "source": "trip",
+                "score10": 3,
+                "ko": True,
+                "text": "욕실 근처에도 벌레가 보였어요.",
+                "classification": {"sentiment": "negative", "topics": [{"key": "bugs", "sentiment": "negative", "evidence": "욕실 근처에도 벌레가 보였어요."}]},
             }
         ])
         bugs = next(topic for topic in result["topics"] if topic["key"] == "bugs")
-        self.assertEqual(bugs["ko_neg"], 1)
-        self.assertEqual(bugs["ko_review_mentions"], 1)
-        self.assertEqual(bugs["ko_review_neg"], 1)
+        self.assertEqual(bugs["ko_neg"], 2)
+        self.assertEqual(bugs["ko_review_mentions"], 2)
+        self.assertEqual(bugs["ko_review_neg"], 2)
         self.assertEqual(bugs["ko_review_pos"], 0)
 
     def test_positive_and_negative_reviews_are_counted_separately(self):
