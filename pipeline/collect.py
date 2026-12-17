@@ -7,8 +7,8 @@ from dotenv import load_dotenv
 from affiliate import create_affiliate_link, is_affiliate_url
 from playwright.sync_api import sync_playwright
 import health, sources
-from analysis import analyze, lang_of
-from llm_reviews import translate_reviews
+from analysis import analyze, lang_of, TOPIC_CATALOG
+from llm_reviews import classify_reviews, translate_reviews
 from content import make_summary
 from facts import extract_facts
 from images import download_images
@@ -30,7 +30,7 @@ def add_common(ap):
     ap.add_argument("--limit", type=int, default=300, help="플랫폼별 리뷰 표본 수")
     ap.add_argument("--ko-limit", type=int, default=300, help="한국어 후기 최대 수")
     ap.add_argument("--deep", action="store_true", help="리뷰를 더 많이 모은다(플랫폼별 800건, 네이버 600건). 시간이 훨씬 오래 걸림")
-    ap.add_argument("--evidence", action="store_true", help="항목별 상세 근거 문구를 기본 3개에서 최대 6개로 늘립니다")
+    ap.add_argument("--evidence", action="store_true", help="항목별 후기 예시를 기본 6개에서 최대 10개로 늘립니다")
     ap.add_argument("--headless", action="store_true", help="기본은 브라우저 창을 띄움(Expedia는 headless를 자주 차단)")
     ap.add_argument("--pause-on-block", action="store_true", help="봇 차단 화면이 보이면 멈추고, 브라우저에서 직접 확인(캡차 등)한 뒤 Enter로 이어간다")
     ap.add_argument("--ignore-health", action="store_true", help="연속 실패로 자동 제외된 플랫폼도 실행")
@@ -133,15 +133,16 @@ def collect_one(page, url, a, affiliate_url=None):
     else:
         print("  (한국어 후기) 한국어 호텔명을 확인하지 못해 추가 검색을 건너뜁니다.", flush=True)
     print(f"  (LLM 번역) 번역 단계 진입: 수집 후기 {len(reviews)}건", flush=True)
-    llm_stats = translate_reviews(reviews)
+    translation_stats = translate_reviews(reviews)
+    classification_stats = classify_reviews(reviews, TOPIC_CATALOG)
     analysis = analyze(reviews, evidence=a.evidence)
     if analysis:
         for source in analysis["sources"]:
             platform = next((r for r in results if r.get("platform") == source["source"]), None)
             source["collected_texts"] = source["n"]
             source["total_reviews"] = (platform or {}).get("count_all")
-        analysis["llm"] = llm_stats
-        print(f"다국어 LLM 번역: {llm_stats['translated']}건 성공 / {llm_stats['failed']}건 실패" if llm_stats["enabled"] else "다국어 LLM 번역: 비활성화 (OMNIROUTE_BASE_URL/API_KEY 설정 필요)")
+        print(f"외국어 후기 번역: {translation_stats['translated']}건 완료" if translation_stats["enabled"] else "외국어 후기 번역: 비활성화")
+        print(f"후기 감정 분류: {classification_stats['classified']}건 완료 / {classification_stats['failed']}건 미분류" if classification_stats["enabled"] else "후기 감정 분류: 모델 접속 설정이 없어 미실행")
         for source in analysis["sources"]:
             total = source.get("total_reviews")
             total_label = f" / 플랫폼 전체 평점 모수 {total:,}건" if isinstance(total, int) and total else ""
