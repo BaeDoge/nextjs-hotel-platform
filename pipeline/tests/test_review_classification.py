@@ -78,6 +78,8 @@ class ReviewClassificationTests(unittest.TestCase):
         request = urlopen.call_args.args[0]
         prompt = json.loads(request.data.decode("utf-8"))["messages"][1]["content"]
         self.assertIn("좁지만 추천", prompt)
+        self.assertIn("직원 분들의 서비스와 룸 청결도", prompt)
+        self.assertIn("침대 2개 방이라 다른 공간이 조금 좁다는 거 외에는 대체로 만족합니다", prompt)
         self.assertIn("negative로 분류하지 않습니다", prompt)
 
 
