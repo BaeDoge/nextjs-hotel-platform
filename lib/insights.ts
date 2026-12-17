@@ -95,16 +95,16 @@ export function topicInsights(h: Hotel): TopicInsight[] {
     (items ?? []).filter((item) => !item.lang || item.lang === "ko").slice(0, 10);
   const all = topicsOf(h).map(koreanTopic).filter((t) => t.mentions >= 3);
   const sentiment = all
-    .filter((t) => !INCIDENT_TOPICS.has(t.key) && t.pos + t.neg + t.mixed >= 3)
+    .filter((t) => !INCIDENT_TOPICS.has(t.key) && t.pos + t.neg + (t.mixed ?? 0) >= 3)
     .map((t) => {
-      const opinions = t.pos + t.neg + t.mixed;
+      const opinions = t.pos + t.neg + (t.mixed ?? 0);
       const posPct = opinions ? Math.round((t.pos / opinions) * 100) : 0;
       const negPct = opinions ? Math.round((t.neg / opinions) * 100) : 0;
       const mixedPct = Math.max(0, 100 - posPct - negPct);
       return {
         key: t.key, label: t.label, mentions: t.mentions, pos: t.pos, neg: t.neg,
-        posPct, negPct, mixedPct, mixed: t.mixed,
-        status: (t.mixed > 0 || (t.pos > 0 && t.neg > 0) ? "mixed" : t.pos > 0 ? "good" : "warn") as TopicInsight["status"],
+        posPct, negPct, mixedPct, mixed: t.mixed ?? 0,
+        status: ((t.mixed ?? 0) > 0 || (t.pos > 0 && t.neg > 0) ? "mixed" : t.pos > 0 ? "good" : "warn") as TopicInsight["status"],
         mode: "sentiment" as const,
         baseReviews,
         reviewMentions: t.ko_review_mentions ?? t.mentions,
