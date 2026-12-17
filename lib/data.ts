@@ -11,11 +11,11 @@ export type PlatformRating = { platform: string; rating_all: number | null; coun
 export type Nearby = { stations: { name: string; meters: number; walk_min: number; operator?: string | null }[]; counts: Record<string, number>; nearest?: Record<string, number> };
 export type Facts = { place?: string | null; amenities?: Record<string, boolean>; stations?: { name: string; detail: string }[]; nearby?: Nearby | null; checkin?: string | null; checkout?: string | null; stars?: number | null };
 export type ReviewExample = { src: string; text: string; lang?: string; translated?: boolean };
-export type Topic = { key: string; label: string; mentions: number; pos: number; neg: number; review_mentions?: number; review_pos?: number; review_neg?: number;
-  ko_mentions?: number; ko_pos?: number; ko_neg?: number; ko_review_mentions?: number; ko_review_pos?: number; ko_review_neg?: number; sites?: number };
+export type Topic = { key: string; label: string; mentions: number; pos: number; neg: number; mixed?: number; review_mentions?: number; review_pos?: number; review_neg?: number; review_mixed?: number;
+  ko_mentions?: number; ko_pos?: number; ko_neg?: number; ko_mixed?: number; ko_review_mentions?: number; ko_review_pos?: number; ko_review_neg?: number; ko_review_mixed?: number; sites?: number };
 export type Analysis = { n: number; n_used?: number; langs?: Record<string, number>; updated?: string; llm?: { enabled: boolean; translated: number; failed: number; model: string | null };
   sources: { source: string; label: string; n: number; ko?: number; collected_texts?: number; total_reviews?: number | null }[];
-  satisfaction: { satisfied: number; neutral: number; dissatisfied: number } | null; overall?: { satisfied: number; neutral: number; dissatisfied: number; n: number } | null;
+  satisfaction: { satisfied: number; mixed?: number; neutral: number; dissatisfied: number } | null; overall?: { satisfied: number; mixed?: number; neutral: number; dissatisfied: number; n: number } | null;
   topics?: Topic[]; aspects?: Topic[]; travelers?: { key: string; label: string; n: number; satisfied: number | null }[];
   keywords: { pos: { word: string; count: number }[]; neg: { word: string; count: number }[] }; evidence?: Record<string, ReviewExample[]>; evidence_positive?: Record<string, ReviewExample[]> };
 export type Hotel = {
