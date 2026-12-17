@@ -5,8 +5,8 @@ export type Tone = "good" | "warn" | "info";
 export const PLATFORM_NAME: Record<string, string> = { expedia: "Expedia", booking: "Booking.com", trip: "Trip.com", agoda: "Agoda", tripadvisor: "Tripadvisor", klook: "Klook",
   rakuten: "Rakuten Travel", jalan: "Jalan", ikyu: "Ikyu", myrealtrip: "마이리얼트립", google: "Google", yeogi: "여기어때", yanolja: "야놀자", triple: "트리플", hotelpass: "호텔패스", interpark: "인터파크" };
 export const pname = (p: string) => PLATFORM_NAME[p] ?? p;
-export const satisfaction = (h: Hotel) => (h.analysis?.satisfaction && (h.analysis.n_used ?? 0) >= 20 ? h.analysis.satisfaction : null);
-export const topicsOf = (h: Hotel): Topic[] => h.analysis?.topics ?? h.analysis?.aspects ?? [];
+export const satisfaction = (h: Hotel) => (h.analysis?.classification_version === 2 && h.analysis.satisfaction && (h.analysis.n_used ?? 0) >= 20 ? h.analysis.satisfaction : null);
+export const topicsOf = (h: Hotel): Topic[] => h.analysis?.classification_version === 2 ? (h.analysis.topics ?? h.analysis.aspects ?? []) : [];
 export const fmtDate = (d?: string | null) => (d ? d.replace(/-/g, ".") : null);
 
 // 한국인이 예약 전에 자주 확인하는 항목 (Expedia 숙소 페이지에 표시된 정보 기준, '있어요'로 확인된 것만 보여준다)
@@ -92,7 +92,7 @@ export const INCIDENT_TOPICS = new Set([
 export function topicInsights(h: Hotel): TopicInsight[] {
   const baseReviews = Math.max(0, h.analysis?.n_used ?? 0);
   const koreanExamples = (items: ReviewExcerpt[] | undefined) =>
-    (items ?? []).filter((item) => !item.lang || item.lang === "ko").slice(0, 6);
+    (items ?? []).filter((item) => !item.lang || item.lang === "ko").slice(0, 10);
   const all = topicsOf(h).map(koreanTopic).filter((t) => t.mentions >= 3);
   const sentiment = all
     .filter((t) => !INCIDENT_TOPICS.has(t.key) && t.pos + t.neg + t.mixed >= 3)
