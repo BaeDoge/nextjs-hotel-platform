@@ -83,5 +83,50 @@ class ReviewClassificationTests(unittest.TestCase):
         self.assertIn("negative로 분류하지 않습니다", prompt)
 
 
+    def test_uses_korean_translation_when_classifying_foreign_review(self):
+        reviews = [
+            {
+                "source": "booking",
+                "text": "The room is small but I was satisfied overall.",
+                "analysis_text": "객실이 좁지만 전반적으로 만족했어요.",
+                "lang": "en",
+                "ko": False,
+            }
+        ]
+        expected = {
+            "items": [{
+                "id": 0,
+                "sentiment": "mixed",
+                "topics": [{
+                    "key": "room",
+                    "sentiment": "negative",
+                    "evidence": "객실이 좁지만",
+                }],
+            }]
+        }
+        response = io.BytesIO(json.dumps({
+            "choices": [{"message": {"content": json.dumps(expected, ensure_ascii=False)}}]
+        }, ensure_ascii=False).encode("utf-8"))
+
+        with (
+            patch.dict(os.environ, {
+                "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
+                "OMNIROUTE_API_KEY": "local-test",
+                "OMNIROUTE_MODEL": "test-model",
+            }, clear=True),
+            patch("urllib.request.urlopen", return_value=response) as urlopen,
+        ):
+            result = classify_reviews(
+                reviews,
+                topics=[{"key": "room", "label": "객실 크기"}],
+                batch_size=1,
+            )
+
+        self.assertEqual(result["classified"], 1)
+        prompt = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))["messages"][1]["content"]
+        self.assertIn("객실이 좁지만 전반적으로 만족했어요.", prompt)
+        self.assertNotIn("The room is small but I was satisfied overall.", prompt)
+
+
 if __name__ == "__main__":
     unittest.main()
