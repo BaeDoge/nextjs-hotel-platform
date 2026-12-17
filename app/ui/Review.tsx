@@ -147,13 +147,13 @@ export function TopicInsights({ items }: { items: TopicInsight[] }) {
 
 export function OverallReviewInsights({ analysis }: { analysis: NonNullable<import("@/lib/data").Hotel["analysis"]> }) {
   const overall = analysis.classification_version === 2 ? analysis.overall : null;
+  if (!overall) return null;
   const topics = analysis.classification_version === 2 ? (analysis.topics ?? []).filter((topic) => topic.pos + topic.neg + (topic.mixed ?? 0) > 0).slice(0, 10) : [];
   const sources = [...(analysis.sources ?? [])].sort((a, b) => (b.collected_texts ?? b.n) - (a.collected_texts ?? a.n));
   const names: Record<string, string> = { ko: "한국어", en: "영어", ja: "일본어", other: "기타 언어" };
   return (
     <section className="panel mt overall-review-panel">
       <h2><Icon name="globe" size={18} /> 전 세계 투숙객 후기 분석</h2>
-      <p className="mute">전체 언어 후기를 분석한 결과예요.</p>
       {overall ? (
         <>
           <p className="big-sat"><b>{overall.n.toLocaleString()}건</b> 중 <b className="gt">{overall.satisfied}%</b>가 만족했어요</p>
@@ -165,7 +165,7 @@ export function OverallReviewInsights({ analysis }: { analysis: NonNullable<impo
           </div>
           <p className="note">만족 {overall.satisfied}% · 복합 {overall.mixed ?? 0}% · 보통 {overall.neutral}% · 불만족 {overall.dissatisfied}%</p>
         </>
-      ) : <p className="mute">후기 감정 분석 결과가 아직 없어요.</p>}
+      ) : null}
       <div className="topic-summary">
         <h3>수집된 후기 언어</h3>
         <div className="rc">
