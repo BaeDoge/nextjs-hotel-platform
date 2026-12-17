@@ -21,8 +21,9 @@ export function CoreGrid({ items }: { items: (Topic & { status: "good" | "mixed"
 }
 
 function langLabel(lang?: string, translated?: boolean) {
+  if (translated) return "한국어 번역";
   const source = ({ ko: "한국어", en: "영어", ja: "일본어", other: "외국어" } as Record<string, string>)[lang ?? ""] ?? "원문 일부";
-  return translated ? `${source} 번역` : `${source} 원문`;
+  return `${source} 원문`;
 }
 
 function EvidenceList({ items, title }: { items: { src: string; text: string; lang?: string; translated?: boolean }[]; title: string }) {
@@ -97,7 +98,7 @@ export function TopicInsights({ items }: { items: TopicInsight[] }) {
                 <b>{item.label}</b>
                 <span>{item.status === "good" ? "긍정 우세" : item.status === "warn" ? "부정 우세" : "평가 엇갈림"}</span>
               </header>
-              <div className="topic-insight-bar" role="img" aria-label={`${item.label}: 긍정 ${item.posPct}%, 부정 ${item.negPct}%`}>
+              <div className="topic-insight-bar" role="img" aria-label={`${item.label}: 긍정 ${item.posPct}%, 복합 ${item.mixedPct}%, 부정 ${item.negPct}%`}>
                 <i className="positive" style={{ width: `${item.posPct}%` }} />
                 <i className="mixed" style={{ width: `${item.mixedPct}%` }} />
                 <i className="negative" style={{ width: `${item.negPct}%` }} />
