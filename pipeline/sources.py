@@ -145,6 +145,21 @@ def verify_candidates(page, cands: list[dict], name: str, top: int = 5, city_wor
             continue
     return None
 
+
+def rejected_location_platforms(queue: dict) -> list[str]:
+    """Return platforms with same-name candidates rejected because their city did not match."""
+    rejected = []
+    for platform, candidates_for_platform in (queue or {}).items():
+        checks = [
+            candidate.get("verification")
+            for candidate in candidates_for_platform
+            if isinstance(candidate, dict) and isinstance(candidate.get("verification"), dict)
+        ]
+        if checks and any(check.get("name_match") and not check.get("city_match") for check in checks):
+            rejected.append(platform)
+    return rejected
+
+
 def ko_from_title(title: str) -> str:
     name = re.split(r"\s*(?:,|\||예약| - )", title)[0].strip()
     return re.sub(r"\s*(?:사진|리뷰|후기|가격|특가|최저가|할인)(?:\s.*)?$", "", name).strip()
