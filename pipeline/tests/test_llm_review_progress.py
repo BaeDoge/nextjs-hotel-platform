@@ -72,7 +72,7 @@ class LlmReviewProgressTests(unittest.TestCase):
         self.assertEqual(urlopen.call_count, 2)
         self.assertTrue(all(call.kwargs["timeout"] == 9 for call in urlopen.call_args_list))
         self.assertIn("요청 진행 1/2", output.getvalue())
-        self.assertIn("2/2 묶음 완료", output.getvalue())
+        self.assertIn("진행 2/2", output.getvalue())
 
     def test_failed_batch_logs_the_error_and_continues(self):
         reviews = [
