@@ -101,9 +101,19 @@ class BatchStateTests(unittest.TestCase):
         self.assertFalse(is_publishable_result(payload))
         self.assertFalse(is_publishable_result(None))
 
-    def test_successful_result_is_deployable(self):
+    def test_successful_supabase_upload_is_deployable(self):
         from batch import is_publishable_result
-        self.assertTrue(is_publishable_result({"info": {"slug": "example-hotel"}}))
+        self.assertTrue(is_publishable_result({
+            "info": {"slug": "example-hotel"},
+            "_pipeline": {"supabase_upload": {"status": "uploaded", "ok": True}},
+        }))
+
+    def test_upload_failure_is_not_deployable(self):
+        from batch import is_publishable_result
+        self.assertFalse(is_publishable_result({
+            "info": {"slug": "example-hotel"},
+            "_pipeline": {"supabase_upload": {"status": "failed", "ok": False}},
+        }))
 
     def test_empty_collection_is_insufficient_data(self):
         result = state_from_result(self.row, None, 1, self.now.isoformat(), self.now.isoformat(), self.args())
