@@ -42,6 +42,42 @@ def response_for_request(request, timeout):
 
 
 class LlmReviewProgressTests(unittest.TestCase):
+    def test_direct_review_endpoint_overrides_omniroute_and_does_not_forward_its_key(self):
+        reviews = [{"text": "部屋がきれいでした。", "lang": "ja"}]
+
+        def direct_response(request, timeout):
+            self.assertEqual(request.full_url, "http://127.0.0.1:8080/v1/chat/completions")
+            header_names = {name.lower() for name, _value in request.header_items()}
+            self.assertNotIn("authorization", header_names)
+            self.assertEqual(timeout, 120)
+            return response_for_request(request, timeout)
+
+        with (
+            patch.dict(os.environ, {
+                "REVIEW_LLM_BASE_URL": "http://127.0.0.1:8080/v1",
+                "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
+                "OMNIROUTE_API_KEY": "must-not-be-forwarded",
+                "OMNIROUTE_MODEL": "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf",
+                "OMNIROUTE_TRANSLATE_EN": "true",
+            }, clear=True),
+            patch("urllib.request.urlopen", side_effect=direct_response) as urlopen,
+        ):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                result = translate_reviews(reviews, batch_size=1)
+
+        self.assertEqual(result["translated"], 1)
+        self.assertEqual(result["failed"], 0)
+        self.assertEqual(urlopen.call_count, 1)
+        self.assertIn("직접 llama-server", output.getvalue())
+
+    def test_omniroute_still_requires_its_api_key_when_no_direct_endpoint(self):
+        with patch.dict(os.environ, {
+            "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
+        }, clear=True):
+            from llm_reviews import enabled
+            self.assertFalse(enabled())
+
     def test_translation_reports_each_batch_and_uses_configured_timeout(self):
         reviews = [
             {"text": "The room was clean.", "lang": "en"},
@@ -71,8 +107,8 @@ class LlmReviewProgressTests(unittest.TestCase):
         self.assertEqual(result["failed"], 0)
         self.assertEqual(urlopen.call_count, 2)
         self.assertTrue(all(call.kwargs["timeout"] == 9 for call in urlopen.call_args_list))
-        self.assertIn("1/2 묶음 요청 중", output.getvalue())
-        self.assertIn("2/2 묶음 완료", output.getvalue())
+        self.assertIn("요청 진행 1/2", output.getvalue())
+        self.assertIn("진행 2/2", output.getvalue())
 
     def test_failed_batch_logs_the_error_and_continues(self):
         reviews = [
@@ -100,7 +136,7 @@ class LlmReviewProgressTests(unittest.TestCase):
         self.assertEqual(result["translated"], 1)
         self.assertEqual(result["failed"], 1)
         self.assertIn("TimeoutError: local model timed out", output.getvalue())
-        self.assertIn("2/2 묶음 요청 중", output.getvalue())
+        self.assertIn("요청 진행 2/2", output.getvalue())
 
     def test_default_batches_are_bounded_by_count_and_characters(self):
         reviews = [
@@ -141,7 +177,45 @@ class LlmReviewProgressTests(unittest.TestCase):
             self.assertLessEqual(sum(len(item["text"]) for item in items), 400)
             self.assertTrue(all(len(item["text"]) <= 200 for item in items))
             self.assertLessEqual(payload["max_tokens"], 2000)
+            self.assertEqual(payload["response_format"]["type"], "json_schema")
+            self.assertTrue(payload["response_format"]["json_schema"]["strict"])
+            self.assertEqual(
+                payload["response_format"]["json_schema"]["schema"]["required"],
+                ["items"],
+            )
+            self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": False})
+            self.assertEqual(payload["reasoning_effort"], "none")
+            self.assertFalse(payload["stream"])
 
+
+    def test_stops_after_two_consecutive_invalid_json_batches(self):
+        reviews = [
+            {"text": "Great room.", "lang": "en"},
+            {"text": "Friendly staff.", "lang": "en"},
+            {"text": "Good breakfast.", "lang": "en"},
+        ]
+        def invalid_response():
+            return io.BytesIO(json.dumps({
+                "choices": [{"finish_reason": "stop", "message": {"content": "not json"}}]
+            }).encode("utf-8"))
+        with (
+            patch.dict(os.environ, {
+                "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
+                "OMNIROUTE_API_KEY": "local-test",
+                "OMNIROUTE_BATCH_SIZE": "1",
+                "OMNIROUTE_PROGRESS_EVERY": "10",
+            }, clear=True),
+            patch("urllib.request.urlopen", side_effect=[invalid_response(), invalid_response()]) as urlopen,
+        ):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                result = translate_reviews(reviews)
+
+        self.assertEqual(urlopen.call_count, 2)
+        self.assertTrue(result["stopped_early"])
+        self.assertEqual(result["skipped"], 1)
+        self.assertEqual(result["failed"], 2)
+        self.assertIn("남은 1건 처리를 중단", output.getvalue())
 
     def test_empty_model_content_logs_finish_reason_and_reasoning_length(self):
         reviews = [{"text": "Clean room.", "lang": "en"}]
@@ -212,6 +286,33 @@ class LlmReviewProgressTests(unittest.TestCase):
         self.assertIn("invalid model JSON", output.getvalue())
         self.assertIn("finish_reason='length'", output.getvalue())
         self.assertNotIn("not json", output.getvalue())
+
+
+    def test_markdown_fenced_top_level_array_is_normalized(self):
+        reviews = [{"text": "Great location.", "lang": "en"}]
+        model_content = """```json
+[
+  {"id": 0, "translation_ko": "위치가 훌륭합니다."}
+]
+```"""
+        payload = {"choices": [{"finish_reason": "stop", "message": {
+            "content": model_content
+        }}]}
+        response = io.BytesIO(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+        with (
+            patch.dict(os.environ, {
+                "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
+                "OMNIROUTE_API_KEY": "local-test",
+            }, clear=True),
+            patch("urllib.request.urlopen", return_value=response),
+        ):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                result = translate_reviews(reviews, batch_size=1)
+
+        self.assertEqual(result["translated"], 1)
+        self.assertEqual(result["failed"], 0)
+        self.assertEqual(reviews[0]["analysis_text"], "위치가 훌륭합니다.")
 
 
 

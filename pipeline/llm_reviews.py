@@ -1,7 +1,7 @@
-"""Optional multilingual review translation via a local OpenAI-compatible OmniRoute endpoint.
+"""Optional multilingual review translation and classification via a local LLM API.
 
-Raw review text is sent only to the configured local endpoint and is never written
-back to hotel JSON. The returned Korean translations are used in-memory for analysis.
+A direct REVIEW_LLM_BASE_URL (recommended for a shared llama-server) takes precedence
+over the legacy OmniRoute endpoint. Raw review text is never written to hotel JSON.
 """
 from __future__ import annotations
 
@@ -13,12 +13,33 @@ import urllib.request
 from typing import Any
 
 
+def _review_endpoint_override() -> str:
+    """Optional direct llama-server endpoint; takes precedence over OmniRoute."""
+    return os.getenv("REVIEW_LLM_BASE_URL", "").strip().rstrip("/")
+
+
 def _endpoint() -> str:
-    return os.getenv("OMNIROUTE_BASE_URL", "").rstrip("/")
+    return _review_endpoint_override() or os.getenv("OMNIROUTE_BASE_URL", "").strip().rstrip("/")
+
+
+def _api_key() -> str:
+    # Never forward the OmniRoute credential to the direct llama-server endpoint.
+    if _review_endpoint_override():
+        return os.getenv("REVIEW_LLM_API_KEY", "").strip()
+    return os.getenv("OMNIROUTE_API_KEY", "").strip()
+
+
+def _request_headers() -> dict[str, str]:
+    headers = {"Content-Type": "application/json"}
+    api_key = _api_key()
+    if api_key:
+        headers["Authorization"] = "Bearer " + api_key
+    return headers
 
 
 def enabled() -> bool:
-    return bool(_endpoint() and os.getenv("OMNIROUTE_API_KEY"))
+    direct_endpoint = _review_endpoint_override()
+    return bool(_endpoint() and (direct_endpoint or _api_key()))
 
 
 def _positive_int_env(name: str, default: int, *, minimum: int, maximum: int) -> int:
@@ -68,29 +89,73 @@ def _make_chunks(
 
 
 def _parse_model_json(raw: str) -> dict[str, Any]:
-    """Parse JSON returned by a model, tolerating fences and surrounding prose."""
+    """Parse model JSON, tolerating Markdown fences and top-level item arrays."""
     text = (raw or "").strip()
     if not text:
         raise ValueError("empty model content")
 
-    # Remove a surrounding Markdown code fence without logging the response.
+    # Models may return a fenced JSON block even when JSON mode is requested.
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
         text = re.sub(r"\s*```$", "", text).strip()
 
     try:
         parsed = json.loads(text)
-    except json.JSONDecodeError:
-        # Some models prepend/append a short explanation despite the JSON-only prompt.
-        start = text.find("{")
-        end = text.rfind("}")
-        if start < 0 or end <= start:
-            raise
-        parsed = json.loads(text[start : end + 1])
+    except json.JSONDecodeError as original_error:
+        # Recover a JSON object/array surrounded by a short explanation.
+        candidates = []
+        for opening, closing in (("{", "}"), ("[", "]")):
+            start = text.find(opening)
+            end = text.rfind(closing)
+            if start >= 0 and end > start:
+                candidates.append((start, text[start : end + 1]))
+        parsed = None
+        for _start, candidate in sorted(candidates, key=lambda item: item[0]):
+            try:
+                parsed = json.loads(candidate)
+                break
+            except json.JSONDecodeError:
+                continue
+        if parsed is None:
+            raise original_error
 
+    # Some model/template combinations return the item list at the root.
+    # Normalize it to the canonical shape used by the rest of this module.
+    if isinstance(parsed, list):
+        parsed = {"items": parsed}
     if not isinstance(parsed, dict) or not isinstance(parsed.get("items"), list):
         raise ValueError("model JSON must contain an items array")
     return parsed
+
+
+def _translation_response_format() -> dict[str, Any]:
+    """Strictly constrain translation responses to the expected object shape."""
+    return {
+        "type": "json_schema",
+        "json_schema": {
+            "name": "hotel_review_translations",
+            "strict": True,
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {"type": "integer"},
+                                "translation_ko": {"type": "string"},
+                            },
+                            "required": ["id", "translation_ko"],
+                            "additionalProperties": False,
+                        },
+                    },
+                },
+                "required": ["items"],
+                "additionalProperties": False,
+            },
+        },
+    }
 
 def translate_reviews(
     reviews: list[dict[str, Any]],
@@ -141,9 +206,15 @@ def translate_reviews(
     )
     translated = 0
     failed = 0
+    skipped = 0
+    consecutive_json_failures = 0
+    stopped_early = False
+    progress_every = _positive_int_env("OMNIROUTE_PROGRESS_EVERY", 10, minimum=1, maximum=100)
     started = time.monotonic()
+    endpoint_label = "직접 llama-server" if _review_endpoint_override() else "OmniRoute"
     print(
-        f"  (LLM 번역) 시작: 외국어 후기 {len(pending)}건, {len(chunks)}개 묶음, "
+        f"  (LLM 번역) 요청 대상: {endpoint_label} | "
+        f"외국어 후기 {len(pending)}건, {len(chunks)}개 묶음, "
         f"요청 제한 {timeout}초/묶음, 최대 {size}건·{max_batch_chars}자/묶음, "
         f"최대 {max_review_chars}자/후기, 출력 상한 {max_tokens}토큰",
         flush=True,
@@ -181,23 +252,25 @@ def translate_reviews(
             ],
             "temperature": 0.1,
             "max_tokens": batch_max_tokens,
+            "response_format": _translation_response_format(),
+            "chat_template_kwargs": {"enable_thinking": False},
+            "reasoning_effort": "none",
+            "stream": False,
         }).encode("utf-8")
         request = urllib.request.Request(
             _endpoint() + "/chat/completions",
             data=body,
             method="POST",
-            headers={
-                "Authorization": "Bearer " + os.environ["OMNIROUTE_API_KEY"],
-                "Content-Type": "application/json",
-            },
+            headers=_request_headers(),
         )
 
         batch_started = time.monotonic()
-        print(
-            f"  (LLM 번역) {batch_index}/{len(chunks)} 묶음 요청 중 "
-            f"({len(chunk)}건, 입력 {input_chars}자, 출력 최대 {batch_max_tokens}토큰)...",
-            flush=True,
-        )
+        if batch_index == 1 or batch_index % progress_every == 0 or batch_index == len(chunks):
+            print(
+                f"  (LLM 번역) 요청 진행 {batch_index}/{len(chunks)} "
+                f"({len(chunk)}건, 출력 상한 {batch_max_tokens}토큰)",
+                flush=True,
+            )
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 http_status = getattr(response, "status", None)
@@ -241,12 +314,15 @@ def translate_reviews(
                     if isinstance(exc, json.JSONDecodeError)
                     else f", validation_error={str(exc)[:100]!r}"
                 )
+                content_equals_reasoning = isinstance(reasoning, str) and raw == reasoning
                 raise ValueError(
                     f"invalid model JSON ({type(exc).__name__}{parse_detail}, "
                     f"finish_reason={finish_reason!r}, content_chars={len(raw)}, "
-                    f"reasoning_chars={reasoning_chars})"
+                    f"reasoning_chars={reasoning_chars}, "
+                    f"content_equals_reasoning={content_equals_reasoning})"
                 ) from exc
 
+            consecutive_json_failures = 0
             mapped: dict[int, str] = {}
             for item in parsed["items"]:
                 if not isinstance(item, dict) or "id" not in item:
@@ -269,28 +345,42 @@ def translate_reviews(
                     failed += 1
                     batch_failed += 1
             elapsed = time.monotonic() - batch_started
-            print(
-                f"  (LLM 번역) {batch_index}/{len(chunks)} 묶음 완료: "
-                f"{batch_translated}건 성공 / {batch_failed}건 실패 "
-                f"({elapsed:.1f}초)",
-                flush=True,
-            )
+            if batch_index % progress_every == 0 or batch_index == len(chunks):
+                print(
+                    f"  (LLM 번역) 진행 {batch_index}/{len(chunks)} · "
+                    f"성공 {translated}건 / 실패 {failed}건 ({elapsed:.1f}초)",
+                    flush=True,
+                )
         except Exception as exc:
             failed += len(chunk)
             elapsed = time.monotonic() - batch_started
+            invalid_json = "invalid model JSON" in str(exc) or "empty model content" in str(exc)
+            consecutive_json_failures = consecutive_json_failures + 1 if invalid_json else 0
             print(
-                f"  (LLM 번역) {batch_index}/{len(chunks)} 묶음 실패: "
-                f"{type(exc).__name__}: {str(exc)[:160]} "
-                f"({elapsed:.1f}초, {len(chunk)}건 실패 처리)",
+                f"  (LLM 번역) 묶음 {batch_index} 실패: "
+                f"{type(exc).__name__}: {str(exc)[:180]} ({elapsed:.1f}초)",
                 flush=True,
             )
+            if consecutive_json_failures >= 2:
+                skipped = sum(len(remaining) for remaining in chunks[batch_index:])
+                failed += skipped
+                stopped_early = True
+                print(
+                    f"  (LLM 번역) 동일한 JSON 형식 오류가 연속 {consecutive_json_failures}회 발생해 "
+                    f"남은 {skipped}건 처리를 중단했습니다. 서버의 JSON/추론 설정을 확인하세요.",
+                    flush=True,
+                )
+                break
 
     print(
-        f"  (LLM 번역) 종료: {translated}건 성공 / {failed}건 실패 "
-        f"({time.monotonic() - started:.1f}초)",
+        f"  (LLM 번역) 종료: 성공 {translated}건 / 실패 {failed - skipped}건 / "
+        f"미시도 {skipped}건 ({time.monotonic() - started:.1f}초)",
         flush=True,
     )
-    return {"enabled": True, "translated": translated, "failed": failed, "model": model}
+    return {
+        "enabled": True, "translated": translated, "failed": failed - skipped,
+        "skipped": skipped, "stopped_early": stopped_early, "model": model,
+    }
 
 
 def classify_reviews(
@@ -347,6 +437,10 @@ def classify_reviews(
     ]
     classified = 0
     failed = 0
+    skipped = 0
+    consecutive_json_failures = 0
+    stopped_early = False
+    progress_every = _positive_int_env("OMNIROUTE_PROGRESS_EVERY", 10, minimum=1, maximum=100)
     started = time.monotonic()
     print(
         f"  (후기 분류) 전체 {len(pending)}건, {len(chunks)}개 묶음으로 진행합니다.",
@@ -399,15 +493,15 @@ def classify_reviews(
             ],
             "temperature": 0.0,
             "max_tokens": batch_max_tokens,
+            "response_format": {"type": "json_object"},
+            "chat_template_kwargs": {"enable_thinking": False},
+            "stream": False,
         }).encode("utf-8")
         request = urllib.request.Request(
             _endpoint() + "/chat/completions",
             data=body,
             method="POST",
-            headers={
-                "Authorization": "Bearer " + os.environ["OMNIROUTE_API_KEY"],
-                "Content-Type": "application/json",
-            },
+            headers=_request_headers(),
         )
 
         try:
@@ -419,6 +513,7 @@ def classify_reviews(
             message = choices[0].get("message") if isinstance(choices[0], dict) else None
             raw = message.get("content") if isinstance(message, dict) else ""
             parsed = _parse_model_json(raw if isinstance(raw, str) else "")
+            consecutive_json_failures = 0
             allowed_ids = {index for index, _review, _text in chunk}
             mapped = {}
             for item in parsed["items"]:
@@ -471,29 +566,39 @@ def classify_reviews(
                 }
                 classified += 1
 
-            print(
-                f"  (후기 분류) {batch_index}/{len(chunks)} 묶음 완료: "
-                f"{sum(1 for index, _review, _text in chunk if index in mapped and mapped[index].get('sentiment') in {'positive', 'negative', 'mixed', 'neutral'})}건 분류",
-                flush=True,
-            )
+            if batch_index % progress_every == 0 or batch_index == len(chunks):
+                print(
+                    f"  (후기 분류) 진행 {batch_index}/{len(chunks)} · "
+                    f"분류 {classified}건 / 미분류 {failed}건",
+                    flush=True,
+                )
         except Exception as exc:
             for _index, review, _text in chunk:
                 review.pop("classification", None)
             failed += len(chunk)
+            invalid_json = "model JSON" in str(exc) or "empty model content" in str(exc)
+            consecutive_json_failures = consecutive_json_failures + 1 if invalid_json else 0
             print(
-                f"  (후기 분류) {batch_index}/{len(chunks)} 묶음 실패: "
+                f"  (후기 분류) 묶음 {batch_index} 실패: "
                 f"{type(exc).__name__}: {str(exc)[:160]}",
                 flush=True,
             )
+            if consecutive_json_failures >= 2:
+                skipped = sum(len(remaining) for remaining in chunks[batch_index:])
+                failed += skipped
+                stopped_early = True
+                print(
+                    f"  (후기 분류) JSON 오류가 연속 2회 발생해 남은 {skipped}건을 중단했습니다.",
+                    flush=True,
+                )
+                break
 
     print(
-        f"  (후기 분류) 완료: {classified}건 분류 / {failed}건 미분류 "
-        f"({time.monotonic() - started:.1f}초)",
+        f"  (후기 분류) 종료: 성공 {classified}건 / 실패 {failed - skipped}건 / "
+        f"미시도 {skipped}건 ({time.monotonic() - started:.1f}초)",
         flush=True,
     )
     return {
-        "enabled": True,
-        "classified": classified,
-        "failed": failed,
-        "model": model,
+        "enabled": True, "classified": classified, "failed": failed - skipped,
+        "skipped": skipped, "stopped_early": stopped_early, "model": model,
     }

@@ -131,7 +131,7 @@ def verify_candidates(page, cands: list[dict], name: str, top: int = 5, city_wor
             page.goto(c["url"], wait_until="domcontentloaded")
             page.wait_for_timeout(2500)
             head = page.title() + " " + page.inner_text("body")[:2000]
-            name_ok = coverage(name, head) >= 1.0
+            name_ok = coverage(name, head) >= 0.80
             head_folded = head.casefold()
             city_ok = not expected_cities or any(city in head_folded for city in expected_cities)
             c["verification"] = {
@@ -340,19 +340,26 @@ def fetch_agoda(page, url, limit=300):
             for n in (range(int(b[key]) + 1, int(b[key]) + 40) if key else []):
                 if len(rows) >= limit: break
                 data = page.evaluate("async ([u, b]) => { const r = await fetch(u, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b), credentials: 'include'}); return r.ok ? await r.json() : null; }", [u, {**b, key: n}])
-                if not data or not absorb(_agoda_rows([(u, data)])): break
+                if not data:
+                    break
+                allcap.append((u, data, "POST", json.dumps({**b, key: n})))
+                if not absorb(_agoda_rows([(u, data)])):
+                    break
                 pause(page, 700, 1500)
     finally: page.remove_listener("response", on_resp)
     kr = [sc for c, sc in rows if c in KR]
+    parsed_reviews = _reviews_from(allcap, 10, False)
+    base.texts = [(value[0], value[1], value[3]) for _, value in parsed_reviews if value[3]]
     if len(rows) < MIN_SAMPLE:
         if DEBUG_DIR: (DEBUG_DIR / "agoda_responses.json").write_text(json.dumps({"request": req.get("r"), "responses": [[u, str(d)[:3000]] for u, d in allcap]}, ensure_ascii=False, indent=1), encoding="utf-8")
-        base.note += f" | 리뷰어 국적 표본 {len(rows)}건(한국인 {len(kr)}건)으로 부족해 공식 평점 유지"; return base
+        base.note += f" | 리뷰어 국적 표본 {len(rows)}건(한국인 {len(kr)}건), 후기 텍스트 {len(base.texts)}건"; return base
     by = {}
     for c, sc in rows: by.setdefault(c, []).append(sc)
     avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
     return Result("agoda", url, rating_all=(base.rating_all or avg([sc for _, sc in rows])), count_all=(base.count_all or len(rows)), sample_all=avg([sc for _, sc in rows]), sample_n=len(rows), kr_basis="country", rating_kr=avg(kr) if len(kr) >= MIN_KR else None, count_kr=len(kr),
                   nations=[{"country": c, "count": len(v), "avg_rating": avg(v)} for c, v in by.items()],
-                  note=f"리뷰 표본 {len(rows)}건 기준(공식 {base.rating_all}/{base.count_all}건)" + ("" if len(kr) >= MIN_KR else f", 한국인 {len(kr)}건(표본 부족으로 평점 제외)"))
+                  texts=base.texts,
+                  note=f"리뷰 표본 {len(rows)}건 기준(공식 {base.rating_all}/{base.count_all}건), 후기 텍스트 {len(base.texts)}건" + ("" if len(kr) >= MIN_KR else f", 한국인 {len(kr)}건(표본 부족으로 평점 제외)"))
 
 # ---------- 플랫폼 공통 리뷰 표본 수집: 화면이 부르는 JSON에서 리뷰({점수, 국적/언어/본문})를 찾아 한국인/전체로 나눈다 ----------
 SCORE_KEYS = ("reviewScore", "rating", "ratingValue", "score", "overallScore", "ratingScore", "reviewScoreWithDescription")
@@ -494,9 +501,9 @@ def sample_reviews(page, url, scale=10, limit=300, tag="", all_ko=False, trigger
     ko = [r for r in rows if r[0]]; by = {}
     for r in rows: by[r[2]] = by.get(r[2], 0) + 1
     avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
-    if len(rows) < MIN_SAMPLE and tag:
+    if len(rows) < MIN_SAMPLE and tag and DEBUG_DIR:
         _diag(tag, scale, allcap)
-        if DEBUG_DIR: (DEBUG_DIR / f"{tag}_responses.json").write_text(json.dumps([[c[0], str(c[1])[:2000]] for c in allcap[:40]], ensure_ascii=False, indent=1), encoding="utf-8")
+        (DEBUG_DIR / f"{tag}_responses.json").write_text(json.dumps([[c[0], str(c[1])[:2000]] for c in allcap[:40]], ensure_ascii=False, indent=1), encoding="utf-8")
     return {"n": len(rows), "n_ko": len(ko), "all_mean": avg([r[1] for r in rows]), "ko_mean": avg([r[1] for r in ko]), "basis": max(by, key=by.get) if by else "", "texts": [(r[0], r[1], r[3]) for r in rows[:400]]}
 
 def merge_sample(base, s):
@@ -537,13 +544,24 @@ def fetch_rakuten(page, url, limit=0):
     else: return Result("rakuten", url, note="평점 문구 못 찾음: --debug HTML 확인")
     return Result("rakuten", url, rating_all=round(rating / 5 * 10, 2), count_all=count, note="5점 만점 환산")
 
-def fetch_ikyu(page, url, limit=0):
-    """잇큐(일본 현지 예약) 한국어 리뷰 페이지: '종합 점수 4.08 (35)' (5점 만점)"""
+def fetch_ikyu(page, url, limit=300):
+    """잇큐 해외호텔. 일본어/한국어 페이지에서 평점과 후기 표본을 읽는다."""
     url = re.sub(r"(ikyu\.com/ko-kr/\d+)/?.*", r"\1/review/", url)
     page.goto(url, wait_until="domcontentloaded"); page.wait_for_timeout(3500)
-    m = re.search(r"종합 점수\s*(\d\.\d+)\s*\(([\d,]+)\)", page.inner_text("body"))
-    if not m: return Result("ikyu", url, note="종합 점수 못 찾음: --debug HTML 확인")
-    return Result("ikyu", url, rating_all=round(float(m.group(1)) / 5 * 10, 2), count_all=int(m.group(2).replace(",", "")), note="5점 만점 환산")
+    body = page.inner_text("body")
+    m = (
+        re.search(r"종합 점수\s*(\d\.\d+)\s*\(([\d,]+)\)", body)
+        or re.search(r"(\d\.\d)\s*(?:すばらしい|非常に良い|良い)?\s*[（(]([\d,]+)件[）)]", body)
+        or re.search(r"([\d,]+)件のクチコミ[\s\S]{0,80}?(\d\.\d)", body)
+    )
+    if not m:
+        return Result("ikyu", url, note="평점/리뷰 수를 찾지 못함: --debug HTML 확인")
+    if "件のクチコミ" in m.group(0):
+        count, rating = int(m.group(1).replace(",", "")), float(m.group(2))
+    else:
+        rating, count = float(m.group(1)), int(m.group(2).replace(",", ""))
+    base = Result("ikyu", url, rating_all=round(rating / 5 * 10, 2), count_all=count, note="5점 만점 환산")
+    return merge_sample(base, sample_reviews(page, url, 5, limit or 300, "ikyu"))
 
 def google_reviews(page, place_url, limit=300):
     """구글 지도 리뷰 탭을 열고 리뷰 위에서 마우스 휠로 스크롤하며 읽는다. '번역 제공' 표시가 없고 한글이 있는 리뷰만 한국어 원문으로 본다.
@@ -585,8 +603,10 @@ def google_reviews(page, place_url, limit=300):
 def fetch_google(page, name, city="Osaka", limit=300):
     """구글 지도 검색 → 장소 페이지(h1 이름 일치)일 때 평점(5점 만점)과 한국어 리뷰를 읽는다"""
     page.goto("https://www.google.com/maps/search/" + up.quote(f"{name} {city}") + "?hl=en", wait_until="domcontentloaded"); page.wait_for_timeout(5000)
-    h1 = page.query_selector("h1"); head = h1.inner_text() if h1 else ""
-    if coverage(name, head) < 1.0: return Result("google", page.url, note=f"장소 페이지로 바로 연결되지 않음(h1='{head[:30]}'): --debug 확인")
+    h1 = page.query_selector("h1")
+    head = (page.title() or "") + " " + (h1.inner_text() if h1 else "") + " " + page.inner_text("body")[:2000]
+    if coverage(name, head) < 0.80:
+        return Result("google", page.url, note=f"장소 페이지명 일치율 부족({coverage(name, head):.2f}): --debug 확인")
     html = page.content(); r = re.search(r'aria-label="(\d\.\d) stars?\s*"', html); n = re.search(r"([\d,]+)\s+reviews", html)
     if not r: return Result("google", page.url, note="별점 못 찾음: --debug 확인")
     res = Result("google", page.url, rating_all=round(float(r.group(1)) / 5 * 10, 2), count_all=int(n.group(1).replace(",", "")) if n else 0, note="5점 만점 환산")
@@ -604,18 +624,20 @@ PLATFORMS = {
     "trip":        {"site": "trip.com/hotels", "pat": r"trip\.com/hotels/.*detail", "fetch": fetch_sampled("trip", 10)},
     "yanolja":     {"site": "nol.yanolja.com/stay/overseas", "pat": r"nol\.yanolja\.com/stay/overseas/[\w-]+", "fetch": fetch_yanolja},
     "agoda":       {"site": "agoda.com", "pat": r"agoda\.com/[\w-]+/hotel/[\w-]+\.html", "fetch": fetch_agoda},               # *
-    "tripadvisor": {"site": "tripadvisor.com", "pat": r"tripadvisor\.[\w.]+/Hotel_Review-[\w-]+\.html", "fetch": fetch_generic("tripadvisor", 5)},  # *
-    "klook":       {"site": "klook.com", "pat": r"klook\.com/[\w-]*/?hotels?/(?:detail|hotel)/[\w-]+", "fetch": fetch_generic("klook", 5)},        # *
+    "tripadvisor": {"site": "tripadvisor.com", "pat": r"tripadvisor\.[\w.]+/Hotel_Review-[\w-]+\.html", "fetch": fetch_sampled("tripadvisor", 5)},  # *
+    "klook":       {"site": "klook.com", "pat": r"klook\.com/[\w-]*/?hotels?/(?:detail|hotel)/[\w-]+", "fetch": fetch_sampled("klook", 5)},        # *
     "rakuten":     {"site": "travel.rakuten.com", "pat": r"travel\.rakuten\.com/.*hotel", "fetch": fetch_rakuten},                                # *
     "myrealtrip":  {"site": "myrealtrip.com", "pat": r"myrealtrip\.com/.*(?:accommodation|stay|hotel)", "fetch": fetch_generic("myrealtrip", 5, korean=True)},  # *
     "triple":      {"site": "triple.guide", "pat": r"triple\.guide/pois/[\w-]+", "fetch": fetch_generic("triple", 5, korean=True)},                   # * 한국 여행 앱
     "hotelpass":   {"site": "hotelpass.com", "pat": r"hotelpass\.com/.*hotel", "fetch": fetch_generic("hotelpass", 10, korean=True)},            # * 한국 해외호텔 예약
     "interpark":   {"site": "tour.interpark.com", "pat": r"tour\.interpark\.com/.*hotel", "fetch": fetch_generic("interpark", 10, korean=True)},   # * 인터파크 투어
-    "ikyu":        {"site": "ikyu.com/ko-kr", "pat": r"ikyu\.com/ko-kr/\d+", "fetch": fetch_ikyu},                                              # *
+    "ikyu":        {"site": "kaigai.ikyu.com", "pat": r"(?:kaigai\.)?ikyu\.com/(?:ko-kr/)?\d+", "fetch": fetch_ikyu},                              # *
+    "accor":       {"site": "all.accor.com", "pat": r"all\.accor\.com/hotel/[A-Z0-9]+", "fetch": fetch_sampled("accor", 5)},
     "jalan":       {"site": "jalan.net", "pat": r"jalan\.net/yad\d+", "fetch": fetch_generic("jalan", 5)},                                       # *
     "google":      {"direct": fetch_google},                                                                                                      # *
 }
 
-# 기본 실행 목록: 차단되거나 평점을 못 읽던 곳(klook, ikyu, jalan, myrealtrip)은 뺐다. 필요하면 --platforms klook,ikyu 처럼 직접 지정한다.
-DEFAULT_PLATFORMS = ["expedia", "yeogi", "booking", "trip", "yanolja", "agoda", "tripadvisor", "google", "rakuten", "triple", "hotelpass", "interpark"]
+# 기본 실행은 판매·리뷰 상세 페이지가 공개 확인된 해외 플랫폼 중심으로 한다.
+# 국내 OTA 및 추가 후보는 all/kr 탐색 프리셋에서 별도 확인한다.
+DEFAULT_PLATFORMS = ["expedia", "accor", "booking", "trip", "agoda", "tripadvisor", "klook", "ikyu", "google"]
 PRESETS = {"all": ["expedia"] + list(PLATFORMS), "kr": ["yeogi", "yanolja", "triple", "hotelpass", "interpark", "myrealtrip"], "default": DEFAULT_PLATFORMS}

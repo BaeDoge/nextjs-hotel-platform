@@ -15,6 +15,7 @@ from images import download_images
 from kakao import kakao_reviews
 from nearby import nearby as osm_nearby, reverse_geo
 from pipeline_status import collection_exit_code, upload_error_guidance
+from review_quality import evaluate_review_quality, platform_label
 from sources import DEFAULT_PLATFORMS, PLATFORMS, PRESETS, candidates, ko_from_title, korean_name, looks_blocked, resolve_expedia, rejected_location_platforms, sample_expedia, verify_candidates
 
 HANGUL = re.compile(r"[\uac00-\ud7a3]")
@@ -68,7 +69,11 @@ def collect_one(page, url, a, affiliate_url=None):
     (OUT / "debug").mkdir(parents=True, exist_ok=True); sources.DEBUG_DIR = OUT / "debug" if a.debug else None
     limit, ko_limit = (800, 600) if a.deep else (a.limit, a.ko_limit)
     info = resolve_expedia(page, url)
-    print("Expedia:", {k: v for k, v in info.items() if k not in ("images", "final_url", "page_text")}, f"이미지 {len(info['images'])}장")
+    print(
+        f"숙소 확인: {info['name'] or '이름 미확인'} | "
+        f"Expedia {info['rating'] if info['rating'] is not None else '-'}점 "
+        f"({(info['review_count'] or 0):,}건) | 이미지 {len(info['images'])}장"
+    )
     if a.debug and (info["blocked"] or info["error"] or not info["rating"]): dump(page, "expedia")
     if info["blocked"]: print("  ! Expedia가 자동 접속을 차단했습니다. 호텔명은 URL에서 얻었으니 계속 진행하지만 평점/이미지는 비어 있습니다.")
     if not info["name"]: print("호텔명을 얻지 못해 건너뜁니다. out/debug/expedia.* 를 확인하세요."); return None
@@ -82,48 +87,128 @@ def collect_one(page, url, a, affiliate_url=None):
     ko = korean_name(info["name"])
     variants = lambda: [info["name"]] + ([ko] if ko else [])      # 한국어 이름을 얻으면 이후 검색에 같이 사용
     results, queue, reviews, plist = [], {}, [], expand_platforms(a.platforms)
+    platform_text_counts: dict[str, int] = {}
+    platform_attempts: list[dict] = []
 
-    def take(r):                                                   # 후기 문장은 분석용으로만 모으고 JSON에는 남기지 않는다
+    def take(r):  # 본문은 분석용으로만 보관하고 JSON에는 저장하지 않는다.
         d = dict(r.__dict__)
-        for is_ko, sc, tx in (d.pop("texts", []) or []): reviews.append({"source": d["platform"], "score10": sc, "text": tx, "ko": is_ko, "lang": lang_of(tx)})
+        texts = d.pop("texts", []) or []
+        platform_text_counts[d["platform"]] = len(texts)
+        for is_ko, score, text_value in texts:
+            reviews.append({
+                "source": d["platform"], "score10": score, "text": text_value,
+                "ko": is_ko, "lang": lang_of(text_value),
+            })
         return d
 
-    if "expedia" in plist and (info["rating"] or info["review_count"]):
-        r = sample_expedia(page, info["final_url"], info["rating"], info["review_count"]); r.url = aff; results.append(take(r))
-        print(f"[expedia] 전체 {r.rating_all}({r.count_all}) 한국인 {r.rating_kr}({r.count_kr}) | {r.note}")
-    for key in [k for k in plist if k != "expedia"]:
+    def record_attempt(key, status, *, title="", note="", review_count=0):
+        platform_attempts.append({
+            "platform": key, "status": status, "title": str(title or "")[:90],
+            "note": str(note or "")[:180], "review_count": int(review_count or 0),
+            "collected_texts": platform_text_counts.get(key, 0),
+        })
+
+    if "expedia" in plist:
+        if info["rating"] or info["review_count"]:
+            r = sample_expedia(page, info["final_url"], info["rating"], info["review_count"])
+            r.url = aff
+            results.append(take(r))
+            collected = platform_text_counts.get("expedia", 0)
+            status = "review_success" if collected >= 20 else "rating_only"
+            record_attempt("expedia", status, title=info["name"], note=r.note, review_count=r.count_all)
+        else:
+            record_attempt("expedia", "no_rating", title=info["name"], note="공식 평점과 리뷰 수를 읽지 못함")
+
+    for key in [name for name in plist if name != "expedia"]:
         cfg = PLATFORMS.get(key)
-        if not cfg: print(f"[{key}] 알 수 없는 플랫폼입니다."); continue
-        if not a.ignore_health and health.should_skip(key): print(f"[{key}] 최근 연속 실패로 7일간 건너뜁니다. (--ignore-health로 강제 실행)"); continue
+        if not cfg:
+            record_attempt(key, "unknown", note="등록되지 않은 플랫폼 코드")
+            continue
+        if not a.ignore_health and health.should_skip(key):
+            record_attempt(key, "health_skip", note="연속 실패로 7일 제외 중")
+            continue
+
         def run():
-            if "direct" in cfg: return cfg["direct"](page, info["name"], city, limit), key
-            cands = candidates(page, key, variants())
-            if not cands: return None, "search0"
-            # 검색 결과 제목의 호텔명 일치만으로 채택하지 않는다. 동명이숙소 오수집 방지를 위해 페이지 본문에서 호텔명과 도시를 모두 검증한다.
-            pick = verify_candidates(page, cands, info["name"], city_words=[city, area])
-            if not pick:
-                queue[key] = cands[:5]; return None, f"nomatch|{cands[0]['score']}|{cands[0]['title'][:60]}"
-            return cfg["fetch"](page, pick["url"], limit), pick["title"]
+            if "direct" in cfg:
+                return cfg["direct"](page, info["name"], city, limit), key
+            possible = candidates(page, key, variants())
+            if not possible:
+                return None, "search0"
+            # URL pattern is only discovery. Verify both property name and city on page content.
+            chosen = verify_candidates(page, possible, info["name"], city_words=[city, area])
+            if not chosen:
+                queue[key] = possible[:5]
+                return None, f"nomatch|{possible[0]['score']}|{possible[0]['title'][:60]}"
+            return cfg["fetch"](page, chosen["url"], limit), chosen["title"]
+
         try:
-            r, title = run()
-            if r is None:
-                if title == "search0": print(f"[{key}] 검색 결과 0건 (검색엔진 차단 또는 쿼리 문제)"); health.record(key, False)
-                else: _, sc, t = title.split("|", 2); print(f"[{key}] 자동 매칭 실패(최고 {sc}): {t} → review_queue에 저장")
+            result, title = run()
+            if result is None:
+                if title == "search0":
+                    record_attempt(key, "search0", note="검색 결과 없음 또는 검색엔진 차단")
+                    health.record(key, False)
+                else:
+                    _, score, candidate_title = title.split("|", 2)
+                    record_attempt(key, "match_failed", title=candidate_title, note=f"최고 후보 유사도 {score}; 검수 대기열 저장")
                 continue
-            empty = lambda x: x.rating_all is None and x.rating_kr is None and not x.texts
-            if empty(r) and looks_blocked(page):
-                print(f"[{key}] 봇 차단 화면으로 보입니다.")
+
+            empty = lambda item: item.rating_all is None and item.rating_kr is None and not item.texts
+            if empty(result) and looks_blocked(page):
                 if a.pause_on_block and not a.headless:
-                    input("  브라우저에서 확인/해결한 뒤 Enter를 누르면 한 번 더 시도합니다... "); r, title = run()
-                    if r is None: continue
-                else: print("  (우회 시도는 하지 않습니다. 접근 제한을 우회하지 않습니다. 반복되면 자동으로 제외됩니다.)")
-            if not ko and HANGUL.search(title): ko = ko_from_title(title)                              # 한국어 호텔명 확보
-            results.append(take(r)); health.record(key, not empty(r))
-            print(f"[{key}] {title[:40]} | 전체 {r.rating_all}({r.count_all}) 한국인 {r.rating_kr}({r.count_kr}) | 후기 텍스트 {len(r.texts)}건 | {r.note}")
-            if a.debug and empty(r): dump(page, key)
-        except Exception as e:
-            print(f"[{key}] 오류: {e}"); health.record(key, False)
-            if a.debug: dump(page, key)
+                    input(f"  [{key}] 브라우저에서 확인 후 Enter를 누르면 재시도합니다... ")
+                    result, title = run()
+                    if result is None:
+                        record_attempt(key, "retry_failed", note="차단 확인 후 재시도에서 매칭 실패")
+                        continue
+                else:
+                    record_attempt(key, "blocked", title=title, note="접근 제한 화면")
+                    health.record(key, False)
+                    if a.debug:
+                        dump(page, key)
+                    continue
+
+            if not ko and HANGUL.search(title):
+                ko = ko_from_title(title)
+            row = take(result)
+            collected = platform_text_counts.get(key, 0)
+            results.append(row)
+            health.record(key, collected >= 20)
+            status = (
+                "review_success" if collected >= 20
+                else "few_reviews" if collected > 0
+                else "rating_only" if (result.rating_all is not None or result.rating_kr is not None)
+                else "no_data"
+            )
+            record_attempt(
+                key, status, title=title, note=result.note,
+                review_count=max(result.count_all or 0, result.count_kr or 0),
+            )
+            if a.debug and empty(result):
+                dump(page, key)
+        except Exception as exc:
+            record_attempt(key, "error", note=f"{type(exc).__name__}: {str(exc)[:120]}")
+            health.record(key, False)
+            if a.debug:
+                dump(page, key)
+
+    print()
+    print("[플랫폼 수집 결과]")
+    print(f"{'플랫폼':<14} {'상태':<12} {'공식후기':>9} {'수집본문':>9}  비고")
+    status_labels = {
+        "review_success": "수집 성공", "few_reviews": "표본 부족",
+        "rating_only": "평점만", "no_data": "자료 없음", "no_rating": "평점 없음",
+        "search0": "검색 결과 없음", "match_failed": "매칭 실패",
+        "health_skip": "일시 제외", "blocked": "접근 제한",
+        "retry_failed": "재시도 실패", "error": "오류", "unknown": "미등록",
+    }
+    for item in platform_attempts:
+        print(
+            f"{platform_label(item['platform']):<14} "
+            f"{status_labels.get(item['status'], item['status']):<12} "
+            f"{item['review_count']:>9,} "
+            f"{item['collected_texts']:>9,}  "
+            f"{(item['note'] or item['title'])[:48]}"
+        )
 
     if ko:
         print(f"  (한국어 후기) 카카오 검색 대상: {ko}", flush=True)
@@ -132,9 +217,60 @@ def collect_one(page, url, a, affiliate_url=None):
         print(f"  (한국어 후기) 카카오 검색 결과: {len(kakao_items)}건 추가", flush=True)
     else:
         print("  (한국어 후기) 한국어 호텔명을 확인하지 못해 추가 검색을 건너뜁니다.", flush=True)
-    print(f"  (LLM 번역) 번역 단계 진입: 수집 후기 {len(reviews)}건", flush=True)
+    review_quality = evaluate_review_quality(results, platform_text_counts)
+    print(
+        f"\n[리뷰 수집 검수] {review_quality['successful_platforms']}/"
+        f"{review_quality['eligible_platforms']}개 플랫폼 성공 "
+        f"({review_quality['coverage_percent']:.1f}%) · "
+        f"본문 {review_quality['total_collected_reviews']:,}건 · "
+        f"기준 {'통과' if review_quality['passed'] else '미달'}"
+    )
+    if not review_quality["passed"]:
+        quarantine_dir = OUT / "quarantine"
+        quarantine_dir.mkdir(parents=True, exist_ok=True)
+        safe_info = {
+            key: value for key, value in info.items()
+            if key not in {"page_text", "images", "final_url"}
+        }
+        safe_info["image_count"] = len(info.get("images") or [])
+        quarantine_payload = {
+            "status": "quarantined",
+            "reason": "review_quality_gate_failed",
+            "info": safe_info,
+            "platform_results": results,
+            "platform_attempts": platform_attempts,
+            "review_queue": queue,
+            "review_quality": review_quality,
+            "created_at": dt.datetime.now().astimezone().isoformat(),
+        }
+        stamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+        quarantine_path = quarantine_dir / f"{info['slug'] or 'hotel'}_{stamp}.json"
+        quarantine_path.write_text(
+            json.dumps(quarantine_payload, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        print("등록 보류: 리뷰 수집 검수 기준을 충족하지 못했습니다.")
+        for reason in review_quality["reasons"]:
+            print(f"  - {reason}")
+        print(f"검수 보고서: {quarantine_path}")
+        print("기존에 등록된 숙소 정보는 변경하지 않았습니다.")
+        return {
+            "_quarantined": True,
+            "info": {"slug": info.get("slug")},
+            "review_quality": review_quality,
+            "_pipeline": {"validation": {"status": "quarantined", "ok": False}},
+        }
+
+    print(f"\n[후기 분석] 원문 {len(reviews):,}건 수집 완료. LLM 번역을 시작합니다.", flush=True)
     translation_stats = translate_reviews(reviews)
-    classification_stats = classify_reviews(reviews, TOPIC_CATALOG)
+    if translation_stats.get("stopped_early"):
+        classification_stats = {
+            "enabled": True, "classified": 0, "failed": 0,
+            "skipped": len(reviews), "stopped_early": True,
+        }
+        print("후기 분류는 번역 JSON 오류가 반복되어 생략했습니다.", flush=True)
+    else:
+        classification_stats = classify_reviews(reviews, TOPIC_CATALOG)
     analysis = analyze(reviews, evidence=a.evidence)
     if analysis:
         for source in analysis["sources"]:
@@ -142,7 +278,12 @@ def collect_one(page, url, a, affiliate_url=None):
             source["collected_texts"] = source["n"]
             source["total_reviews"] = (platform or {}).get("count_all")
         print(f"외국어 후기 번역: {translation_stats['translated']}건 완료" if translation_stats["enabled"] else "외국어 후기 번역: 비활성화")
-        print(f"후기 감정 분류: {classification_stats['classified']}건 완료 / {classification_stats['failed']}건 미분류" if classification_stats["enabled"] else "후기 감정 분류: 모델 접속 설정이 없어 미실행")
+        if classification_stats.get("stopped_early"):
+            print("후기 감정 분류: JSON 응답 오류 반복으로 중단")
+        elif classification_stats["enabled"]:
+            print(f"후기 감정 분류: {classification_stats['classified']}건 완료 / {classification_stats['failed']}건 미분류")
+        else:
+            print("후기 감정 분류: 모델 접속 설정이 없어 미실행")
         for source in analysis["sources"]:
             total = source.get("total_reviews")
             total_label = f" / 플랫폼 전체 평점 모수 {total:,}건" if isinstance(total, int) and total else ""
@@ -169,9 +310,12 @@ def collect_one(page, url, a, affiliate_url=None):
     summary = make_summary(results, analysis); print("소개 문장:", summary)
     nat = (next((r for r in results if r.get("sample_all") and r.get("rating_kr") and r["count_kr"] >= 20 and r.get("nations")), None)
            or next((r for r in results if r.get("nations")), None))
-    extra = {"analysis": analysis, "lat": ll[0] if ll else None, "lng": ll[1] if ll else None, "nations_source": (nat or {}).get("platform"),
+    extra = {"analysis": analysis, "review_quality": review_quality,
+             "lat": ll[0] if ll else None, "lng": ll[1] if ll else None, "nations_source": (nat or {}).get("platform"),
              "area": area, "region": area, "region_slug": region_slug, "country_code": cc, "country": geo.get("country")}
-    payload = {"info": info, "results": results, "review_queue": queue, "name_ko": ko, "summary_ko": summary, "affiliate_url": aff, **extra}
+    payload = {"info": info, "results": results, "review_queue": queue,
+               "platform_attempts": platform_attempts, "review_quality": review_quality,
+               "name_ko": ko, "summary_ko": summary, "affiliate_url": aff, **extra}
     (OUT / f"{info['slug'] or 'hotel'}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     if not a.no_site_data:   # 사이트가 읽는 데이터: 커밋하면 Vercel에 반영된다
         site = pathlib.Path("..") / "data" / "hotels"; site.mkdir(parents=True, exist_ok=True)
@@ -346,6 +490,8 @@ def main():
             result = collect_one(page, input_url, a, affiliate_url=tracked_url)
             if result is None:
                 raise SystemExit(2)
+            if result.get("_quarantined"):
+                raise SystemExit(3)
             if not a.dry_run and not a.no_site_data:
                 from git_deploy import deploy_generated
                 deploy_generated([result.get("info", {}).get("slug")])
@@ -357,7 +503,14 @@ def main():
                     "실패 종료 코드(1)를 반환합니다."
                 )
                 raise SystemExit(exit_code)
+        except KeyboardInterrupt:
+            print("\n수집 작업을 사용자 요청으로 중단했습니다.")
+            raise SystemExit(130)
         finally:
-            context.close()
+            try:
+                context.close()
+            except Exception:
+                # KeyboardInterrupt may already have closed the Playwright context.
+                pass
 
 if __name__ == "__main__": main()
