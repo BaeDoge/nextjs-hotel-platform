@@ -258,7 +258,7 @@ def translate_reviews(
                 ) from exc
 
             consecutive_json_failures = 0
-            mapped: dict[int, str] = []
+            mapped: dict[int, str] = {}
             for item in parsed["items"]:
                 if not isinstance(item, dict) or "id" not in item:
                     continue
