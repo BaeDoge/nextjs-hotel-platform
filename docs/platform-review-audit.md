@@ -44,3 +44,14 @@ Google Hotels, Kayak, HotelsCombined 등 메타검색 채널은 공급자 연결
 ## 5. 로그 표시
 
 플랫폼별 여러 진단 줄을 반복하는 대신 마지막에 플랫폼, 상세 페이지 상태, 공식 후기 수, 수집 본문 수, 간단한 실패 사유를 표로 요약한다. 번역은 첫 묶음, 10개 단위, 마지막 묶음에서만 진행률을 표시한다. 유효하지 않은 JSON이 연속 2회면 나머지 번역을 중단한다.
+
+
+## 6. 후기 LLM 연결 경로 검증 (2026-12-18)
+
+사용자 환경의 동일한 Qwen3.6 모델에 대해 직접 llama-server(8080)와 OmniRoute(20128)를 비교했다.
+
+- 8080 직접 요청: `chat_template_kwargs.enable_thinking=false`, `reasoning_effort=none`, strict JSON Schema 요청에 대해 정상적인 `{"items":[...]}` 본문을 반환했다.
+- 20128 OmniRoute 요청: 요청 본문은 같은 설정이었지만 `finish_reason=length`, `content` 길이 0, `reasoning_content` 길이 1,275, `completion_tokens=256`으로 끝났다. 출력 토큰 예산이 추론에 소모된 상태다.
+- 따라서 이 로컬 구성에서는 OmniRoute가 추론 비활성화 옵션을 하위 llama-server에 기대한 대로 적용하지 못하는 것으로 판단한다.
+- 후기 번역·분류는 `REVIEW_LLM_BASE_URL=http://127.0.0.1:8080/v1`로 직접 연결한다. 기존 `OMNIROUTE_BASE_URL`과 `OMNIROUTE_API_KEY`는 하위 호환으로 남겨 두며, 직접 연결에는 OmniRoute 키를 전달하지 않는다.
+- 블로그 포스트 생성 프로젝트는 기존 OmniRoute 연결을 유지할 수 있으므로 llama-server 모델 인스턴스는 하나만 공유한다.

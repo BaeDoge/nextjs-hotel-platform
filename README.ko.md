@@ -97,6 +97,9 @@ discover.py와 batch.py는 지역 자동 수집 메뉴에서 연속 실행하는
 
 설정 파일은 `pipeline/.env`입니다.
 
+후기 번역·분류는 공유 llama-server에 직접 연결하는 구성을 권장합니다. `pipeline/.env`에
+`REVIEW_LLM_BASE_URL=http://127.0.0.1:8080/v1`을 추가하면 됩니다. 이 설정은 블로그 생성 프로젝트가 사용하는 OmniRoute(`20128`) 설정을 변경하지 않습니다. `REVIEW_LLM_BASE_URL`을 설정하지 않으면 기존 OmniRoute 설정으로 동작합니다.
+
 | 변수 | 용도 |
 | --- | --- |
 | `SUPABASE_URL` | Supabase 프로젝트 URL |
@@ -104,8 +107,10 @@ discover.py와 batch.py는 지역 자동 수집 메뉴에서 연속 실행하는
 | `SUPABASE_SSL_VERIFY` | Supabase HTTPS 인증서 검증 여부. 코드 기본값은 `true`이며, 이 저장소의 사내망용 `.env.example`은 `false`로 설정합니다. 일반 네트워크에서는 `true`를 사용하세요. |
 | `SUPABASE_CA_BUNDLE` | 선택: 인증서 검증을 유지하면서 추가할 사내 CA 인증서(PEM) 파일 경로 |
 | `SUPABASE_SERVICE_KEY` | 기존 환경변수 이름도 하위 호환으로 지원합니다. `SUPABASE_SECRET_KEY`가 우선합니다. |
-| `OMNIROUTE_BASE_URL` | 다국어 후기 번역용 OpenAI 호환 API 주소 (예: `http://127.0.0.1:20128/v1`) |
-| `OMNIROUTE_API_KEY` | 로컬 OmniRoute API 키 |
+| `REVIEW_LLM_BASE_URL` | 선택: 후기 번역·분류용 직접 LLM 주소. 설정하면 OmniRoute보다 우선하며 공유 llama-server는 `http://127.0.0.1:8080/v1` 권장 |
+| `REVIEW_LLM_API_KEY` | 직접 llama-server에 `--api-key`를 설정한 경우만 입력. OmniRoute 키를 이 주소로 전달하지 않습니다. |
+| `OMNIROUTE_BASE_URL` | `REVIEW_LLM_BASE_URL`이 없을 때 사용하는 호환용 OmniRoute API 주소 (예: `http://127.0.0.1:20128/v1`) |
+| `OMNIROUTE_API_KEY` | OmniRoute API 키. 직접 llama-server 연결 시에는 사용하지 않습니다. |
 | `OMNIROUTE_MODEL` | 기본 `Qwen3.6-35B-A3B-UD-Q4_K_M.gguf` |
 | `OMNIROUTE_TIMEOUT` | LLM 번역 묶음별 요청 제한 시간(초), 기본 120. 전체 작업 시간이 아니라 요청 하나의 제한 시간입니다. |
 | `OMNIROUTE_BATCH_SIZE` | 한 묶음에 보낼 최대 후기 수, 기본 4(최대 12). |

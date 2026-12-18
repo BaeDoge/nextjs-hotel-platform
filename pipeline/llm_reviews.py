@@ -1,7 +1,7 @@
-"""Optional multilingual review translation via a local OpenAI-compatible OmniRoute endpoint.
+"""Optional multilingual review translation and classification via a local LLM API.
 
-Raw review text is sent only to the configured local endpoint and is never written
-back to hotel JSON. The returned Korean translations are used in-memory for analysis.
+A direct REVIEW_LLM_BASE_URL (recommended for a shared llama-server) takes precedence
+over the legacy OmniRoute endpoint. Raw review text is never written to hotel JSON.
 """
 from __future__ import annotations
 
@@ -13,12 +13,33 @@ import urllib.request
 from typing import Any
 
 
+def _review_endpoint_override() -> str:
+    """Optional direct llama-server endpoint; takes precedence over OmniRoute."""
+    return os.getenv("REVIEW_LLM_BASE_URL", "").strip().rstrip("/")
+
+
 def _endpoint() -> str:
-    return os.getenv("OMNIROUTE_BASE_URL", "").rstrip("/")
+    return _review_endpoint_override() or os.getenv("OMNIROUTE_BASE_URL", "").strip().rstrip("/")
+
+
+def _api_key() -> str:
+    # Never forward the OmniRoute credential to the direct llama-server endpoint.
+    if _review_endpoint_override():
+        return os.getenv("REVIEW_LLM_API_KEY", "").strip()
+    return os.getenv("OMNIROUTE_API_KEY", "").strip()
+
+
+def _request_headers() -> dict[str, str]:
+    headers = {"Content-Type": "application/json"}
+    api_key = _api_key()
+    if api_key:
+        headers["Authorization"] = "Bearer " + api_key
+    return headers
 
 
 def enabled() -> bool:
-    return bool(_endpoint() and os.getenv("OMNIROUTE_API_KEY"))
+    direct_endpoint = _review_endpoint_override()
+    return bool(_endpoint() and (direct_endpoint or _api_key()))
 
 
 def _positive_int_env(name: str, default: int, *, minimum: int, maximum: int) -> int:
@@ -190,8 +211,10 @@ def translate_reviews(
     stopped_early = False
     progress_every = _positive_int_env("OMNIROUTE_PROGRESS_EVERY", 10, minimum=1, maximum=100)
     started = time.monotonic()
+    endpoint_label = "직접 llama-server" if _review_endpoint_override() else "OmniRoute"
     print(
-        f"  (LLM 번역) 시작: 외국어 후기 {len(pending)}건, {len(chunks)}개 묶음, "
+        f"  (LLM 번역) 요청 대상: {endpoint_label} | "
+        f"외국어 후기 {len(pending)}건, {len(chunks)}개 묶음, "
         f"요청 제한 {timeout}초/묶음, 최대 {size}건·{max_batch_chars}자/묶음, "
         f"최대 {max_review_chars}자/후기, 출력 상한 {max_tokens}토큰",
         flush=True,
@@ -238,10 +261,7 @@ def translate_reviews(
             _endpoint() + "/chat/completions",
             data=body,
             method="POST",
-            headers={
-                "Authorization": "Bearer " + os.environ["OMNIROUTE_API_KEY"],
-                "Content-Type": "application/json",
-            },
+            headers=_request_headers(),
         )
 
         batch_started = time.monotonic()
@@ -481,10 +501,7 @@ def classify_reviews(
             _endpoint() + "/chat/completions",
             data=body,
             method="POST",
-            headers={
-                "Authorization": "Bearer " + os.environ["OMNIROUTE_API_KEY"],
-                "Content-Type": "application/json",
-            },
+            headers=_request_headers(),
         )
 
         try:

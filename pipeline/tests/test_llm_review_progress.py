@@ -42,6 +42,42 @@ def response_for_request(request, timeout):
 
 
 class LlmReviewProgressTests(unittest.TestCase):
+    def test_direct_review_endpoint_overrides_omniroute_and_does_not_forward_its_key(self):
+        reviews = [{"text": "部屋がきれいでした。", "lang": "ja"}]
+
+        def direct_response(request, timeout):
+            self.assertEqual(request.full_url, "http://127.0.0.1:8080/v1/chat/completions")
+            header_names = {name.lower() for name, _value in request.header_items()}
+            self.assertNotIn("authorization", header_names)
+            self.assertEqual(timeout, 120)
+            return response_for_request(request, timeout)
+
+        with (
+            patch.dict(os.environ, {
+                "REVIEW_LLM_BASE_URL": "http://127.0.0.1:8080/v1",
+                "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
+                "OMNIROUTE_API_KEY": "must-not-be-forwarded",
+                "OMNIROUTE_MODEL": "Qwen3.6-35B-A3B-UD-Q4_K_M.gguf",
+                "OMNIROUTE_TRANSLATE_EN": "true",
+            }, clear=True),
+            patch("urllib.request.urlopen", side_effect=direct_response) as urlopen,
+        ):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                result = translate_reviews(reviews, batch_size=1)
+
+        self.assertEqual(result["translated"], 1)
+        self.assertEqual(result["failed"], 0)
+        self.assertEqual(urlopen.call_count, 1)
+        self.assertIn("직접 llama-server", output.getvalue())
+
+    def test_omniroute_still_requires_its_api_key_when_no_direct_endpoint(self):
+        with patch.dict(os.environ, {
+            "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
+        }, clear=True):
+            from llm_reviews import enabled
+            self.assertFalse(enabled())
+
     def test_translation_reports_each_batch_and_uses_configured_timeout(self):
         reviews = [
             {"text": "The room was clean.", "lang": "en"},
