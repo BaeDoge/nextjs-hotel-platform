@@ -141,6 +141,10 @@ def translate_reviews(
     )
     translated = 0
     failed = 0
+    skipped = 0
+    consecutive_json_failures = 0
+    stopped_early = False
+    progress_every = _positive_int_env("OMNIROUTE_PROGRESS_EVERY", 10, minimum=1, maximum=100)
     started = time.monotonic()
     print(
         f"  (LLM 번역) 시작: 외국어 후기 {len(pending)}건, {len(chunks)}개 묶음, "
@@ -181,6 +185,9 @@ def translate_reviews(
             ],
             "temperature": 0.1,
             "max_tokens": batch_max_tokens,
+            "response_format": {"type": "json_object"},
+            "chat_template_kwargs": {"enable_thinking": False},
+            "stream": False,
         }).encode("utf-8")
         request = urllib.request.Request(
             _endpoint() + "/chat/completions",
@@ -193,11 +200,12 @@ def translate_reviews(
         )
 
         batch_started = time.monotonic()
-        print(
-            f"  (LLM 번역) {batch_index}/{len(chunks)} 묶음 요청 중 "
-            f"({len(chunk)}건, 입력 {input_chars}자, 출력 최대 {batch_max_tokens}토큰)...",
-            flush=True,
-        )
+        if batch_index == 1 or batch_index % progress_every == 0 or batch_index == len(chunks):
+            print(
+                f"  (LLM 번역) 요청 진행 {batch_index}/{len(chunks)} "
+                f"({len(chunk)}건, 출력 상한 {batch_max_tokens}토큰)",
+                flush=True,
+            )
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 http_status = getattr(response, "status", None)
@@ -241,13 +249,16 @@ def translate_reviews(
                     if isinstance(exc, json.JSONDecodeError)
                     else f", validation_error={str(exc)[:100]!r}"
                 )
+                content_equals_reasoning = isinstance(reasoning, str) and raw == reasoning
                 raise ValueError(
                     f"invalid model JSON ({type(exc).__name__}{parse_detail}, "
                     f"finish_reason={finish_reason!r}, content_chars={len(raw)}, "
-                    f"reasoning_chars={reasoning_chars})"
+                    f"reasoning_chars={reasoning_chars}, "
+                    f"content_equals_reasoning={content_equals_reasoning})"
                 ) from exc
 
-            mapped: dict[int, str] = {}
+            consecutive_json_failures = 0
+            mapped: dict[int, str] = []
             for item in parsed["items"]:
                 if not isinstance(item, dict) or "id" not in item:
                     continue
@@ -269,28 +280,42 @@ def translate_reviews(
                     failed += 1
                     batch_failed += 1
             elapsed = time.monotonic() - batch_started
-            print(
-                f"  (LLM 번역) {batch_index}/{len(chunks)} 묶음 완료: "
-                f"{batch_translated}건 성공 / {batch_failed}건 실패 "
-                f"({elapsed:.1f}초)",
-                flush=True,
-            )
+            if batch_index % progress_every == 0 or batch_index == len(chunks):
+                print(
+                    f"  (LLM 번역) 진행 {batch_index}/{len(chunks)} · "
+                    f"성공 {translated}건 / 실패 {failed}건 ({elapsed:.1f}초)",
+                    flush=True,
+                )
         except Exception as exc:
             failed += len(chunk)
             elapsed = time.monotonic() - batch_started
+            invalid_json = "invalid model JSON" in str(exc) or "empty model content" in str(exc)
+            consecutive_json_failures = consecutive_json_failures + 1 if invalid_json else 0
             print(
-                f"  (LLM 번역) {batch_index}/{len(chunks)} 묶음 실패: "
-                f"{type(exc).__name__}: {str(exc)[:160]} "
-                f"({elapsed:.1f}초, {len(chunk)}건 실패 처리)",
+                f"  (LLM 번역) 묶음 {batch_index} 실패: "
+                f"{type(exc).__name__}: {str(exc)[:180]} ({elapsed:.1f}초)",
                 flush=True,
             )
+            if consecutive_json_failures >= 2:
+                skipped = sum(len(remaining) for remaining in chunks[batch_index:])
+                failed += skipped
+                stopped_early = True
+                print(
+                    f"  (LLM 번역) 동일한 JSON 형식 오류가 연속 {consecutive_json_failures}회 발생해 "
+                    f"남은 {skipped}건 처리를 중단했습니다. 서버의 JSON/추론 설정을 확인하세요.",
+                    flush=True,
+                )
+                break
 
     print(
-        f"  (LLM 번역) 종료: {translated}건 성공 / {failed}건 실패 "
-        f"({time.monotonic() - started:.1f}초)",
+        f"  (LLM 번역) 종료: 성공 {translated}건 / 실패 {failed - skipped}건 / "
+        f"미시도 {skipped}건 ({time.monotonic() - started:.1f}초)",
         flush=True,
     )
-    return {"enabled": True, "translated": translated, "failed": failed, "model": model}
+    return {
+        "enabled": True, "translated": translated, "failed": failed - skipped,
+        "skipped": skipped, "stopped_early": stopped_early, "model": model,
+    }
 
 
 def classify_reviews(
@@ -347,6 +372,10 @@ def classify_reviews(
     ]
     classified = 0
     failed = 0
+    skipped = 0
+    consecutive_json_failures = 0
+    stopped_early = False
+    progress_every = _positive_int_env("OMNIROUTE_PROGRESS_EVERY", 10, minimum=1, maximum=100)
     started = time.monotonic()
     print(
         f"  (후기 분류) 전체 {len(pending)}건, {len(chunks)}개 묶음으로 진행합니다.",
@@ -399,6 +428,9 @@ def classify_reviews(
             ],
             "temperature": 0.0,
             "max_tokens": batch_max_tokens,
+            "response_format": {"type": "json_object"},
+            "chat_template_kwargs": {"enable_thinking": False},
+            "stream": False,
         }).encode("utf-8")
         request = urllib.request.Request(
             _endpoint() + "/chat/completions",
@@ -419,6 +451,7 @@ def classify_reviews(
             message = choices[0].get("message") if isinstance(choices[0], dict) else None
             raw = message.get("content") if isinstance(message, dict) else ""
             parsed = _parse_model_json(raw if isinstance(raw, str) else "")
+            consecutive_json_failures = 0
             allowed_ids = {index for index, _review, _text in chunk}
             mapped = {}
             for item in parsed["items"]:
@@ -471,29 +504,39 @@ def classify_reviews(
                 }
                 classified += 1
 
-            print(
-                f"  (후기 분류) {batch_index}/{len(chunks)} 묶음 완료: "
-                f"{sum(1 for index, _review, _text in chunk if index in mapped and mapped[index].get('sentiment') in {'positive', 'negative', 'mixed', 'neutral'})}건 분류",
-                flush=True,
-            )
+            if batch_index % progress_every == 0 or batch_index == len(chunks):
+                print(
+                    f"  (후기 분류) 진행 {batch_index}/{len(chunks)} · "
+                    f"분류 {classified}건 / 미분류 {failed}건",
+                    flush=True,
+                )
         except Exception as exc:
             for _index, review, _text in chunk:
                 review.pop("classification", None)
             failed += len(chunk)
+            invalid_json = "model JSON" in str(exc) or "empty model content" in str(exc)
+            consecutive_json_failures = consecutive_json_failures + 1 if invalid_json else 0
             print(
-                f"  (후기 분류) {batch_index}/{len(chunks)} 묶음 실패: "
+                f"  (후기 분류) 묶음 {batch_index} 실패: "
                 f"{type(exc).__name__}: {str(exc)[:160]}",
                 flush=True,
             )
+            if consecutive_json_failures >= 2:
+                skipped = sum(len(remaining) for remaining in chunks[batch_index:])
+                failed += skipped
+                stopped_early = True
+                print(
+                    f"  (후기 분류) JSON 오류가 연속 2회 발생해 남은 {skipped}건을 중단했습니다.",
+                    flush=True,
+                )
+                break
 
     print(
-        f"  (후기 분류) 완료: {classified}건 분류 / {failed}건 미분류 "
-        f"({time.monotonic() - started:.1f}초)",
+        f"  (후기 분류) 종료: 성공 {classified}건 / 실패 {failed - skipped}건 / "
+        f"미시도 {skipped}건 ({time.monotonic() - started:.1f}초)",
         flush=True,
     )
     return {
-        "enabled": True,
-        "classified": classified,
-        "failed": failed,
-        "model": model,
+        "enabled": True, "classified": classified, "failed": failed - skipped,
+        "skipped": skipped, "stopped_early": stopped_early, "model": model,
     }
