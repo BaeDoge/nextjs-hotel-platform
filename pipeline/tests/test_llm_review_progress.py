@@ -143,6 +143,7 @@ class LlmReviewProgressTests(unittest.TestCase):
             self.assertLessEqual(payload["max_tokens"], 2000)
             self.assertEqual(payload["response_format"], {"type": "json_object"})
             self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": False})
+            self.assertEqual(payload["reasoning_effort"], "none")
             self.assertFalse(payload["stream"])
 
 
