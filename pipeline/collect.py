@@ -16,6 +16,7 @@ from kakao import kakao_reviews
 from nearby import nearby as osm_nearby, reverse_geo
 from pipeline_status import collection_exit_code, upload_error_guidance
 from review_quality import evaluate_review_quality, platform_label
+from platform_table import format_platform_table
 from sources import DEFAULT_PLATFORMS, PLATFORMS, PRESETS, candidates, ko_from_title, korean_name, looks_blocked, resolve_expedia, rejected_location_platforms, sample_expedia, verify_candidates
 
 HANGUL = re.compile(r"[\uac00-\ud7a3]")
@@ -192,23 +193,8 @@ def collect_one(page, url, a, affiliate_url=None):
                 dump(page, key)
 
     print()
-    print("[플랫폼 수집 결과]")
-    print(f"{'플랫폼':<14} {'상태':<12} {'공식후기':>9} {'수집본문':>9}  비고")
-    status_labels = {
-        "review_success": "수집 성공", "few_reviews": "표본 부족",
-        "rating_only": "평점만", "no_data": "자료 없음", "no_rating": "평점 없음",
-        "search0": "검색 결과 없음", "match_failed": "매칭 실패",
-        "health_skip": "일시 제외", "blocked": "접근 제한",
-        "retry_failed": "재시도 실패", "error": "오류", "unknown": "미등록",
-    }
-    for item in platform_attempts:
-        print(
-            f"{platform_label(item['platform']):<14} "
-            f"{status_labels.get(item['status'], item['status']):<12} "
-            f"{item['review_count']:>9,} "
-            f"{item['collected_texts']:>9,}  "
-            f"{(item['note'] or item['title'])[:48]}"
-        )
+    print(format_platform_table(platform_attempts, platform_label))
+
 
     if ko:
         print(f"  (한국어 후기) 카카오 검색 대상: {ko}", flush=True)
