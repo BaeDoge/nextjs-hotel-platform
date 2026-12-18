@@ -98,3 +98,4 @@ alter table public.site_events enable row level security;
 alter table public.admin_audit_logs enable row level security;
 revoke all on public.admin_jobs, public.site_events, public.admin_audit_logs from anon, authenticated;
 grant all on public.admin_jobs, public.site_events, public.admin_audit_logs to service_role;
+grant usage, select on sequence public.site_events_id_seq, public.admin_audit_logs_id_seq to service_role;
