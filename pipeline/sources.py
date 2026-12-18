@@ -340,8 +340,11 @@ def fetch_agoda(page, url, limit=300):
             for n in (range(int(b[key]) + 1, int(b[key]) + 40) if key else []):
                 if len(rows) >= limit: break
                 data = page.evaluate("async ([u, b]) => { const r = await fetch(u, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b), credentials: 'include'}); return r.ok ? await r.json() : null; }", [u, {**b, key: n}])
-                if not data or not absorb(_agoda_rows([(u, data)])): break
+                if not data:
+                    break
                 allcap.append((u, data, "POST", json.dumps({**b, key: n})))
+                if not absorb(_agoda_rows([(u, data)])):
+                    break
                 pause(page, 700, 1500)
     finally: page.remove_listener("response", on_resp)
     kr = [sc for c, sc in rows if c in KR]
