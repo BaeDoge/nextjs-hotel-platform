@@ -51,7 +51,8 @@ def make_client():
     return create_supabase_client(url, key)
 
 
-def backup_and_delete_database(client, archive: Path) -> list[dict]:
+def backup_database(client, archive: Path) -> list[dict]:
+    """Create a complete snapshot before any remote or local deletion."""
     hotels = client.table("hotels").select("*").execute().data or []
     hotel_ids = [row["id"] for row in hotels if row.get("id")]
     snapshot = {"created_at": datetime.now(timezone.utc).isoformat(), "hotels": hotels, "children": {}}
@@ -64,13 +65,49 @@ def backup_and_delete_database(client, archive: Path) -> list[dict]:
         snapshot["children"][table] = rows
 
     archive.mkdir(parents=True, exist_ok=True)
-    (archive / "supabase_snapshot.json").write_text(json.dumps(snapshot, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    snapshot_path = archive / "supabase_snapshot.json"
+    snapshot_path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    if not snapshot_path.is_file() or snapshot_path.stat().st_size == 0:
+        raise RuntimeError("Supabase 백업 파일을 생성하지 못했습니다.")
+    print("Supabase 백업 완료:", len(hotels), "곳")
+    return hotels
+
+
+def backup_local(archive: Path) -> None:
+    """Copy all local hotel and pipeline output files before deleting originals."""
+    for source, destination in [
+        (LOCAL_HOTELS, archive / "local_files" / "data" / "hotels"),
+        (PUBLIC_HOTELS, archive / "local_files" / "public" / "hotels"),
+    ]:
+        if source.exists():
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(source, destination, dirs_exist_ok=True)
+            if not destination.exists():
+                raise RuntimeError("로컬 백업 폴더를 만들지 못했습니다: " + str(destination))
+            print("로컬 백업 완료:", source.relative_to(ROOT_DIR))
+
+    raw_backup = archive / "pipeline_out"
+    raw_backup.mkdir(parents=True, exist_ok=True)
+    if OUT_DIR.exists():
+        for item in list(OUT_DIR.iterdir()):
+            if item.name == "reset_backups":
+                continue
+            destination = raw_backup / item.name
+            if item.is_dir():
+                shutil.copytree(item, destination, dirs_exist_ok=True)
+            else:
+                shutil.copy2(item, destination)
+    print("로컬 호텔 JSON, 이미지, 수집 이력 및 작업 데이터를 모두 복사 백업했습니다.")
+
+
+def delete_database(client, hotels: list[dict]) -> None:
+    hotel_ids = [row["id"] for row in hotels if row.get("id")]
     for start in range(0, len(hotel_ids), 100):
         batch = hotel_ids[start:start + 100]
         if batch:
             deleted = client.table("hotels").delete().in_("id", batch).select("id").execute().data or []
             if len(deleted) != len(batch):
-                raise RuntimeError("Supabase 삭제 결과 개수가 일치하지 않습니다. 로컬 파일은 초기화하지 않았습니다.")
+                raise RuntimeError("Supabase 삭제 결과 개수가 일치하지 않습니다. 로컬 원본은 아직 유지됩니다.")
     # 이전 초기화 전에 등록된 갱신 작업은 새 데이터에 잘못 적용되지 않도록 정리한다.
     try:
         client.table("admin_jobs").delete().gte("created_at", "1970-01-01T00:00:00Z").execute()
@@ -78,27 +115,23 @@ def backup_and_delete_database(client, archive: Path) -> list[dict]:
     except Exception as exc:
         print("관리자 작업 대기열 정리는 건너뜁니다:", str(exc)[:160])
     print("Supabase 호텔 초기화 완료:", len(hotel_ids), "곳")
-    return hotels
 
 
-def archive_local(archive: Path) -> None:
-    for source, destination in [
-        (LOCAL_HOTELS, archive / "local_files" / "data" / "hotels"),
-        (PUBLIC_HOTELS, archive / "local_files" / "public" / "hotels"),
-    ]:
+def clear_local() -> None:
+    """Remove local sources only after database and local snapshots have succeeded."""
+    for source in (LOCAL_HOTELS, PUBLIC_HOTELS):
         if source.exists():
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(source), str(destination))
-            print("로컬 백업:", source.relative_to(ROOT_DIR))
-
-    raw_backup = archive / "pipeline_out"
-    raw_backup.mkdir(parents=True, exist_ok=True)
+            shutil.rmtree(source)
+            print("로컬 데이터 삭제:", source.relative_to(ROOT_DIR))
     if OUT_DIR.exists():
         for item in list(OUT_DIR.iterdir()):
-            if item.name != "reset_backups":
-                shutil.move(str(item), str(raw_backup / item.name))
-    print("로컬 호텔 JSON, 이미지, 수집 이력 및 대기열을 백업했습니다.")
-
+            if item.name == "reset_backups":
+                continue
+            if item.is_dir():
+                shutil.rmtree(item)
+            else:
+                item.unlink()
+    print("기존 로컬 수집 산출물과 작업 대기열을 비웠습니다.")
 
 def revalidate_site(hotels: list[dict]) -> None:
     site, secret = env("SITE_URL"), env("REVALIDATE_SECRET")
@@ -142,9 +175,11 @@ def main() -> int:
 
     client = make_client()
     archive = OUT_DIR / "reset_backups" / datetime.now().astimezone().strftime("%Y%m%d_%H%M%S")
-    # DB 스냅샷부터 만든 뒤 DB 삭제, 마지막으로 로컬 자료를 이동한다.
-    hotels = backup_and_delete_database(client, archive)
-    archive_local(archive)
+    # 원격 DB와 로컬 파일을 모두 복사 백업한 뒤에만 삭제를 시작한다.
+    hotels = backup_database(client, archive)
+    backup_local(archive)
+    delete_database(client, hotels)
+    clear_local()
 
     try:
         from git_deploy import deploy_reset
