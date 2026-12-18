@@ -187,6 +187,7 @@ def translate_reviews(
             "max_tokens": batch_max_tokens,
             "response_format": {"type": "json_object"},
             "chat_template_kwargs": {"enable_thinking": False},
+            "reasoning_effort": "none",
             "stream": False,
         }).encode("utf-8")
         request = urllib.request.Request(
