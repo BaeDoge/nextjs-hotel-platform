@@ -1,6 +1,8 @@
 create table hotels (
   id uuid primary key default gen_random_uuid(),
   slug text unique not null,
+  expedia_id text,
+  review_quality jsonb,
   name_ko text not null, name_en text, area text, stars int,
   hero_image text, images text[] default '{}',
   facts jsonb, analysis jsonb, lat double precision, lng double precision, nations_source text,
@@ -11,6 +13,10 @@ create table hotels (
   published boolean default false,             -- 품질 게이트 통과 시에만 true
   created_at timestamptz default now()
 );
+create unique index if not exists hotels_expedia_id_uidx
+  on public.hotels (expedia_id)
+  where expedia_id is not null;
+
 create table platform_ratings (
   hotel_id uuid references hotels on delete cascade,
   platform text not null,

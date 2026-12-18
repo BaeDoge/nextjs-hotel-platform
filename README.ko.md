@@ -144,24 +144,25 @@ discover.py와 batch.py는 지역 자동 수집 메뉴에서 연속 실행하는
 
 ### Supabase 컬럼 오류(PGRST204)
 
-업로드할 때 `Could not find the 'facts' column of 'hotels' in the schema cache` 오류가 발생하면 Supabase 실제 테이블에 컬럼이 없거나 PostgREST 스키마 캐시가 오래된 상태입니다. Supabase Dashboard의 SQL Editor에서 다음을 실행하세요. 컬럼 추가는 `IF NOT EXISTS`를 사용하므로 이미 존재하는 컬럼에는 영향을 주지 않습니다.
+업로드 시 `PGRST204`와 함께 `review_quality` 또는 `expedia_id` 컬럼을 찾을 수 없다는 오류가 발생하면, 기존 0006~0008 마이그레이션과 별도로 **0010 마이그레이션이 아직 적용되지 않은 것**입니다. 최신 SQL부터 역순으로 실행했더라도 해당 파일이 실행되지 않았다면 같은 오류가 발생합니다.
+
+Supabase Dashboard > SQL Editor에서 저장소의 `supabase/migrations/0010_review_quality_expedia_identity.sql` 전체를 실행하세요.
 
 ~~~sql
 alter table public.hotels
-  add column if not exists facts jsonb,
-  add column if not exists analysis jsonb,
-  add column if not exists lat double precision,
-  add column if not exists lng double precision,
-  add column if not exists nations_source text,
-  add column if not exists country_code text,
-  add column if not exists country text,
-  add column if not exists region text,
-  add column if not exists region_slug text;
+  add column if not exists review_quality jsonb,
+  add column if not exists expedia_id text;
+
+create unique index if not exists hotels_expedia_id_uidx
+  on public.hotels (expedia_id)
+  where expedia_id is not null;
 
 notify pgrst, 'reload schema';
 ~~~
 
-위 SQL은 저장소의 `0006_facts.sql`, `0007_analysis_geo.sql`, `0008_regions.sql` 마이그레이션에 해당하는 컬럼을 보완하고 API 스키마 캐시를 다시 읽도록 요청합니다. 실행 후 수집을 다시 시도하세요. 사용자에게 공개할 데이터는 재수집 후 Supabase 업로드와 게시 상태를 확인해야 합니다.
+이 마이그레이션은 이미 존재하는 호텔 행을 삭제하거나 재생성하지 않습니다. `IF NOT EXISTS`로 컬럼을 추가하고, 기존 행의 `expedia_id`가 NULL인 상태는 그대로 둡니다. 새로 수집하는 숙소부터 Expedia ID가 저장되며, 같은 Expedia ID가 다른 slug로 다시 유입되는 것을 DB UNIQUE 인덱스가 차단합니다.
+
+그 외 `facts`, `analysis`, 지역 컬럼 오류는 각각 `0006_facts.sql`, `0007_analysis_geo.sql`, `0008_regions.sql`을 적용해야 합니다. 컬럼은 이미 있는데 캐시만 오래된 경우에는 `NOTIFY pgrst, 'reload schema';`를 실행하세요. 실행 후 재수집하면 됩니다.
 
 ## 리뷰 등록 품질 게이트
 

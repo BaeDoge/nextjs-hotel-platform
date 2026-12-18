@@ -85,8 +85,12 @@ def is_fresh(record, row, args, now=None):
 
 
 def is_publishable_result(result):
-    """Quarantined results are report-only and must never enter the deploy set."""
-    return bool(result) and not bool(result.get("_quarantined"))
+    """Only quality-approved and successfully uploaded hotels can enter Git deployment."""
+    if not result or result.get("_quarantined"):
+        return False
+    pipeline = result.get("_pipeline") or {}
+    upload = pipeline.get("supabase_upload") or {}
+    return upload.get("ok") is True
 
 
 def state_from_result(row, result, attempt, started_at, finished_at, args):
