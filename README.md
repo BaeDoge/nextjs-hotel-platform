@@ -21,11 +21,12 @@ Use the Up/Down arrow keys and Enter.
 | Menu | Purpose |
 | --- | --- |
 | Collect one hotel | Enter an Expedia property URL or an existing Creator tracked link. A normal Expedia URL triggers affiliate-link generation first. |
-| Automatically collect a destination | Enter a city such as Osaka. The pipeline finds Expedia recommended properties, creates tracked links, and collects only properties where a tracked link is retrieved. |
+| Automatically collect a destination | Enter a city such as Osaka. The default run is a review-only test: it does not upload to Supabase, generate website data, download images, or push Git changes. Explicitly choose the production collection mode only after reviewing the candidates. |
 | Refresh existing hotels | Re-collect older records that already have tracked affiliate links. |
 | Delete registered hotels | Search local and Supabase records by region or name, review the selected property, and confirm deletion. Local JSON and image assets are backed up first. |
 | Recent collection results | Review recent outcomes and success/failure counts. |
 | Run tests | Execute the pipeline regression tests. |
+| Batch repository push | Review changed hotel records grouped by hotel slug, then type `PUSH` to commit and push only hotel JSON and image paths. It stops if unrelated files are already staged. |
 
 Temporary CSV queues and browser launch are handled internally. You do not need to select queue files or start Chrome manually.
 
@@ -96,29 +97,56 @@ pipeline/.env:
 | Variable | Purpose |
 | --- | --- |
 | SUPABASE_URL | Supabase project URL |
-| SUPABASE_SERVICE_KEY | Server-side service-role or secret key for collector writes |
+| SUPABASE_SECRET_KEY | Preferred server-side secret key for collector writes; takes precedence over the legacy variable |
+| SUPABASE_SERVICE_KEY | Legacy server-side key name, retained for compatibility |
 | SITE_URL | Deployed website URL for on-demand revalidation |
 | REVALIDATE_SECRET | Shared secret for the revalidation endpoint |
 | SITE_SSL_VERIFY | Verify HTTPS certificates for Vercel cache revalidation (default true; set false only on a trusted corporate network) |
-| OMNIROUTE_BASE_URL, OMNIROUTE_API_KEY | Optional local OpenAI-compatible endpoint for foreign-language review translation |
+| REVIEW_LLM_BASE_URL, REVIEW_LLM_API_KEY | Optional direct OpenAI-compatible endpoint for review translation and classification; preferred over OmniRoute when configured |
+| OMNIROUTE_BASE_URL, OMNIROUTE_API_KEY | Compatibility endpoint and key used when the direct review LLM endpoint is not configured |
 | OMNIROUTE_MODEL | Local translation model name |
+| REVIEW_LLM_MODEL | Optional model ID for the direct review LLM endpoint |
 | OMNIROUTE_TIMEOUT | Per-translation-batch request timeout in seconds (default 120) |
 | OMNIROUTE_BATCH_SIZE | Maximum reviews per translation batch (default 4, maximum 12) |
 | OMNIROUTE_REVIEW_MAX_CHARS | Maximum input characters per review (default 1200) |
 | OMNIROUTE_BATCH_MAX_CHARS | Maximum total review text characters per batch (default 2400) |
 | OMNIROUTE_MAX_TOKENS | Upper bound for translation output tokens (default 3200; lower for shorter batches) |
+| AUTO_PUSH | Enables the guarded hotel-data Git push workflow; `AUTO_GIT_DEPLOY` remains supported for compatibility |
+| AUTO_GIT_BRANCH | Branch allowed for automatic pushes, normally `main` |
+| ADMIN_EMAILS | Comma-separated allowlist for the Supabase-authenticated `/admin` page |
 | KAKAO_REST_API_KEY | Optional Kakao search API key |
 | LLM_URL, LLM_MODEL | Optional OpenAI-compatible endpoint for Korean name conversion |
 
 Foreign-language reviews are translated in small batches by the optional local OmniRoute endpoint. The default batch is limited to four reviews and 2,400 total input characters to reduce local inference timeouts. Every batch prints its progress and failure reason. If the model still times out, try `OMNIROUTE_BATCH_SIZE=2` and `OMNIROUTE_BATCH_MAX_CHARS=1200`. The timeout applies to each batch request, not to the entire collection.
 
-Never commit real credentials. Never expose SUPABASE_SERVICE_KEY through a NEXT_PUBLIC_ variable.
+Never commit real credentials. Never expose SUPABASE_SECRET_KEY or SUPABASE_SERVICE_KEY through a `NEXT_PUBLIC_` variable. The service/secret key belongs only in server-side collection and worker environments.
 
-## Data and publishing
+## Review publication quality gate
 
-Collection results are written under pipeline/out/ and website-ready JSON is stored in data/hotels/. Hotel images are downloaded to public/hotels/. Local changes reach the deployed site after the intended JSON and image files are committed and pushed.
+A hotel is eligible for registration only when all of these conditions are met:
 
-When Supabase is configured, the collector uploads the results. Records are published only when they pass the publication quality threshold. A property without a valid tracked affiliate link is stopped before local hotel-data creation or Supabase upload.
+- At least three matched platforms each show at least 20 reviews.
+- At least three platforms each provide at least 20 review-text samples.
+- The review-collection success rate is at least 50% of eligible platforms.
+- At least 100 review-text samples are collected in total.
+
+Results below the threshold are stored under `pipeline/out/quarantine/`. They are not written to `data/hotels/`, uploaded to Supabase, or included in website deployment data. An existing valid record with the same hotel slug is preserved. A valid Expedia Creator tracked link is also mandatory before registration.
+
+## Supabase data source and publishing
+
+In production, Supabase is the single source of truth for website hotel data. If a configured Supabase query fails, the site reports the error; if the query succeeds with zero rows, it does not silently fall back to local JSON. The local JSON fallback is used only for local development when Supabase environment variables are absent.
+
+The collector writes only records that pass the review quality gate and affiliate-link validation. Local `data/hotels/` JSON and `public/hotels/` images remain useful for development and versioned data work, but they are not a production fallback when Supabase is configured.
+
+`AUTO_PUSH=true` enables the guarded Git workflow (the legacy `AUTO_GIT_DEPLOY` setting is still accepted). The `manage.py` menu also provides a batch push option: it groups changed hotel files by slug, shows the affected properties, and commits only hotel JSON and image paths after the user types `PUSH`. If unrelated files are staged, the operation stops rather than including them.
+
+## Admin page and local worker
+
+The `/admin` page uses Supabase Auth and the `ADMIN_EMAILS` allowlist. Administrators can search hotel records, show or hide a property, request a refresh, and inspect recent page-view and affiliate-click event counts, queued jobs, and recent job status. These event counts are not unique-visitor analytics.
+
+Refresh requests are written to the Supabase `admin_jobs` queue. Run `uv run python worker.py` from `pipeline/` to let the local worker process jobs using the collection browser and configured local LLM. The production website does not run the browser collection worker itself.
+
+`uv run python reset_data.py` is a destructive maintenance operation. It backs up the current hotel data before resetting hotel records and local hotel assets; review the script and backup destination before running it.
 
 ## Repository structure
 
@@ -135,6 +163,8 @@ pipeline/
   discover.py            Destination search and tracked-link generation
   batch.py               Internal batch collection
   refresh.py             Existing-property refresh
+  worker.py              Local worker for Supabase admin jobs
+  reset_data.py           Backup-first hotel data reset utility
   images.py              Automatic property image downloads
   tests/                 Pipeline regression tests
   out/                   Internal queues, runtime records, and diagnostics (Git-ignored)
@@ -145,11 +175,11 @@ pipeline/
 
 ![Stay-at collection and publishing pipeline](docs/diagrams/hotel-research-pipeline.svg)
 
-The Python pipeline validates an Expedia Creator tracked link before creating a website record. It then collects property details, review-platform signals, and nearby-place information; selected foreign-language review text can be translated by a local OmniRoute endpoint. A quality gate controls publication to the Next.js site and Supabase.
+The Python pipeline validates an Expedia Creator tracked link, collects property details and review-platform data, and applies a review-text quality gate before publication. Production reads hotel data from Supabase. The admin page places refresh requests in a database queue, while a local Python worker performs browser collection and local-LLM processing.
 
 ## Data handling
 
 - Full review corpora are not stored in website hotel records.
 - Aggregated ratings, sample counts, topic counts, and satisfaction proportions are stored.
-- Review sentiment is keyword- and pattern-based and should be treated as an overall trend.
+- Review sentiment is classified by a local LLM using the context of the full review and its topic-level comments. Overall sentiment and topic sentiment are stored separately as `positive`, `negative`, `mixed`, or `neutral`; these results describe the collected sample, not every guest. Existing records are not automatically reclassified, so refresh or recollect hotels to populate the newer classification version.
 - The pipeline does not bypass CAPTCHA or access controls. Check provider terms before redistributing third-party data or images.
