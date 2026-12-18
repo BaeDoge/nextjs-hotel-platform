@@ -267,8 +267,21 @@ def upload(a, aff, info, ko, results, summary, extra, queue=None):
     for r in results:
         sb.table("platform_ratings").upsert({"hotel_id": h["id"], "platform": r["platform"], "url": r["url"], "rating_all": r["rating_all"], "count_all": r["count_all"],
             "rating_kr": r["rating_kr"], "count_kr": r["count_kr"], "sample_all": r.get("sample_all"), "sample_n": r.get("sample_n"), "kr_basis": r.get("kr_basis")}).execute()
-    for n in (nat["nations"] if nat else []):
+    nations = nat["nations"] if nat else []
+    for n in nations:
         sb.table("nationality_stats").upsert({"hotel_id": h["id"], **n}).execute()
+
+    # 새 결과를 먼저 upsert한 뒤 이번 수집에서 사라진 하위 행만 정리해 이전 값이 남지 않게 한다.
+    current_platforms = {r["platform"] for r in results}
+    old_platforms = sb.table("platform_ratings").select("platform").eq("hotel_id", h["id"]).execute().data or []
+    for old in old_platforms:
+        if old["platform"] not in current_platforms:
+            sb.table("platform_ratings").delete().eq("hotel_id", h["id"]).eq("platform", old["platform"]).execute()
+    current_countries = {n["country"] for n in nations}
+    old_countries = sb.table("nationality_stats").select("country").eq("hotel_id", h["id"]).execute().data or []
+    for old in old_countries:
+        if old["country"] not in current_countries:
+            sb.table("nationality_stats").delete().eq("hotel_id", h["id"]).eq("country", old["country"]).execute()
     # 같은 이름의 타 도시 숙소로 판정되어 자동 매칭에서 제외된 플랫폼의 과거 평점도 제거한다.
     # 이번 실행에서 정상 검증된 다른 플랫폼 데이터는 유지한다.
     for platform in rejected_location_platforms(queue or {}):

@@ -120,13 +120,24 @@ async function loadHotels(): Promise<Hotel[]> {
   if (url && key) {
     const { data, error } = await createClient(url, key)
       .from("hotels").select("*, platform_ratings(*), nationality_stats(*), price_snapshots(*)").eq("published", true);
-    if (!error && data?.length) return data.map((h: any) => norm({
-      ...h, ...headline(h.platform_ratings), platforms: h.platform_ratings,
-      nations: h.nationality_stats.map((n: any) => ({ country: n.country, count: n.count, avg: Number(n.avg_rating) })),
-      prices: h.price_snapshots.sort((a: any, b: any) => a.captured_at.localeCompare(b.captured_at)).map((p: any) => ({ d: p.captured_at, krw: p.price_krw })),
-    }));
+    if (error) {
+      console.error("[Stay-at] Supabase 호텔 조회 실패:", error.message);
+      throw new Error("운영 호텔 데이터를 Supabase에서 불러오지 못했습니다.");
+    }
+    return (data ?? []).map((h: any) => {
+      const ratings = h.platform_ratings ?? [];
+      const nations = h.nationality_stats ?? [];
+      const prices = h.price_snapshots ?? [];
+      return norm({
+        ...h, ...headline(ratings), platforms: ratings,
+        nations: nations.map((n: any) => ({ country: n.country, count: n.count, avg: Number(n.avg_rating) })),
+        prices: [...prices].sort((a: any, b: any) => a.captured_at.localeCompare(b.captured_at))
+          .map((p: any) => ({ d: p.captured_at, krw: p.price_krw })),
+      });
+    });
   }
-  return localHotels();
+  if (process.env.NODE_ENV !== "production") return localHotels();
+  throw new Error("운영 환경에 Supabase 공개 접속 설정이 없습니다. 로컬 JSON으로 대체하지 않습니다.");
 }
 const hasData = (h: Hotel) => !!h.analysis || (h.platforms ?? []).some((p) => p.rating_all || p.rating_kr);
 const hasTrackedAffiliateUrl = (h: Hotel): boolean => {

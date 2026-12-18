@@ -10,6 +10,7 @@ import { SatisfactionBar } from "../../ui/Charts";
 import { HotelCard } from "../../ui/HotelCard";
 import { HotelMap } from "../../ui/HotelMap";
 import { Icon } from "../../ui/Icon";
+import { TrackedAffiliateLink } from "../../ui/TrackedAffiliateLink";
 import { Reveal, Ring } from "../../ui/motion";
 import { OverallReviewInsights, RatingCompare, TopicInsights } from "../../ui/Review";
 
@@ -144,7 +145,7 @@ export default async function HotelPage({ params }: { params: Promise<{ slug: st
       {related.length > 0 && <section className="sec"><Reveal><div className="sec-h"><h2>{destinationOf(h).name} 내 다른 숙소 · 가까운 순</h2></div></Reveal><div className="grid">{related.map((item, index) => <HotelCard key={item.hotel.slug} h={item.hotel} i={index} distanceKm={item.distance} />)}</div></section>}
 
       <div className="cta-bar"><div><b>{h.name_ko}</b><span>예약은 Expedia에서 이어져요</span></div>
-        <a className="btn primary" href={h.affiliate_url} target="_blank" rel="sponsored noopener noreferrer">Expedia에서 가격 보기 <Icon name="arrow" size={18} /></a></div>
+        <TrackedAffiliateLink href={h.affiliate_url} slug={h.slug}>Expedia에서 가격 보기 <Icon name="arrow" size={18} /></TrackedAffiliateLink></div>
     </main>
   );
 }

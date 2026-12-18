@@ -45,15 +45,19 @@ def _allowed(path: str, slugs: set[str]) -> bool:
     return False
 
 
-def deploy_generated(slugs: Iterable[str] | None) -> bool:
-    """Commit/push generated hotel data once per run when AUTO_GIT_DEPLOY is enabled.
-
-    The helper deliberately stages only the exact hotel JSON/image paths passed by
-    the collection pipeline. It refuses to include unrelated already-staged files.
-    """
+def auto_push_enabled() -> bool:
+    """AUTO_PUSH is preferred; AUTO_GIT_DEPLOY remains backward compatible."""
     load_dotenv(PIPELINE_DIR / ".env")
-    if not env_enabled("AUTO_GIT_DEPLOY", False):
-        print("자동 Git 배포: 비활성화 (pipeline/.env의 AUTO_GIT_DEPLOY=true로 활성화)")
+    if os.getenv("AUTO_PUSH") is not None:
+        return env_enabled("AUTO_PUSH", False)
+    return env_enabled("AUTO_GIT_DEPLOY", False)
+
+
+def deploy_generated(slugs: Iterable[str] | None) -> bool:
+    """Commit/push only the exact hotel JSON and image paths from a successful run."""
+    load_dotenv(PIPELINE_DIR / ".env")
+    if not auto_push_enabled():
+        print("자동 Git 배포: 비활성화 (pipeline/.env의 AUTO_PUSH=true로 활성화)")
         return False
 
     safe_slugs = {str(slug).strip() for slug in (slugs or []) if slug and SLUG_RE.fullmatch(str(slug).strip())}
@@ -120,4 +124,42 @@ def deploy_generated(slugs: Iterable[str] | None) -> bool:
     except Exception as exc:
         print(f"자동 Git 배포 실패: {exc}")
         print("수집된 로컬 파일은 보존했습니다. Git 상태를 확인한 뒤 수동으로 push할 수 있습니다.")
+        return False
+
+
+def deploy_reset() -> bool:
+    """Push only removals/changes under data/hotels and public/hotels after a full reset."""
+    load_dotenv(PIPELINE_DIR / ".env")
+    if not auto_push_enabled():
+        print("초기화 파일의 자동 Git 배포: 비활성화 (AUTO_PUSH=true로 활성화)")
+        return False
+    try:
+        root = Path(_git(PIPELINE_DIR, "rev-parse", "--show-toplevel").stdout.strip()).resolve()
+        branch = _git(root, "branch", "--show-current").stdout.strip()
+        if not branch:
+            raise RuntimeError("현재 Git 브랜치를 확인할 수 없습니다.")
+        required_branch = os.getenv("AUTO_GIT_BRANCH", "").strip()
+        if required_branch and branch != required_branch:
+            raise RuntimeError(
+                "현재 브랜치가 AUTO_GIT_BRANCH(" + required_branch + ")와 다릅니다: " + branch
+            )
+        remote = os.getenv("AUTO_GIT_REMOTE", "origin").strip() or "origin"
+        if _git(root, "remote", "get-url", remote, check=False).returncode != 0:
+            raise RuntimeError("Git remote '" + remote + "'를 찾지 못했습니다.")
+        staged = _git(root, "diff", "--cached", "--name-only").stdout.splitlines()
+        unrelated = [path for path in staged if not (path.startswith("data/hotels/") or path.startswith("public/hotels/"))]
+        if unrelated:
+            raise RuntimeError("다른 파일이 Git stage에 있어 초기화 push를 중단했습니다: " + ", ".join(unrelated[:8]))
+        _git(root, "add", "-A", "--", "data/hotels", "public/hotels")
+        staged = _git(root, "diff", "--cached", "--name-only").stdout.splitlines()
+        if not staged:
+            print("초기화 Git 배포: 커밋할 변경 사항이 없습니다.")
+            return False
+        _git(root, "commit", "-m", "chore(data): reset old hotel data")
+        _git(root, "push", remote, "HEAD")
+        print("초기화된 호텔 JSON/이미지를 " + remote + "/" + branch + "에 push했습니다.")
+        return True
+    except Exception as exc:
+        print("초기화 자동 Git 배포 실패:", exc)
+        print("백업은 유지했습니다. Git 상태를 확인한 뒤 data/hotels와 public/hotels 삭제를 수동 push하세요.")
         return False

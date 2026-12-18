@@ -71,6 +71,12 @@ def backup_and_delete_database(client, archive: Path) -> list[dict]:
             deleted = client.table("hotels").delete().in_("id", batch).select("id").execute().data or []
             if len(deleted) != len(batch):
                 raise RuntimeError("Supabase 삭제 결과 개수가 일치하지 않습니다. 로컬 파일은 초기화하지 않았습니다.")
+    # 이전 초기화 전에 등록된 갱신 작업은 새 데이터에 잘못 적용되지 않도록 정리한다.
+    try:
+        client.table("admin_jobs").delete().gte("created_at", "1970-01-01T00:00:00Z").execute()
+        print("기존 관리자 작업 대기열을 비웠습니다.")
+    except Exception as exc:
+        print("관리자 작업 대기열 정리는 건너뜁니다:", str(exc)[:160])
     print("Supabase 호텔 초기화 완료:", len(hotel_ids), "곳")
     return hotels
 
