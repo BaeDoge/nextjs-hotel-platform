@@ -152,9 +152,10 @@ class LlmReviewProgressTests(unittest.TestCase):
             {"text": "Friendly staff.", "lang": "en"},
             {"text": "Good breakfast.", "lang": "en"},
         ]
-        invalid = io.BytesIO(json.dumps({
-            "choices": [{"finish_reason": "stop", "message": {"content": "not json"}}]
-        }).encode("utf-8"))
+        def invalid_response():
+            return io.BytesIO(json.dumps({
+                "choices": [{"finish_reason": "stop", "message": {"content": "not json"}}]
+            }).encode("utf-8"))
         with (
             patch.dict(os.environ, {
                 "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
@@ -162,7 +163,7 @@ class LlmReviewProgressTests(unittest.TestCase):
                 "OMNIROUTE_BATCH_SIZE": "1",
                 "OMNIROUTE_PROGRESS_EVERY": "10",
             }, clear=True),
-            patch("urllib.request.urlopen", side_effect=[invalid, invalid]) as urlopen,
+            patch("urllib.request.urlopen", side_effect=[invalid_response(), invalid_response()]) as urlopen,
         ):
             output = io.StringIO()
             with redirect_stdout(output):
