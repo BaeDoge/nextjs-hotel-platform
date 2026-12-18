@@ -69,7 +69,11 @@ def collect_one(page, url, a, affiliate_url=None):
     (OUT / "debug").mkdir(parents=True, exist_ok=True); sources.DEBUG_DIR = OUT / "debug" if a.debug else None
     limit, ko_limit = (800, 600) if a.deep else (a.limit, a.ko_limit)
     info = resolve_expedia(page, url)
-    print("Expedia:", {k: v for k, v in info.items() if k not in ("images", "final_url", "page_text")}, f"이미지 {len(info['images'])}장")
+    print(
+        f"숙소 확인: {info['name'] or '이름 미확인'} | "
+        f"Expedia {info['rating'] if info['rating'] is not None else '-'}점 "
+        f"({(info['review_count'] or 0):,}건) | 이미지 {len(info['images'])}장"
+    )
     if a.debug and (info["blocked"] or info["error"] or not info["rating"]): dump(page, "expedia")
     if info["blocked"]: print("  ! Expedia가 자동 접속을 차단했습니다. 호텔명은 URL에서 얻었으니 계속 진행하지만 평점/이미지는 비어 있습니다.")
     if not info["name"]: print("호텔명을 얻지 못해 건너뜁니다. out/debug/expedia.* 를 확인하세요."); return None
@@ -274,7 +278,12 @@ def collect_one(page, url, a, affiliate_url=None):
             source["collected_texts"] = source["n"]
             source["total_reviews"] = (platform or {}).get("count_all")
         print(f"외국어 후기 번역: {translation_stats['translated']}건 완료" if translation_stats["enabled"] else "외국어 후기 번역: 비활성화")
-        print(f"후기 감정 분류: {classification_stats['classified']}건 완료 / {classification_stats['failed']}건 미분류" if classification_stats["enabled"] else "후기 감정 분류: 모델 접속 설정이 없어 미실행")
+        if classification_stats.get("stopped_early"):
+            print("후기 감정 분류: JSON 응답 오류 반복으로 중단")
+        elif classification_stats["enabled"]:
+            print(f"후기 감정 분류: {classification_stats['classified']}건 완료 / {classification_stats['failed']}건 미분류")
+        else:
+            print("후기 감정 분류: 모델 접속 설정이 없어 미실행")
         for source in analysis["sources"]:
             total = source.get("total_reviews")
             total_label = f" / 플랫폼 전체 평점 모수 {total:,}건" if isinstance(total, int) and total else ""
