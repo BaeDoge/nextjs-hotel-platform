@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
+import { SiteTracker } from "./ui/SiteTracker";
 
 const TITLE = "Stay-at · 한국인을 위한 숙소 분석기";
 const DESC = "Expedia에 등록된 호텔과 리조트의 정보, 여러 예약 사이트의 평점과 한국인 투숙객 후기를 모아 예약 전에 궁금한 정보를 정리합니다.";
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(site) }} />
       </head>
       <body>
+        <SiteTracker />
         <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
         <header className="nav">
           <div className="nav-in">
