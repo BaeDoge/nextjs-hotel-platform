@@ -91,7 +91,20 @@ def _check_record_conflict(
             raise HotelIdentityConflictError(
                 f"slug '{wanted_slug}'는 이미 다른 Expedia ID {existing_id}에 연결되어 있습니다."
             )
-        # A legacy row with the same unique slug is reused and receives its ID on upsert.
+        if not existing_id:
+            same_name = (
+                _normal_name(str(current.get("name") or ""))
+                == _normal_name(str(existing.get("name") or ""))
+            )
+            current_coords, existing_coords = _coords(current), _coords(existing)
+            location_known = bool(current_coords and existing_coords)
+            same_property = _same_physical_property(current, existing)
+            if not same_property and not (same_name and not location_known):
+                raise HotelIdentityConflictError(
+                    f"기존 slug '{wanted_slug}'에는 Expedia ID가 아직 기록되지 않았고 "
+                    "이름·좌표도 동일 숙소로 확인되지 않습니다. 기존 행을 덮어쓰지 않습니다."
+                )
+        # A legacy row with the same verified slug is reused and receives its ID on upsert.
         return
     if existing_id != wanted_id and _same_physical_property(current, existing):
         raise HotelIdentityConflictError(

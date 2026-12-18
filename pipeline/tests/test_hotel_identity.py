@@ -112,6 +112,21 @@ class HotelIdentityTests(unittest.TestCase):
                 site_dir=self.site,
             )
 
+    def test_legacy_same_slug_with_unverified_name_is_blocked(self):
+        self.write_json(self.site / "legacy-slug.json", {
+            "slug": "legacy-slug",
+            "name_en": "A Different Hotel",
+            "lat": 37.6,
+            "lng": 127.1,
+        })
+        with self.assertRaises(HotelIdentityConflictError):
+            resolve_existing_slug(
+                self.current,
+                "legacy-slug",
+                output_dir=self.output,
+                site_dir=self.site,
+            )
+
     def test_different_id_with_same_name_and_nearby_coordinates_is_blocked(self):
         self.write_json(self.site / "existing-hotel.json", {
             "expedia_id": "999",

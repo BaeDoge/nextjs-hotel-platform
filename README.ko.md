@@ -175,6 +175,15 @@ notify pgrst, 'reload schema';
 
 기준에 미달한 결과는 `pipeline/out/quarantine/`에 격리합니다. 격리된 숙소는 `data/hotels/`, Supabase 및 사이트 배포용 데이터에 반영하지 않으며, 같은 slug로 등록된 기존 정상 데이터는 유지합니다. 유효한 Expedia Creator 추적 링크도 등록의 필수 조건입니다.
 
+## 중복 숙소 수집 방지
+
+- Expedia 검색 결과와 배치 CSV는 Expedia ID로 한 실행 안의 중복을 제거합니다.
+- 배치 이력은 Expedia ID를 키로 보관하며, 최근 정상 Supabase 업로드가 완료된 동일 URL은 설정된 재수집 기간 동안 건너뜁니다.
+- 단일 Expedia 링크 수집도 로컬 원본 JSON, 사이트 JSON, Supabase의 Expedia ID를 대조하고 기존 canonical slug를 재사용합니다.
+- Supabase `hotels.expedia_id`에는 UNIQUE 인덱스를 적용합니다. 기존 행은 ID가 NULL로 남으며, 재수집 시 slug 또는 숙소명·좌표 검증을 거쳐 새 ID를 연결합니다.
+- 서로 다른 Expedia ID라도 숙소명이 매우 유사하고 좌표가 300m 이내이면 자동 등록하지 않고 수동 확인 대상으로 중단합니다. 이는 오탐 가능성이 있는 후보를 자동 병합하지 않기 위한 보수적 차단입니다.
+- 이 안전장치는 Expedia ID가 동일한 중복을 강하게 방지합니다. 숙소명이 크게 다르거나 좌표가 없는 서로 다른 Expedia listing까지 동일 물리 숙소라고 100% 판별하는 것은 보장하지 않습니다.
+
 ## Supabase 데이터 기준 및 게시
 
 운영 사이트는 Supabase를 호텔 데이터의 단일 기준으로 사용합니다. Supabase 조회가 실패하면 오류를 표시하며, 조회 성공 결과가 0건이어도 로컬 JSON으로 조용히 대체하지 않습니다. 로컬 개발 환경에서 Supabase 환경변수가 없을 때에만 기존 JSON fallback을 사용합니다.
