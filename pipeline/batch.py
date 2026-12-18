@@ -84,8 +84,37 @@ def is_fresh(record, row, args, now=None):
     return stage_ok(record, "supabase_upload")
 
 
+def is_publishable_result(result):
+    """Quarantined results are report-only and must never enter the deploy set."""
+    return bool(result) and not bool(result.get("_quarantined"))
+
+
 def state_from_result(row, result, attempt, started_at, finished_at, args):
     pipeline = (result or {}).get("_pipeline") or {}
+
+    if result and result.get("_quarantined"):
+        validation = pipeline.get("validation") or {"status": "quarantined", "ok": False}
+        return {
+            "status": "quarantined",
+            "expedia_url": row["expedia_url"],
+            "affiliate_url": row.get("affiliate_url") or "",
+            "hotel_slug": (result.get("info") or {}).get("slug"),
+            "affiliate_link_status": "tracked_format_valid",
+            "attempt": attempt,
+            "started_at": started_at,
+            "updated_at": finished_at,
+            "stages": {
+                "collection": {"status": "completed", "ok": True},
+                "validation": validation,
+                "quarantine_report": {"status": "saved", "ok": True},
+                "raw_backup": {"status": "not_created", "ok": False},
+                "local_data": {"status": "blocked_by_validation", "ok": False},
+                "supabase_upload": {"status": "blocked_by_validation", "ok": False},
+                "supabase_publish": {"status": "blocked_by_validation", "ok": False},
+                "revalidation": {"status": "not_run", "ok": False},
+            },
+        }
+
     raw = pipeline.get("raw_backup") or {"status": "saved", "ok": bool(result)}
     local = pipeline.get("local_data") or {"status": "unknown", "ok": False}
     upload = pipeline.get("supabase_upload") or {"status": "unknown", "ok": False}
@@ -237,7 +266,7 @@ def main():
                         a,
                         affiliate_url=row["affiliate_url"] or None,
                     )
-                    if result and (result.get("info") or {}).get("slug"):
+                    if is_publishable_result(result) and (result.get("info") or {}).get("slug"):
                         deploy_slugs.add(result["info"]["slug"])
                     finished_at = now_iso()
                     record = state_from_result(row, result, attempt, started_at, finished_at, a)

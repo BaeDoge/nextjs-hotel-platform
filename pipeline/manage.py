@@ -150,9 +150,31 @@ def discover_and_collect():
         return
     slug = re.sub(r"[^\w-]+", "-", destination.lower(), flags=re.UNICODE).strip("-") or "destination"
     queue_path = f"out/queues/{slug}.csv"
-    maximum = discover_max_hotels()
-    print(f"\n{destination}의 Expedia 추천 숙소를 최대 {maximum}곳까지 찾고 제휴 링크를 생성합니다.")
+    configured_maximum = discover_max_hotels()
+    default_maximum = min(3, configured_maximum)
+    raw_maximum = ask(f"이번 실행 최대 숙소 수 [{default_maximum}] (설정 상한 {configured_maximum})")
+    try:
+        maximum = int(raw_maximum) if raw_maximum else default_maximum
+    except ValueError:
+        print("숙소 수는 숫자로 입력해야 합니다.")
+        return
+    if maximum < 1 or maximum > configured_maximum:
+        print(f"숙소 수는 1~{configured_maximum} 사이로 입력해 주세요.")
+        return
+
+    mode = ask("실행 모드 (1=검수용 테스트, 2=실제 DB/사이트 반영) [1]") or "1"
+    if mode not in {"1", "2"}:
+        print("실행 모드는 1 또는 2로 입력해 주세요.")
+        return
+    test_mode = mode == "1"
+
+    print(f"\n{destination}: Expedia 추천 숙소 최대 {maximum}곳")
     print("추적 링크가 확인된 숙소만 상세 정보와 후기를 수집합니다.")
+    if test_mode:
+        print("테스트 모드: Supabase 업로드, 사이트용 JSON, 이미지 다운로드, Git 배포를 수행하지 않습니다.")
+    else:
+        print("실제 반영 모드: 검수 통과 숙소는 설정에 따라 Supabase 업로드 및 Git 배포를 진행합니다.")
+
     result = run_script("discover.py", ["--destination", destination, "--out", queue_path, "--max", str(maximum)])
     if result not in (0, 3):
         print("\n숙소 검색 단계에서 실패해 후속 수집을 실행하지 않았습니다.")
@@ -174,7 +196,10 @@ def discover_and_collect():
         print("확인된 숙소부터 호텔 정보와 후기를 수집합니다.")
     else:
         print(f"\n제휴 링크 생성 완료: {len(ready)}곳. 호텔 정보와 후기를 수집합니다.")
-    run_script("batch.py", ["--queue", queue_path, "--max-hotels", str(maximum), "--sleep", "20"])
+    batch_args = ["--queue", queue_path, "--max-hotels", str(maximum), "--sleep", "10" if test_mode else "20"]
+    if test_mode:
+        batch_args.extend(["--dry-run", "--no-site-data", "--no-images"])
+    run_script("batch.py", batch_args)
 
 
 def refresh():

@@ -81,6 +81,30 @@ class BatchStateTests(unittest.TestCase):
         self.assertEqual(result["hotel_slug"], "example-hotel")
         self.assertTrue(result["stages"]["supabase_publish"]["ok"])
 
+    def test_quarantined_result_is_recorded_and_never_deployable(self):
+        from batch import is_publishable_result
+
+        payload = {
+            "_quarantined": True,
+            "info": {"slug": "example-hotel"},
+            "review_quality": {"passed": False},
+            "_pipeline": {"validation": {"status": "quarantined", "ok": False}},
+        }
+        result = state_from_result(
+            self.row, payload, 2, self.now.isoformat(), self.now.isoformat(), self.args()
+        )
+        self.assertEqual(result["status"], "quarantined")
+        self.assertTrue(result["stages"]["collection"]["ok"])
+        self.assertFalse(result["stages"]["validation"]["ok"])
+        self.assertTrue(result["stages"]["quarantine_report"]["ok"])
+        self.assertFalse(result["stages"]["supabase_upload"]["ok"])
+        self.assertFalse(is_publishable_result(payload))
+        self.assertFalse(is_publishable_result(None))
+
+    def test_successful_result_is_deployable(self):
+        from batch import is_publishable_result
+        self.assertTrue(is_publishable_result({"info": {"slug": "example-hotel"}}))
+
     def test_empty_collection_is_insufficient_data(self):
         result = state_from_result(self.row, None, 1, self.now.isoformat(), self.now.isoformat(), self.args())
         self.assertEqual(result["status"], "insufficient_data")
