@@ -21,8 +21,35 @@ export async function PATCH(req: NextRequest) {
   if (!/^[a-z0-9][a-z0-9-]{0,180}$/i.test(slug) || typeof body.published !== "boolean") {
     return NextResponse.json({ error: "숙소 주소와 공개 상태를 확인하세요." }, { status: 400 });
   }
+  const current = await auth.client.from("hotels")
+    .select("slug,affiliate_url,analysis,platform_ratings(rating_all,rating_kr)")
+    .eq("slug", slug).maybeSingle();
+  if (current.error) return NextResponse.json({ error: "숙소 데이터를 확인하지 못했습니다." }, { status: 500 });
+  if (!current.data) return NextResponse.json({ error: "해당 숙소를 찾지 못했습니다." }, { status: 404 });
+
+  if (body.published) {
+    let validAffiliate = false;
+    try {
+      const affiliate = new URL(current.data.affiliate_url || "");
+      validAffiliate =
+        (affiliate.hostname === "expedia.com" || affiliate.hostname.endsWith(".expedia.com")) &&
+        (affiliate.pathname.startsWith("/affiliates/") || affiliate.searchParams.has("affcid"));
+    } catch {
+      validAffiliate = false;
+    }
+    const hasData = Boolean(current.data.analysis) ||
+      (current.data.platform_ratings || []).some((rating) => Boolean(rating.rating_all || rating.rating_kr));
+    if (!validAffiliate || !hasData) {
+      return NextResponse.json({
+        error: !validAffiliate
+          ? "유효한 Expedia 제휴 링크가 없어 운영 공개할 수 없습니다."
+          : "평점 또는 분석 데이터가 없어 운영 공개할 수 없습니다.",
+      }, { status: 422 });
+    }
+  }
+
   const { data, error } = await auth.client.from("hotels").update({ published: body.published })
-    .eq("slug", slug).select("slug,published").maybeSingle();
+    .eq("slug", slug).select("slug,published,country_code,region_slug").maybeSingle();
   if (error) return NextResponse.json({ error: "숙소 공개 상태를 변경하지 못했습니다." }, { status: 500 });
   if (!data) return NextResponse.json({ error: "해당 숙소를 찾지 못했습니다." }, { status: 404 });
   await auth.client.from("admin_audit_logs").insert({
@@ -31,7 +58,12 @@ export async function PATCH(req: NextRequest) {
   });
   const secret = process.env.REVALIDATE_SECRET;
   if (secret) {
-    for (const path of ["/", "/hotels/" + slug, "/sitemap.xml"]) {
+    const paths = new Set(["/", "/hotels/" + slug, "/sitemap.xml"]);
+    if (data.country_code) {
+      paths.add("/" + data.country_code);
+      if (data.region_slug) paths.add("/" + data.country_code + "/" + data.region_slug);
+    }
+    for (const path of paths) {
       await fetch(new URL("/api/revalidate?path=" + encodeURIComponent(path), req.nextUrl.origin), {
         method: "POST", headers: { "X-Revalidate-Secret": secret }, cache: "no-store",
       }).catch(() => undefined);
