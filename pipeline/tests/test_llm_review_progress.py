@@ -71,7 +71,7 @@ class LlmReviewProgressTests(unittest.TestCase):
         self.assertEqual(result["failed"], 0)
         self.assertEqual(urlopen.call_count, 2)
         self.assertTrue(all(call.kwargs["timeout"] == 9 for call in urlopen.call_args_list))
-        self.assertIn("1/2 묶음 요청 중", output.getvalue())
+        self.assertIn("요청 진행 1/2", output.getvalue())
         self.assertIn("2/2 묶음 완료", output.getvalue())
 
     def test_failed_batch_logs_the_error_and_continues(self):
@@ -100,7 +100,7 @@ class LlmReviewProgressTests(unittest.TestCase):
         self.assertEqual(result["translated"], 1)
         self.assertEqual(result["failed"], 1)
         self.assertIn("TimeoutError: local model timed out", output.getvalue())
-        self.assertIn("2/2 묶음 요청 중", output.getvalue())
+        self.assertIn("요청 진행 2/2", output.getvalue())
 
     def test_default_batches_are_bounded_by_count_and_characters(self):
         reviews = [
@@ -141,7 +141,38 @@ class LlmReviewProgressTests(unittest.TestCase):
             self.assertLessEqual(sum(len(item["text"]) for item in items), 400)
             self.assertTrue(all(len(item["text"]) <= 200 for item in items))
             self.assertLessEqual(payload["max_tokens"], 2000)
+            self.assertEqual(payload["response_format"], {"type": "json_object"})
+            self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": False})
+            self.assertFalse(payload["stream"])
 
+
+    def test_stops_after_two_consecutive_invalid_json_batches(self):
+        reviews = [
+            {"text": "Great room.", "lang": "en"},
+            {"text": "Friendly staff.", "lang": "en"},
+            {"text": "Good breakfast.", "lang": "en"},
+        ]
+        invalid = io.BytesIO(json.dumps({
+            "choices": [{"finish_reason": "stop", "message": {"content": "not json"}}]
+        }).encode("utf-8"))
+        with (
+            patch.dict(os.environ, {
+                "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
+                "OMNIROUTE_API_KEY": "local-test",
+                "OMNIROUTE_BATCH_SIZE": "1",
+                "OMNIROUTE_PROGRESS_EVERY": "10",
+            }, clear=True),
+            patch("urllib.request.urlopen", side_effect=[invalid, invalid]) as urlopen,
+        ):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                result = translate_reviews(reviews)
+
+        self.assertEqual(urlopen.call_count, 2)
+        self.assertTrue(result["stopped_early"])
+        self.assertEqual(result["skipped"], 1)
+        self.assertEqual(result["failed"], 2)
+        self.assertIn("남은 1건 처리를 중단", output.getvalue())
 
     def test_empty_model_content_logs_finish_reason_and_reasoning_length(self):
         reviews = [{"text": "Clean room.", "lang": "en"}]
