@@ -198,7 +198,7 @@ def discover_and_collect():
         print(f"\n제휴 링크 생성 완료: {len(ready)}곳. 호텔 정보와 후기를 수집합니다.")
     batch_args = ["--queue", queue_path, "--max-hotels", str(maximum), "--sleep", "10" if test_mode else "20"]
     if test_mode:
-        batch_args.extend(["--dry-run", "--no-site-data", "--no-images"])
+        batch_args.extend(["--dry-run", "--no-site-data", "--no-images", "--force"])
     run_script("batch.py", batch_args)
 
 
