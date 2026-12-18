@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -47,6 +48,14 @@ def process_one(client) -> bool:
         slug = str(job.get("target_slug") or "").strip()
         if not slug or not all(ch.isalnum() or ch == "-" for ch in slug):
             raise RuntimeError("작업의 호텔 slug가 올바르지 않습니다.")
+        source_file = PIPELINE_DIR.parent / "data" / "hotels" / (slug + ".json")
+        if not source_file.is_file():
+            raise RuntimeError("로컬 data/hotels에 원본 JSON이 없습니다. 이 호텔은 현재 로컬 수집 데이터와 연결되지 않아 갱신할 수 없습니다.")
+        source = json.loads(source_file.read_text(encoding="utf-8"))
+        if not source.get("affiliate_url"):
+            raise RuntimeError("로컬 호텔 JSON에 affiliate_url이 없어 갱신할 수 없습니다.")
+        previous_mtime = source_file.stat().st_mtime_ns
+
         command = [
             sys.executable, str(PIPELINE_DIR / "refresh.py"),
             "--slug", slug, "--older-than", "-1", "--max-hotels", "1", "--sleep", "0",
@@ -55,6 +64,8 @@ def process_one(client) -> bool:
         result = subprocess.run(command, cwd=PIPELINE_DIR, check=False)
         if result.returncode != 0:
             raise RuntimeError("호텔 갱신 프로세스가 종료 코드 " + str(result.returncode) + "를 반환했습니다.")
+        if not source_file.is_file() or source_file.stat().st_mtime_ns <= previous_mtime:
+            raise RuntimeError("갱신 명령은 종료됐지만 로컬 호텔 JSON이 갱신되지 않았습니다. 수집 로그를 확인하세요.")
         client.table("admin_jobs").update({
             "status": "completed", "finished_at": now_iso(), "message": "호텔 데이터 갱신 명령이 정상 종료되었습니다.",
         }).eq("id", job["id"]).execute()

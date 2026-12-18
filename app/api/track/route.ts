@@ -3,6 +3,8 @@ import { createServiceClient } from "@/lib/supabase-admin";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  // Preview 및 로컬 개발 트래픽이 운영 통계에 섞이지 않도록 production 배포만 기록한다.
+  if (process.env.VERCEL_ENV !== "production") return NextResponse.json({ ok: true, ignored: true });
   const origin = req.headers.get("origin");
   if (!origin || origin !== req.nextUrl.origin || req.headers.get("sec-fetch-site") === "cross-site") {
     return NextResponse.json({ ok: false }, { status: 403 });
