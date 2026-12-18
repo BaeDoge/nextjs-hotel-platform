@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import subprocess
@@ -22,8 +23,14 @@ def make_client():
     key = (os.getenv("SUPABASE_SECRET_KEY") or os.getenv("SUPABASE_SERVICE_KEY") or "").strip()
     if not url or not key:
         raise RuntimeError("pipeline/.env에 SUPABASE_URL과 서버 전용 SUPABASE_SECRET_KEY를 설정하세요.")
-    if key.startswith("sb_publishable_"):
-        raise RuntimeError("publishable 키로 worker를 실행할 수 없습니다. sb_secret_ 키를 설정하세요.")
+    if not key.startswith("sb_secret_"):
+        try:
+            part = key.split(".")[1]
+            claims = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+        except Exception as exc:
+            raise RuntimeError("SUPABASE_SECRET_KEY 형식을 확인하지 못했습니다.") from exc
+        if claims.get("role") != "service_role":
+            raise RuntimeError("worker에는 sb_secret_ 또는 service_role 권한 키가 필요합니다.")
     return create_supabase_client(url, key)
 
 

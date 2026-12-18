@@ -3,10 +3,23 @@ import { NextRequest, NextResponse } from "next/server";
 
 type AdminContext = { ok: true; client: SupabaseClient; email: string } | { ok: false; response: NextResponse };
 
+function assertServiceKey(key: string) {
+  if (key.startsWith("sb_secret_")) return;
+  try {
+    const payload = key.split(".")[1];
+    if (!payload) throw new Error("missing token payload");
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (claims.role !== "service_role") throw new Error("not service_role");
+  } catch {
+    throw new Error("SUPABASE_SECRET_KEY에는 sb_secret_ 또는 service_role 권한의 키가 필요합니다.");
+  }
+}
+
 export function createServiceClient(): SupabaseClient {
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_KEY;
-  if (!url || !key || key.startsWith("sb_publishable_")) throw new Error("서버 전용 Supabase Secret 키 설정을 확인하세요.");
+  if (!url || !key) throw new Error("서버 전용 Supabase Secret 키 설정을 확인하세요.");
+  assertServiceKey(key);
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 }
 
