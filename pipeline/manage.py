@@ -12,6 +12,7 @@ MAIN_MENU = [
     "지역 숙소 자동 수집",
     "기존 숙소 정보 갱신",
     "최근 수집 결과",
+    "레포지토리 push",
     "등록 숙소 삭제",
     "관리자 갱신 작업 worker 실행",
     "테스트 실행",
@@ -212,6 +213,53 @@ def show_batch_state():
             print(f"  {timestamp or '-':<28} {hotel_id:<14} {value.get('status', 'unknown')}")
 
 
+def push_repository():
+    from git_deploy import auto_push_enabled, deploy_pending, pending_hotel_updates
+
+    pending = pending_hotel_updates()
+    paths = pending["paths"]
+    slugs = pending["slugs"]
+    if not paths:
+        print("\nGit에 반영되지 않은 호텔 JSON/이미지 변경 사항이 없습니다.")
+        if auto_push_enabled():
+            print("AUTO_PUSH=true 상태입니다. 다음 수집부터 성공한 숙소 데이터가 자동 push됩니다.")
+        return
+
+    print("\n" + "=" * 64)
+    print("레포지토리 push 대기 현황")
+    print("=" * 64)
+    print(f"대상 숙소: {len(slugs)}곳")
+    print(f"변경 파일: {len(paths)}개")
+    print(f"브랜치: {pending['branch'] or '(detached HEAD)'}")
+    print(f"원격: {pending['remote']}")
+    if auto_push_enabled():
+        print("안내: AUTO_PUSH=true입니다. 자동 push 실패 등으로 남은 변경 사항을 수동 처리할 때 사용할 수 있습니다.")
+
+    names = pending["names"]
+    for index, slug in enumerate(slugs, 1):
+        print(f"  {index:>2}. {names.get(slug, slug)} ({slug})")
+    for path in pending["unknown_paths"]:
+        print(f"  [확인 필요] {path}")
+    for path in pending["unrelated_staged"]:
+        print(f"  [다른 stage 파일] {path}")
+
+    if pending["unknown_paths"]:
+        print("\n호텔 slug를 판별할 수 없는 경로가 있어 push를 중단합니다.")
+        return
+    if pending["unrelated_staged"]:
+        print("\n다른 파일이 Git stage에 있습니다. 다른 변경 사항이 호텔 데이터 커밋에 섞이지 않도록 push를 중단합니다.")
+        return
+    if not slugs:
+        print("\npush할 호텔 변경 사항을 찾지 못했습니다.")
+        return
+
+    print("\n위 호텔의 JSON과 이미지 변경 사항만 하나의 커밋으로 push합니다.")
+    if ask("계속하려면 PUSH를 입력하세요 (취소하려면 Enter)") != "PUSH":
+        print("레포지토리 push를 취소했습니다.")
+        return
+    deploy_pending()
+
+
 def delete_registered_hotels():
     run_script("delete_hotels.py")
 
@@ -230,7 +278,7 @@ def run_tests():
 
 
 def main():
-    actions = [collect_one, discover_and_collect, refresh, show_batch_state, delete_registered_hotels, run_worker, run_tests]
+    actions = [collect_one, discover_and_collect, refresh, show_batch_state, push_repository, delete_registered_hotels, run_worker, run_tests]
     while True:
         selected = choose("수집 작업 선택", MAIN_MENU)
         if selected is None or selected == len(MAIN_MENU) - 1:

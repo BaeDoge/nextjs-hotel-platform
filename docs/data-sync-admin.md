@@ -58,3 +58,17 @@ worker가 꺼져 있을 때 요청은 Supabase 대기열에 머뭅니다. worker
 - `SUPABASE_SECRET_KEY`는 Vercel 서버와 로컬 worker에만 두고 `NEXT_PUBLIC_*`로 만들지 않습니다.
 - 관리자 계정은 Supabase Auth에 등록된 이메일이어야 하며 `ADMIN_EMAILS` 허용 목록에도 포함되어야 합니다.
 - 관리자 페이지의 자체 방문 지표는 최근 30일 page view 및 제휴 클릭 이벤트를 집계합니다. 고유 방문자 수가 아니며, 5,000건까지만 조회하는 간단한 1차 통계입니다.
+
+
+## 수동 레포지토리 push
+
+수집할 때마다 커밋하지 않고 여러 숙소의 로컬 JSON/이미지를 모아 한 번에 배포하려면 `pipeline/.env`에서 `AUTO_PUSH=false`로 설정합니다. 이후 `uv run python manage.py`에서 **레포지토리 push**를 선택하면 다음 내용을 보여줍니다.
+
+- Git에 아직 반영되지 않은 호텔 수 (slug 기준 중복 제거)
+- 변경된 호텔 JSON/이미지 파일 수
+- 호텔별 이름과 slug
+- 현재 브랜치 및 원격 저장소
+
+목록 확인 후 `PUSH`를 입력하면 호텔 JSON/이미지 변경만 하나의 커밋으로 묶어 push합니다. 다른 파일이 이미 Git stage에 있거나 호텔 slug를 판별할 수 없는 파일이 있으면 안전을 위해 중단합니다. `AUTO_GIT_BRANCH`가 설정되어 있으면 해당 브랜치에서만 push됩니다.
+
+`AUTO_PUSH=true` 상태에서도 이 메뉴는 사용할 수 있지만, 정상 자동 push가 완료된 데이터는 변경 사항이 남지 않으므로 보통 대상이 0곳으로 표시됩니다.
