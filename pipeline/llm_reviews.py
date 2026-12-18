@@ -68,29 +68,73 @@ def _make_chunks(
 
 
 def _parse_model_json(raw: str) -> dict[str, Any]:
-    """Parse JSON returned by a model, tolerating fences and surrounding prose."""
+    """Parse model JSON, tolerating Markdown fences and top-level item arrays."""
     text = (raw or "").strip()
     if not text:
         raise ValueError("empty model content")
 
-    # Remove a surrounding Markdown code fence without logging the response.
+    # Models may return a fenced JSON block even when JSON mode is requested.
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
         text = re.sub(r"\s*```$", "", text).strip()
 
     try:
         parsed = json.loads(text)
-    except json.JSONDecodeError:
-        # Some models prepend/append a short explanation despite the JSON-only prompt.
-        start = text.find("{")
-        end = text.rfind("}")
-        if start < 0 or end <= start:
-            raise
-        parsed = json.loads(text[start : end + 1])
+    except json.JSONDecodeError as original_error:
+        # Recover a JSON object/array surrounded by a short explanation.
+        candidates = []
+        for opening, closing in (("{", "}"), ("[", "]")):
+            start = text.find(opening)
+            end = text.rfind(closing)
+            if start >= 0 and end > start:
+                candidates.append((start, text[start : end + 1]))
+        parsed = None
+        for _start, candidate in sorted(candidates, key=lambda item: item[0]):
+            try:
+                parsed = json.loads(candidate)
+                break
+            except json.JSONDecodeError:
+                continue
+        if parsed is None:
+            raise original_error
 
+    # Some model/template combinations return the item list at the root.
+    # Normalize it to the canonical shape used by the rest of this module.
+    if isinstance(parsed, list):
+        parsed = {"items": parsed}
     if not isinstance(parsed, dict) or not isinstance(parsed.get("items"), list):
         raise ValueError("model JSON must contain an items array")
     return parsed
+
+
+def _translation_response_format() -> dict[str, Any]:
+    """Strictly constrain translation responses to the expected object shape."""
+    return {
+        "type": "json_schema",
+        "json_schema": {
+            "name": "hotel_review_translations",
+            "strict": True,
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {"type": "integer"},
+                                "translation_ko": {"type": "string"},
+                            },
+                            "required": ["id", "translation_ko"],
+                            "additionalProperties": False,
+                        },
+                    },
+                },
+                "required": ["items"],
+                "additionalProperties": False,
+            },
+        },
+    }
 
 def translate_reviews(
     reviews: list[dict[str, Any]],
@@ -185,7 +229,7 @@ def translate_reviews(
             ],
             "temperature": 0.1,
             "max_tokens": batch_max_tokens,
-            "response_format": {"type": "json_object"},
+            "response_format": _translation_response_format(),
             "chat_template_kwargs": {"enable_thinking": False},
             "reasoning_effort": "none",
             "stream": False,

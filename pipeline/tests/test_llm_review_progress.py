@@ -141,7 +141,12 @@ class LlmReviewProgressTests(unittest.TestCase):
             self.assertLessEqual(sum(len(item["text"]) for item in items), 400)
             self.assertTrue(all(len(item["text"]) <= 200 for item in items))
             self.assertLessEqual(payload["max_tokens"], 2000)
-            self.assertEqual(payload["response_format"], {"type": "json_object"})
+            self.assertEqual(payload["response_format"]["type"], "json_schema")
+            self.assertTrue(payload["response_format"]["json_schema"]["strict"])
+            self.assertEqual(
+                payload["response_format"]["json_schema"]["schema"]["required"],
+                ["items"],
+            )
             self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": False})
             self.assertEqual(payload["reasoning_effort"], "none")
             self.assertFalse(payload["stream"])
@@ -245,6 +250,33 @@ class LlmReviewProgressTests(unittest.TestCase):
         self.assertIn("invalid model JSON", output.getvalue())
         self.assertIn("finish_reason='length'", output.getvalue())
         self.assertNotIn("not json", output.getvalue())
+
+
+    def test_markdown_fenced_top_level_array_is_normalized(self):
+        reviews = [{"text": "Great location.", "lang": "en"}]
+        model_content = """```json
+[
+  {"id": 0, "translation_ko": "위치가 훌륭합니다."}
+]
+```"""
+        payload = {"choices": [{"finish_reason": "stop", "message": {
+            "content": model_content
+        }}]}
+        response = io.BytesIO(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+        with (
+            patch.dict(os.environ, {
+                "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
+                "OMNIROUTE_API_KEY": "local-test",
+            }, clear=True),
+            patch("urllib.request.urlopen", return_value=response),
+        ):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                result = translate_reviews(reviews, batch_size=1)
+
+        self.assertEqual(result["translated"], 1)
+        self.assertEqual(result["failed"], 0)
+        self.assertEqual(reviews[0]["analysis_text"], "위치가 훌륭합니다.")
 
 
 
