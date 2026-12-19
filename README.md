@@ -129,7 +129,7 @@ The collector writes only records that pass the review quality gate and source-U
 
 ## Admin page and local worker
 
-The `/admin` page uses Supabase Auth and the `ADMIN_EMAILS` allowlist. Administrators can search hotel records, show or hide a property, request a refresh, and inspect recent page-view and external-link click event counts, queued jobs, and recent job status. These event counts are not unique-visitor analytics.
+The `/admin` page uses Supabase Auth and the `ADMIN_EMAILS` allowlist. Administrators can search hotel records, show or hide a property, request a refresh, and inspect recent page-view events, queued jobs, and recent job status. These event counts are not unique-visitor analytics.
 
 Refresh requests are written to the Supabase `admin_jobs` queue. Run `uv run python worker.py` from `pipeline/` to let the local worker process jobs using the collection browser and configured local LLM. The production website does not run the browser collection worker itself.
 
@@ -147,7 +147,7 @@ pipeline/
   manage.py              Simplified terminal menu
   URL validation         Resolve and validate property source URLs
   collect.py             Single-property collection
-  discover.py            Destination search and tracked-link generation
+  discover.py            Destination search and source URL validation
   batch.py               Internal batch collection
   refresh.py             Existing-property refresh
   worker.py              Local worker for Supabase admin jobs
