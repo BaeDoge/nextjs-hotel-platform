@@ -4,7 +4,7 @@
 
 Stay-at is a hotel research platform for Korean travellers. It combines accommodation information, ratings across travel and review platforms, Korean-language review insights, and nearby-place information.
 
-The website uses Next.js. The Python collection pipeline uses Expedia as the starting point and Playwright for browser-driven collection. **Every property added to the website must have a valid Expedia Creator tracked affiliate link.**
+The website uses Next.js. The Python collection pipeline uses Expedia as one of its discovery sources and Playwright for browser-driven collection. Every property added to the website must pass source-URL and review-data validation.
 
 ![Stay-at hotel discovery homepage](docs/images/stay-at-home.png)
 
@@ -20,9 +20,9 @@ Use the Up/Down arrow keys and Enter.
 
 | Menu | Purpose |
 | --- | --- |
-| Collect one hotel | Enter an Expedia property URL or an existing Creator tracked link. A normal Expedia URL triggers affiliate-link generation first. |
+| Collect one hotel | Enter an Expedia property URL. The collector resolves and validates the property page before continuing. |
 | Automatically collect a destination | Enter a city such as Osaka. The default run is a review-only test: it does not upload to Supabase, generate website data, download images, or push Git changes. Explicitly choose the production collection mode only after reviewing the candidates. |
-| Refresh existing hotels | Re-collect older records that already have tracked affiliate links. |
+| Refresh existing hotels | Re-collect older records and refresh their available source information. |
 | Delete registered hotels | Search local and Supabase records by region or name, review the selected property, and confirm deletion. Local JSON and image assets are backed up first. |
 | Recent collection results | Review recent outcomes and success/failure counts. |
 | Run tests | Execute the pipeline regression tests. |
@@ -30,22 +30,9 @@ Use the Up/Down arrow keys and Enter.
 
 Temporary CSV queues and browser launch are handled internally. You do not need to select queue files or start Chrome manually.
 
-## One-time Expedia Creator Toolbox setup
+## One-time browser setup
 
-The automation browser stores its session in pipeline/.browser-profile. On the first run, sign in to your Expedia Group Travel Creator Program account in the browser and complete this setup once:
-
-1. In the Creator dashboard, switch **Tool Settings** to On.
-2. Open the **Creator Toolbox** tab and select Expedia.
-3. Click **Open Creator Toolbox**.
-4. Return to the terminal and press Enter.
-
-After setup, the pipeline opens property pages and clicks **Get Link**, then checks the tracked URL copied to the clipboard. You may need to repeat setup if the session expires or the Toolbox is disabled.
-
-Official Expedia instructions:
-- [Activate Creator Toolbox on the web](https://help.creator.expediagroup.com/hc/en-us/articles/18048768072855-How-do-I-activate-the-Creator-Toolbox-on-the-web)
-- [Create and copy an affiliate link with Get Link](https://help.creator.expediagroup.com/hc/en-us/articles/18048954202391-How-to-create-and-copy-an-affiliate-link)
-
-**A property is skipped unless a tracked link is successfully retrieved.** A normal Expedia URL is never treated as an affiliate link. The pipeline does not bypass CAPTCHA or access controls.
+The automation browser stores its session in `pipeline/.browser-profile`. On the first run, follow the browser prompt to establish access to the property pages used by the collector, then return to the terminal. If the session expires or a property cannot be accessed, the candidate is held rather than bypassing the restriction. The pipeline does not bypass CAPTCHA or access controls.
 
 ## Collected information
 
@@ -54,7 +41,7 @@ Official Expedia instructions:
 - Topic-level insights from available Korean-language reviews
 - Nearby stations, stores, and amenities from OpenStreetMap
 
-Property images are downloaded automatically during normal hotel collection. The separate Creator Toolbox image crawler has been removed.
+Property images are downloaded automatically during normal hotel collection.
 
 Korean-language review search can use the Kakao integration when configured. The Naver Search API integration has been removed from the pipeline. NEXT_PUBLIC_NAVER_VERIFICATION is retained because website ownership verification is separate from the Naver Search API.
 
@@ -84,7 +71,7 @@ npm run dev
 Run these from pipeline:
 
 ~~~bash
-uv run python collect.py --expedia-url "<Expedia property URL or Creator tracked link>"
+uv run python collect.py --expedia-url "<Expedia property URL>"
 uv run python -m unittest discover -s tests -v
 ~~~
 
@@ -130,19 +117,19 @@ A hotel is eligible for registration only when all of these conditions are met:
 - The review-collection success rate is at least 50% of eligible platforms.
 - At least 100 review-text samples are collected in total.
 
-Results below the threshold are stored under `pipeline/out/quarantine/`. They are not written to `data/hotels/`, uploaded to Supabase, or included in website deployment data. An existing valid record with the same hotel slug is preserved. A valid Expedia Creator tracked link is also mandatory before registration.
+Results below the threshold are stored under `pipeline/out/quarantine/`. They are not written to `data/hotels/`, uploaded to Supabase, or included in website deployment data. An existing valid record with the same hotel slug is preserved. The source URL must also pass validation before registration.
 
 ## Supabase data source and publishing
 
 In production, Supabase is the single source of truth for website hotel data. If a configured Supabase query fails, the site reports the error; if the query succeeds with zero rows, it does not silently fall back to local JSON. The local JSON fallback is used only for local development when Supabase environment variables are absent.
 
-The collector writes only records that pass the review quality gate and affiliate-link validation. Local `data/hotels/` JSON and `public/hotels/` images remain useful for development and versioned data work, but they are not a production fallback when Supabase is configured.
+The collector writes only records that pass the review quality gate and source-URL validation. Local `data/hotels/` JSON and `public/hotels/` images remain useful for development and versioned data work, but they are not a production fallback when Supabase is configured.
 
 `AUTO_PUSH=true` enables the guarded Git workflow (the legacy `AUTO_GIT_DEPLOY` setting is still accepted). The `manage.py` menu also provides a batch push option: it groups changed hotel files by slug, shows the affected properties, and commits only hotel JSON and image paths after the user types `PUSH`. If unrelated files are staged, the operation stops rather than including them.
 
 ## Admin page and local worker
 
-The `/admin` page uses Supabase Auth and the `ADMIN_EMAILS` allowlist. Administrators can search hotel records, show or hide a property, request a refresh, and inspect recent page-view and affiliate-click event counts, queued jobs, and recent job status. These event counts are not unique-visitor analytics.
+The `/admin` page uses Supabase Auth and the `ADMIN_EMAILS` allowlist. Administrators can search hotel records, show or hide a property, request a refresh, and inspect recent page-view and external-link click event counts, queued jobs, and recent job status. These event counts are not unique-visitor analytics.
 
 Refresh requests are written to the Supabase `admin_jobs` queue. Run `uv run python worker.py` from `pipeline/` to let the local worker process jobs using the collection browser and configured local LLM. The production website does not run the browser collection worker itself.
 
@@ -153,12 +140,12 @@ Refresh requests are written to the Supabase `admin_jobs` queue. Run `uv run pyt
 ~~~text
 app/                    Next.js routes and UI
 lib/                    Hotel data, region grouping, and review insights
-data/hotels/             Website-ready records with tracked affiliate links
+data/hotels/             Website-ready records with validated source URLs
 public/hotels/           Website hotel images
 supabase/                Database schema and migrations
 pipeline/
   manage.py              Simplified terminal menu
-  affiliate.py           Creator link generation and validation
+  URL validation         Resolve and validate property source URLs
   collect.py             Single-property collection
   discover.py            Destination search and tracked-link generation
   batch.py               Internal batch collection
@@ -175,7 +162,7 @@ pipeline/
 
 ![Stay-at collection and publishing pipeline](docs/diagrams/hotel-research-pipeline.svg)
 
-The Python pipeline validates an Expedia Creator tracked link, collects property details and review-platform data, and applies a review-text quality gate before publication. Production reads hotel data from Supabase. The admin page places refresh requests in a database queue, while a local Python worker performs browser collection and local-LLM processing.
+The Python pipeline validates the property source URL, collects property details and review-platform data, and applies a review-text quality gate before publication. Production reads hotel data from Supabase. The admin page places refresh requests in a database queue, while a local Python worker performs browser collection and local-LLM processing.
 
 ## Data handling
 

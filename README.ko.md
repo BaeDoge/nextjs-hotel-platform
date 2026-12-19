@@ -4,7 +4,7 @@
 
 Stay-at은 한국 여행자가 숙소를 예약하기 전에 여러 예약·리뷰 서비스의 평점, 전체 언어 후기 분석, 한국어 후기 분석, 주변 정보를 함께 확인할 수 있도록 만든 호텔 분석 플랫폼입니다.
 
-웹사이트는 Next.js로, 수집 파이프라인은 Python과 Playwright로 구성됩니다. 데이터 수집의 시작점은 Expedia이며, **사이트에 등록하는 모든 숙소에는 Expedia Creator 추적 링크가 필수**입니다.
+웹사이트는 Next.js로, 수집 파이프라인은 Python과 Playwright로 구성됩니다. Expedia 등 외부 숙소 페이지에서 정보를 수집하며, 사이트 등록 전 숙소 URL과 리뷰 데이터의 품질을 확인합니다.
 
 ![Stay-at 숙소 탐색 화면](docs/images/stay-at-home.png)
 
@@ -20,9 +20,9 @@ uv run python manage.py
 
 | 메뉴 | 하는 일 |
 | --- | --- |
-| 호텔 한 곳 수집 | Expedia 숙소 주소 또는 이미 발급된 Creator 제휴 링크 하나를 입력해 수집합니다. 일반 Expedia 주소라면 제휴 링크 생성을 먼저 시도합니다. |
+| 호텔 한 곳 수집 | Expedia 숙소 주소를 입력하면 숙소 페이지 연결 상태와 등록 조건을 확인한 뒤 수집합니다. |
 | 지역 숙소 자동 수집 | Osaka처럼 도시명을 입력해 추천 숙소 후보를 찾습니다. 기본 실행은 검토용 테스트로, Supabase 업로드·사이트 JSON 생성·이미지 다운로드·Git push를 하지 않습니다. 후보를 확인한 뒤 실제 수집 및 반영 모드를 명시적으로 선택해야 합니다. |
-| 기존 숙소 정보 갱신 | 제휴 링크가 저장된 숙소 중 오래된 데이터를 다시 수집합니다. |
+| 기존 숙소 정보 갱신 | 등록된 숙소 중 오래된 데이터를 다시 수집하고 출처 정보를 갱신합니다. |
 | 최근 수집 결과 | 최근 수집 상태와 성공·실패 건수를 확인합니다. |
 | 등록 숙소 삭제 | 로컬 JSON과 Supabase에 등록된 숙소를 조회하고 선택한 숙소를 삭제합니다. |
 | 테스트 실행 | 파이프라인 회귀 테스트를 실행합니다. |
@@ -32,24 +32,9 @@ uv run python manage.py
 
 등록 숙소 삭제에서는 지역 또는 숙소명으로 검색한 뒤 번호를 선택합니다. 삭제 전 로컬 JSON, 수집 원본 JSON, 숙소 이미지 폴더는 `pipeline/out/deleted_hotels/`에 백업합니다. Supabase에 등록된 숙소는 `hotels` 행을 삭제하며, 외래 키의 `ON DELETE CASCADE`에 따라 플랫폼 평점, 국적 통계, 가격 기록도 함께 삭제합니다. 삭제 대상 이름을 확인한 다음 `DELETE`를 입력해야 실제 삭제가 진행됩니다. Supabase 인증정보가 없을 때는 로컬 파일만 삭제하며, 별도로 `LOCAL ONLY` 확인을 요구합니다.
 
-## 최초 1회 Expedia Creator Toolbox 연결
+## 최초 1회 브라우저 설정
 
-자동화 브라우저는 pipeline/.browser-profile에 로그인 정보를 보존합니다. 처음 실행할 때 브라우저가 열리면 Expedia Group Travel Creator Program 계정으로 로그인하고 다음을 한 번 설정해 주세요.
-
-1. Creator 대시보드의 **Tool Settings**에서 Creator Toolbox를 On으로 설정합니다.
-2. **Creator Toolbox** 탭에서 Expedia 사이트를 선택합니다.
-3. **Open Creator Toolbox**를 눌러 Expedia 페이지를 엽니다.
-4. 터미널로 돌아와 Enter를 누릅니다.
-
-설정 후 파이프라인은 숙소 페이지에서 **Get Link**를 눌러 클립보드에 생성된 추적 링크를 확인합니다. 로그인 유지나 Toolbox 상태가 풀린 경우에는 같은 설정을 다시 해야 할 수 있습니다.
-
-Creator Toolbox를 켜기 전에 Expedia 숙소 페이지가 이미 열려 있었다면 해당 페이지를 새로고침해야 툴바가 나타날 수 있습니다. 파이프라인은 최초 설정 후 이 새로고침을 자동 수행합니다. 툴바가 계속 나타나지 않으면 `pipeline/out/debug/creator_toolbox/`의 탭별 스크린샷과 HTML을 확인하세요.
-
-Expedia 공식 안내:
-- [웹에서 Creator Toolbox 활성화](https://help.creator.expediagroup.com/hc/en-us/articles/18048768072855-How-do-I-activate-the-Creator-Toolbox-on-the-web)
-- [Get Link로 제휴 링크 복사](https://help.creator.expediagroup.com/hc/en-us/articles/18048954202391-How-to-create-and-copy-an-affiliate-link)
-
-**추적 링크를 확인하지 못한 숙소는 수집 및 사이트 등록을 진행하지 않습니다.** 일반 Expedia URL을 임의로 제휴 링크처럼 저장하지 않습니다. Creator Toolbox가 표시되지 않거나 접근 제한이 발생하면 자동으로 우회하지 않고 해당 숙소를 건너뜁니다.
+자동화 브라우저는 `pipeline/.browser-profile`에 세션을 보존합니다. 처음 실행할 때는 브라우저 안내에 따라 수집 대상 숙소 페이지에 접근할 수 있도록 세션을 설정한 뒤 터미널로 돌아옵니다. 세션이 만료되었거나 페이지에 접근할 수 없는 후보는 보류합니다. CAPTCHA나 접근 제어를 우회하지 않습니다.
 
 ## 수집 데이터
 
@@ -58,7 +43,7 @@ Expedia 공식 안내:
 - 한국어 후기의 만족도·항목별 분석과 전체 언어 후기의 별도 만족도·주제 분석\n- 영어는 기존 분석 규칙을 사용하고, 일본어·중국어 등 기타 언어는 선택적으로 로컬 OmniRoute LLM으로 한국어 번역 후 동일한 항목 체계로 분석\n- 플랫폼별 수집 텍스트 표본 수, 한국어 표본 수, 플랫폼에 표시된 전체 리뷰 수
 - OpenStreetMap 기반 주변 역, 상점 및 편의시설
 
-숙소 이미지는 기본 호텔 수집 과정에서 자동 다운로드합니다. 별도의 Creator Toolbox 이미지 수집 작업은 필요하지 않습니다.
+숙소 이미지는 기본 호텔 수집 과정에서 자동 다운로드합니다.
 
 한국어 후기 검색은 카카오 검색 연동이 설정된 경우 사용합니다. 네이버 검색 API 연동은 파이프라인에서 제거했습니다. 단, 웹사이트 소유권 확인에 사용하는 NEXT_PUBLIC_NAVER_VERIFICATION 설정은 검색 API와 별개이므로 유지합니다.
 
@@ -88,7 +73,7 @@ npm run dev
 pipeline 디렉터리에서 실행합니다.
 
 ~~~bash
-uv run python collect.py --expedia-url "<Expedia 숙소 URL 또는 Creator 추적 링크>"
+uv run python collect.py --expedia-url "<Expedia 숙소 URL>"
 uv run python -m unittest discover -s tests -v
 ~~~
 
@@ -172,13 +157,13 @@ notify pgrst, 'reload schema';
 - 적격 플랫폼 대비 수집 성공률 50% 이상
 - 수집한 리뷰 본문 총 100건 이상
 
-기준에 미달한 결과는 `pipeline/out/quarantine/`에 격리합니다. 격리된 숙소는 `data/hotels/`, Supabase 및 사이트 배포용 데이터에 반영하지 않으며, 같은 slug로 등록된 기존 정상 데이터는 유지합니다. 유효한 Expedia Creator 추적 링크도 등록의 필수 조건입니다.
+기준에 미달한 결과는 `pipeline/out/quarantine/`에 격리합니다. 격리된 숙소는 `data/hotels/`, Supabase 및 사이트 배포용 데이터에 반영하지 않으며, 같은 slug로 등록된 기존 정상 데이터는 유지합니다. 숙소 URL도 등록 전에 유효성을 확인합니다.
 
 ## Supabase 데이터 기준 및 게시
 
 운영 사이트는 Supabase를 호텔 데이터의 단일 기준으로 사용합니다. Supabase 조회가 실패하면 오류를 표시하며, 조회 성공 결과가 0건이어도 로컬 JSON으로 조용히 대체하지 않습니다. 로컬 개발 환경에서 Supabase 환경변수가 없을 때에만 기존 JSON fallback을 사용합니다.
 
-수집 결과는 리뷰 품질 게이트와 제휴 링크 검증을 모두 통과해야 저장됩니다. 로컬 `data/hotels/` JSON과 `public/hotels/` 이미지는 개발 및 데이터 변경 관리에 사용하지만, Supabase가 설정된 운영 환경의 대체 데이터로 사용하지 않습니다.
+수집 결과는 리뷰 품질 게이트와 숙소 URL 검증을 모두 통과해야 저장됩니다. 로컬 `data/hotels/` JSON과 `public/hotels/` 이미지는 개발 및 데이터 변경 관리에 사용하지만, Supabase가 설정된 운영 환경의 대체 데이터로 사용하지 않습니다.
 
 `AUTO_PUSH=true`이면 숙소 JSON과 이미지 경로만 제한적으로 Git에 반영합니다. 기존 `AUTO_GIT_DEPLOY` 설정 이름도 하위 호환으로 지원합니다. `manage.py`의 **레포지토리 push** 메뉴는 변경된 숙소 파일을 slug별로 묶어 보여주고, 사용자가 `PUSH`를 입력한 경우에만 해당 숙소 JSON과 이미지 파일을 commit/push합니다. 무관한 파일이 stage되어 있으면 작업을 중단합니다.
 
@@ -195,14 +180,14 @@ notify pgrst, 'reload schema';
 ~~~text
 app/                    Next.js 페이지 및 UI
 lib/                    숙소 데이터, 지역 그룹 및 후기 분석
-data/hotels/             제휴 링크가 확인된 웹사이트용 숙소 JSON
+data/hotels/             출처 URL이 확인된 웹사이트용 숙소 JSON
 public/hotels/           웹사이트 숙소 이미지
 supabase/                DB 스키마 및 마이그레이션
 pipeline/
   manage.py              단순화된 터미널 메뉴
-  affiliate.py           Creator 링크 생성 및 검증
+  URL validation         숙소 출처 URL 확인 및 검증
   collect.py             단일 숙소 수집
-  discover.py            지역 검색 및 추적 링크 자동 생성
+  discover.py            지역 검색 및 숙소 페이지 확인
   batch.py               내부 일괄 수집 처리
   refresh.py             기존 숙소 갱신
   worker.py              Supabase 관리자 작업 대기열 처리
