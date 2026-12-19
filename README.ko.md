@@ -169,7 +169,7 @@ notify pgrst, 'reload schema';
 
 ## 관리자 페이지와 로컬 worker
 
-`/admin`은 Supabase Auth와 `ADMIN_EMAILS` allowlist를 이용해 관리자를 인증합니다. 숙소 검색, 공개/숨김 변경, 정보 갱신 요청, 최근 페이지 조회·제휴 클릭 이벤트 수, 작업 대기열 및 최근 작업 상태를 확인할 수 있습니다. 페이지·클릭 지표는 이벤트 집계이며 고유 방문자 수가 아닙니다.
+`/admin`은 Supabase Auth와 `ADMIN_EMAILS` allowlist를 이용해 관리자를 인증합니다. 숙소 검색, 공개/숨김 변경, 정보 갱신 요청, 최근 페이지 조회, 작업 대기열 및 최근 작업 상태를 확인할 수 있습니다. 페이지·클릭 지표는 이벤트 집계이며 고유 방문자 수가 아닙니다.
 
 관리자 갱신 요청은 Supabase `admin_jobs`에 저장됩니다. `pipeline/`에서 `uv run python worker.py`를 실행하면 로컬 worker가 Playwright 브라우저와 설정된 로컬 LLM을 이용해 작업을 처리합니다. 운영 웹 서버가 직접 브라우저 수집을 수행하는 구조는 아닙니다.
 
