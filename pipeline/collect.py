@@ -14,9 +14,10 @@ from facts import extract_facts
 from images import download_images
 from kakao import kakao_reviews
 from nearby import nearby as osm_nearby, reverse_geo
-from pipeline_status import collection_exit_code, upload_error_guidance
+from pipeline_status import collection_exit_code, deployment_allowed, upload_error_guidance
 from review_quality import evaluate_review_quality, platform_label
 from platform_table import format_platform_table
+from hotel_identity import HotelIdentityCheckError, HotelIdentityConflictError, resolve_existing_slug
 from sources import DEFAULT_PLATFORMS, PLATFORMS, PRESETS, candidates, ko_from_title, korean_name, looks_blocked, resolve_expedia, rejected_location_platforms, sample_expedia, verify_candidates
 
 HANGUL = re.compile(r"[\uac00-\ud7a3]")
@@ -62,6 +63,37 @@ def dump(page, tag):
 
 is_affiliate = is_affiliate_url
 
+def resolve_collection_identity(info, args):
+    """Reuse the canonical local/DB slug for the same Expedia listing ID."""
+    expedia_id = str(info.get("expedia_id") or "").strip()
+    proposed_slug = str(info.get("slug") or "").strip()
+    if not expedia_id or not proposed_slug:
+        return proposed_slug
+
+    output_dir = OUT
+    site_dir = pathlib.Path("..") / "data" / "hotels"
+    supabase = None
+    supabase_url = (os.getenv("SUPABASE_URL") or "").strip()
+    supabase_key = supabase_service_key()
+    if not getattr(args, "dry_run", False) and supabase_url and supabase_key:
+        from supabase_client import create_supabase_client
+        supabase = create_supabase_client(supabase_url, supabase_key)
+
+    canonical = resolve_existing_slug(
+        {"expedia_id": expedia_id, "name": info.get("name"), "lat_lng": info.get("lat_lng")},
+        proposed_slug,
+        output_dir=output_dir,
+        site_dir=site_dir,
+        supabase=supabase,
+    )
+    if canonical != proposed_slug:
+        print(
+            f"  [중복 방지] Expedia ID {expedia_id}가 기존 숙소와 일치합니다. "
+            f"기존 slug '{canonical}'를 재사용합니다."
+        )
+    return canonical
+
+
 def collect_one(page, url, a, affiliate_url=None):
     aff = affiliate_url or url
     if not is_affiliate_url(aff):
@@ -70,6 +102,16 @@ def collect_one(page, url, a, affiliate_url=None):
     (OUT / "debug").mkdir(parents=True, exist_ok=True); sources.DEBUG_DIR = OUT / "debug" if a.debug else None
     limit, ko_limit = (800, 600) if a.deep else (a.limit, a.ko_limit)
     info = resolve_expedia(page, url)
+    try:
+        info["slug"] = resolve_collection_identity(info, a)
+    except HotelIdentityCheckError:
+        raise
+    except Exception as exc:
+        raise HotelIdentityCheckError(
+            "중복 확인을 완료하지 못해 수집을 중단했습니다. "
+            "Supabase 0010 마이그레이션과 DB 연결을 확인하세요: "
+            f"{type(exc).__name__}: {str(exc)[:180]}"
+        ) from exc
     print(
         f"숙소 확인: {info['name'] or '이름 미확인'} | "
         f"Expedia {info['rating'] if info['rating'] is not None else '-'}점 "
@@ -306,7 +348,7 @@ def collect_one(page, url, a, affiliate_url=None):
     if not a.no_site_data:   # 사이트가 읽는 데이터: 커밋하면 Vercel에 반영된다
         site = pathlib.Path("..") / "data" / "hotels"; site.mkdir(parents=True, exist_ok=True)
         keep = ("platform", "url", "rating_all", "count_all", "rating_kr", "count_kr", "sample_all", "sample_n", "kr_basis")
-        sd = {"slug": info["slug"], "name_en": info["name"], "name_ko": ko or info["name"], "affiliate_url": aff, "images": images, "summary_ko": summary,
+        sd = {"slug": info["slug"], "expedia_id": info.get("expedia_id"), "name_en": info["name"], "name_ko": ko or info["name"], "affiliate_url": aff, "images": images, "summary_ko": summary,
               "stars": facts.get("stars"), "facts": facts, "platforms": [{k: r.get(k) for k in keep} for r in results], "nations": (nat or {}).get("nations", []),
               "updated_at": dt.date.today().isoformat(), **extra}
         (site / f"{info['slug']}.json").write_text(json.dumps(sd, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -388,7 +430,7 @@ def upload(a, aff, info, ko, results, summary, extra, queue=None):
     an = extra.get("analysis") or {}
     published = a.publish or bool((pair and pair["sample_n"] >= 100) or an.get("n_used", 0) >= 50 or (an.get("overall") or {}).get("n", 0) >= 50)
     nat = pair or next((r for r in results if r.get("nations")), None)
-    rows = sb.table("hotels").upsert({"slug": info["slug"], "name_ko": ko or info["name"], "name_en": info["name"], "affiliate_url": aff,
+    rows = sb.table("hotels").upsert({"slug": info["slug"], "expedia_id": info.get("expedia_id"), "name_ko": ko or info["name"], "name_en": info["name"], "affiliate_url": aff,
         "images": (info.get("images_final") or info["images"][:8]), "hero_image": (info.get("images_final") or info["images"][:1] or [None])[0], "facts": info.get("facts"),
         "stars": (info.get("facts") or {}).get("stars"), "summary_ko": summary, "published": published, **extra}, on_conflict="slug").execute().data
     if not rows:
@@ -479,8 +521,11 @@ def main():
             if result.get("_quarantined"):
                 raise SystemExit(3)
             if not a.dry_run and not a.no_site_data:
-                from git_deploy import deploy_generated
-                deploy_generated([result.get("info", {}).get("slug")])
+                if deployment_allowed(result):
+                    from git_deploy import deploy_generated
+                    deploy_generated([result.get("info", {}).get("slug")])
+                else:
+                    print("Git 배포 건너뜀: Supabase 업로드가 완료된 숙소만 자동 배포합니다.")
 
             exit_code = collection_exit_code(result, dry_run=a.dry_run)
             if exit_code:
@@ -489,6 +534,9 @@ def main():
                     "실패 종료 코드(1)를 반환합니다."
                 )
                 raise SystemExit(exit_code)
+        except HotelIdentityCheckError as exc:
+            print(f"숙소 중복 확인 실패: {exc}")
+            raise SystemExit(4)
         except KeyboardInterrupt:
             print("\n수집 작업을 사용자 요청으로 중단했습니다.")
             raise SystemExit(130)
