@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { pname } from "@/lib/insights";
 
 type Evidence = { src: string; text: string; lang?: string; translated?: boolean };
@@ -87,7 +88,8 @@ export function TopicDrilldownModal({ item, cohort, baseReviews }: {
         <span className="topic-drilldown-trigger-meta">관련 후기 {reviewMentions.toLocaleString()}건 <b aria-hidden="true">↗</b></span>
       </button>
 
-      {open && (
+      {open && typeof document !== "undefined" ? createPortal(
+open && (
         <div
           className="topic-modal-backdrop"
           role="presentation"
@@ -124,7 +126,8 @@ export function TopicDrilldownModal({ item, cohort, baseReviews }: {
             </div>
           </section>
         </div>
-      )}
+        , document.body
+      ) : null}
     </>
   );
 }
