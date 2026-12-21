@@ -131,26 +131,62 @@ def collect_one(page, url, a, affiliate_url=None):
     if not info["name"]: print("호텔명을 얻지 못해 건너뜁니다. out/debug/expedia.* 를 확인하세요."); return None
     ll = info.get("lat_lng")
     geo = (reverse_geo(*ll) or {}) if (ll and not a.no_nearby) else {}
-    city = a.city or geo.get("city_en") or "Osaka"
-    area = a.region or a.area or geo.get("region") or "오사카"
-    cc = (a.country_code or geo.get("country_code") or "jp").lower()
-    region_slug = a.region_slug or geo.get("region_slug") or "osaka"
-    print(f"지역: {geo.get('country') or cc} / {area} ({region_slug}) / 검색용 도시명 {city}")
-    ko = None if a.diagnose_platforms else korean_name(info["name"])
-    variants = lambda: [info["name"]] + ([ko] if ko else [])      # 한국어 이름을 얻으면 이후 검색에 같이 사용
+    slug_geo = sources.location_from_expedia_slug(info.get("slug"))
+    city = a.city or geo.get("city_en") or slug_geo.get("city_en")
+    area = a.region or a.area or geo.get("region") or slug_geo.get("region")
+    cc = (a.country_code or geo.get("country_code") or slug_geo.get("country_code") or "").lower() or None
+    region_slug = a.region_slug or geo.get("region_slug") or slug_geo.get("region_slug")
+    country = geo.get("country") or slug_geo.get("country") or cc or "미확인"
+    location_words = list(dict.fromkeys(
+        value for value in (
+            city,
+            area,
+            geo.get("place"),
+            slug_geo.get("city_ko"),
+        ) if value
+    ))
+    print(f"지역: {country} / {area or '미확인'} ({region_slug or '미확인'}) / 검색용 도시명 {city or '미확인'}")
+    ko_variants = sources.korean_name_variants(info["name"], info.get("slug"))
+    ko = ko_variants[0] if ko_variants else None
+    if ko_variants:
+        print("한국어 검색명:", " / ".join(ko_variants), flush=True)
+    else:
+        print("한국어 검색명: 생성 가능한 별칭 없음 (LLM_URL 또는 별칭 사전 확인)", flush=True)
+    variants = lambda: list(dict.fromkeys([info["name"]] + ko_variants))
     results, queue, reviews, plist = [], {}, [], expand_platforms(a.platforms)
     platform_text_counts: dict[str, int] = {}
     platform_attempts: list[dict] = []
-    navigation_state = {"status_code": None}
+    navigation_state = {
+        "status_code": None,
+        "blocked_status": None,
+        "blocked_url": None,
+        "target_host": None,
+    }
 
-    def on_main_document_response(response):
+    def on_platform_response(response):
         try:
-            if response.request.resource_type == "document" and response.frame == page.main_frame:
+            response_host = (up.urlparse(response.url).hostname or "").lower()
+            target_host = (navigation_state.get("target_host") or "").lower()
+            same_platform = bool(
+                target_host
+                and (response_host == target_host or response_host.endswith("." + target_host))
+            )
+            if (
+                same_platform
+                and response.status in (403, 429)
+                and any(token in response.url.lower() for token in ("review", "comment", "graphql", "rating"))
+            ):
+                navigation_state["blocked_status"] = response.status
+                navigation_state["blocked_url"] = response.url[:500]
+            if (
+                response.request.resource_type == "document"
+                and response.frame == page.main_frame
+            ):
                 navigation_state["status_code"] = response.status
         except Exception:
             pass
 
-    page.on("response", on_main_document_response)
+    page.on("response", on_platform_response)
 
     def take(r):  # 본문은 분석용으로만 보관하고 JSON에는 저장하지 않는다.
         d = dict(r.__dict__)
@@ -163,12 +199,41 @@ def collect_one(page, url, a, affiliate_url=None):
             })
         return d
 
-    def record_attempt(key, status, *, title="", note="", review_count=0):
-        platform_attempts.append({
-            "platform": key, "status": status, "title": str(title or "")[:90],
-            "note": str(note or "")[:180], "review_count": int(review_count or 0),
+    def record_attempt(
+        key,
+        status,
+        *,
+        title="",
+        note="",
+        review_count=0,
+        page_accessible=None,
+        candidate_url=None,
+        http_status=None,
+        name_match=None,
+        city_match=None,
+        review_diagnostics=None,
+    ):
+        item = {
+            "platform": key,
+            "status": status,
+            "title": str(title or "")[:90],
+            "note": str(note or "")[:240],
+            "review_count": int(review_count or 0),
             "collected_texts": platform_text_counts.get(key, 0),
-        })
+        }
+        if page_accessible is not None:
+            item["page_accessible"] = bool(page_accessible)
+        if candidate_url:
+            item["candidate_url"] = str(candidate_url)[:500]
+        if http_status is not None:
+            item["http_status"] = http_status
+        if name_match is not None:
+            item["name_match"] = bool(name_match)
+        if city_match is not None:
+            item["city_match"] = bool(city_match)
+        if review_diagnostics:
+            item["review_diagnostics"] = review_diagnostics
+        platform_attempts.append(item)
 
     if "expedia" in plist:
         if info["blocked"]:
@@ -176,18 +241,46 @@ def collect_one(page, url, a, affiliate_url=None):
             record_attempt("expedia", "blocked", title=info["name"], note="상세 페이지 접근 제한")
         elif info["rating"] or info["review_count"]:
             health.record_accessible("expedia", "hotel_detail_loaded")
+            navigation_state.update({
+                "target_host": "expedia.com",
+                "blocked_status": None,
+                "blocked_url": None,
+                "status_code": None,
+            })
             sample_limit = limit if a.diagnose_platforms else 300
             r = sample_expedia(page, info["final_url"], info["rating"], info["review_count"], limit=sample_limit)
             r.url = aff
-            if looks_blocked(page):
+            if navigation_state.get("blocked_status") in (403, 429) or looks_blocked(page):
                 health.record_blocked("expedia", "Expedia 후기 표본 요청 중 차단 화면")
-                record_attempt("expedia", "blocked", title=info["name"], note="후기 표본 요청 중 접근 제한")
+                record_attempt(
+                    "expedia",
+                    "blocked",
+                    title=info["name"],
+                    note="상세 페이지는 열렸지만 후기 요청 중 접근 제한",
+                    page_accessible=True,
+                    candidate_url=info["final_url"],
+                    http_status=navigation_state.get("blocked_status") or (getattr(r, "diagnostics", {}) or {}).get("http_status"),
+                    review_diagnostics={
+                        **(getattr(r, "diagnostics", {}) or {}),
+                        "blocked_response_url": navigation_state.get("blocked_url"),
+                    } if a.diagnose_platforms else None,
+                )
             else:
                 results.append(take(r))
                 collected = platform_text_counts.get("expedia", 0)
                 status = "review_success" if collected >= 20 else "rating_only"
                 health.record_accessible("expedia", "review_page_loaded")
-                record_attempt("expedia", status, title=info["name"], note=r.note, review_count=r.count_all)
+                record_attempt(
+                    "expedia",
+                    status,
+                    title=info["name"],
+                    note=r.note,
+                    review_count=r.count_all,
+                    page_accessible=True,
+                    candidate_url=info["final_url"],
+                    http_status=(getattr(r, "diagnostics", {}) or {}).get("http_status"),
+                    review_diagnostics=getattr(r, "diagnostics", {}) if a.diagnose_platforms else None,
+                )
         else:
             record_attempt("expedia", "no_rating", title=info["name"], note="공식 평점과 리뷰 수를 읽지 못함")
             if info.get("error"):
@@ -203,11 +296,16 @@ def collect_one(page, url, a, affiliate_url=None):
             continue
 
         def run():
-            navigation_state["status_code"] = None
+            navigation_state.update({
+                "status_code": None,
+                "blocked_status": None,
+                "blocked_url": None,
+                "target_host": cfg.get("domain") or str(cfg.get("site") or "").split("/")[0],
+            })
             if "direct" in cfg:
-                result = cfg["direct"](page, info["name"], city, limit)
+                result = cfg["direct"](page, variants(), city, limit)
                 status_code = navigation_state.get("status_code")
-                if status_code in (403, 429) or looks_blocked(page):
+                if navigation_state.get("blocked_status") in (403, 429) or status_code in (403, 429) or looks_blocked(page):
                     raise sources.PlatformBlockedError(
                         "대상 플랫폼 직접 수집 중 접근 제한"
                         + (f" (HTTP {status_code})" if status_code else "")
@@ -215,11 +313,17 @@ def collect_one(page, url, a, affiliate_url=None):
                 if status_code is not None and status_code >= 500:
                     raise RuntimeError(f"대상 플랫폼 서버 오류 (HTTP {status_code})")
                 return result, key
-            possible = candidates(page, key, variants())
+            possible = candidates(page, key, variants(), city_words=location_words)
             if not possible:
                 return None, "search0"
             # URL pattern is only discovery. Verify both property name and city on page content.
-            chosen = verify_candidates(page, possible, info["name"], city_words=[city, area])
+            chosen = verify_candidates(
+                page,
+                possible,
+                info["name"],
+                city_words=location_words,
+                name_variants=ko_variants,
+            )
             if not chosen:
                 queue[key] = possible[:5]
                 if any((item.get("verification") or {}).get("blocked") for item in possible):
@@ -236,7 +340,7 @@ def collect_one(page, url, a, affiliate_url=None):
                 return None, f"nomatch|{possible[0]['score']}|{possible[0]['title'][:60]}"
             result = cfg["fetch"](page, chosen["url"], limit)
             status_code = navigation_state.get("status_code")
-            if status_code in (403, 429) or looks_blocked(page):
+            if navigation_state.get("blocked_status") in (403, 429) or status_code in (403, 429) or looks_blocked(page):
                 raise sources.PlatformBlockedError(
                     "후기 수집 요청 중 접근 제한 화면"
                     + (f" (HTTP {status_code})" if status_code else "")
@@ -252,14 +356,50 @@ def collect_one(page, url, a, affiliate_url=None):
                     record_attempt(key, "search0", note="검색 결과 없음; 플랫폼 차단 여부는 미확인")
                 else:
                     _, score, candidate_title = title.split("|", 2)
-                    verified_pages = [
-                        item.get("verification") for item in queue.get(key, [])
+                    checks = [
+                        item for item in queue.get(key, [])
                         if isinstance(item.get("verification"), dict)
-                        and "name_match" in item["verification"]
                     ]
-                    if verified_pages:
+                    accessible = [
+                        item for item in checks
+                        if item["verification"].get("page_accessible")
+                    ]
+                    name_hits = [
+                        item for item in accessible
+                        if item["verification"].get("name_match")
+                    ]
+                    city_misses = [
+                        item for item in name_hits
+                        if not item["verification"].get("city_match")
+                    ]
+                    if accessible:
                         health.record_accessible(key, "candidate_pages_reached")
-                    record_attempt(key, "match_failed", title=candidate_title, note=f"최고 후보 유사도 {score}; 숙소/도시 검증 미통과로 검수 대기열 저장")
+                        best = max(accessible, key=lambda item: item.get("score", 0))
+                        verification = best["verification"]
+                        note = (
+                            f"후보 페이지 {len(accessible)}건 접근 확인, "
+                            f"이름 일치 {len(name_hits)}건, "
+                            f"도시 불일치 {len(city_misses)}건"
+                        )
+                        record_attempt(
+                            key,
+                            "page_accessible",
+                            title=best.get("title") or candidate_title,
+                            note=note,
+                            page_accessible=True,
+                            candidate_url=best.get("url"),
+                            http_status=verification.get("http_status"),
+                            name_match=verification.get("name_match"),
+                            city_match=verification.get("city_match"),
+                        )
+                    else:
+                        record_attempt(
+                            key,
+                            "match_failed",
+                            title=candidate_title,
+                            note=f"최고 후보 유사도 {score}; 페이지 접근/숙소 검증 결과를 확인할 수 없음",
+                            page_accessible=False,
+                        )
                 continue
 
             empty = lambda item: item.rating_all is None and item.rating_kr is None and not item.texts
@@ -290,11 +430,21 @@ def collect_one(page, url, a, affiliate_url=None):
                 "review_success" if collected >= 20
                 else "few_reviews" if collected > 0
                 else "rating_only" if (result.rating_all is not None or result.rating_kr is not None)
-                else "no_data"
+                else "page_accessible"
             )
+            review_diagnostics = getattr(result, "diagnostics", {}) or {}
             record_attempt(
-                key, status, title=title, note=result.note,
+                key,
+                status,
+                title=title,
+                note=result.note,
                 review_count=max(result.count_all or 0, result.count_kr or 0),
+                page_accessible=True,
+                candidate_url=getattr(result, "url", None),
+                http_status=review_diagnostics.get("http_status"),
+                name_match=True,
+                city_match=True if location_words else None,
+                review_diagnostics=review_diagnostics if a.diagnose_platforms else None,
             )
             if a.debug and empty(result):
                 dump(page, key)
@@ -302,8 +452,21 @@ def collect_one(page, url, a, affiliate_url=None):
             record_attempt(key, "search_blocked", note=f"검색엔진 차단(대상 플랫폼 차단 아님): {str(exc)[:100]}")
             health.record_error(key, str(exc), status="discovery_blocked")
         except sources.PlatformBlockedError as exc:
-            record_attempt(key, "blocked", note=str(exc))
-            health.record_blocked(key, str(exc))
+            record_attempt(
+                key,
+                "blocked",
+                note=str(exc),
+                page_accessible=bool(navigation_state.get("status_code") in range(200, 400)),
+                http_status=navigation_state.get("blocked_status") or navigation_state.get("status_code"),
+                review_diagnostics={
+                    "blocked_response_url": navigation_state.get("blocked_url"),
+                } if a.diagnose_platforms and navigation_state.get("blocked_url") else None,
+            )
+            health.record_blocked(
+                key,
+                str(exc),
+                status_code=navigation_state.get("blocked_status") or navigation_state.get("status_code"),
+            )
             if a.debug:
                 dump(page, key)
         except Exception as exc:
@@ -326,7 +489,17 @@ def collect_one(page, url, a, affiliate_url=None):
         diagnostic = {
             "mode": "platform_diagnostic",
             "created_at": dt.datetime.now().astimezone().isoformat(),
-            "hotel": {"name": info.get("name"), "slug": info.get("slug"), "expedia_id": info.get("expedia_id")},
+            "hotel": {
+                "name": info.get("name"),
+                "slug": info.get("slug"),
+                "expedia_id": info.get("expedia_id"),
+                "country": country,
+                "city": city,
+                "region": area,
+                "location_source": (geo or slug_geo).get("source") or ("reverse_geocode" if geo else "unknown"),
+            },
+            "search_variants": variants(),
+            "location_words": location_words,
             "limit_per_platform": limit,
             "attempts": platform_attempts,
             "health": {item["platform"]: health.inspect(item["platform"]) for item in platform_attempts},
@@ -340,6 +513,7 @@ def collect_one(page, url, a, affiliate_url=None):
                     "rating_kr": row.get("rating_kr"),
                     "count_kr": row.get("count_kr"),
                     "sample_n": row.get("sample_n"),
+                    "diagnostics": row.get("diagnostics") or {},
                 }
                 for row in results
             ],
@@ -349,7 +523,7 @@ def collect_one(page, url, a, affiliate_url=None):
         print(f"플랫폼 진단 결과 저장: {diagnostic_path}")
         print("진단 전용 실행이므로 LLM 번역/분류, Supabase 업로드, 사이트 JSON 저장은 수행하지 않았습니다.")
         try:
-            page.remove_listener("response", on_main_document_response)
+            page.remove_listener("response", on_platform_response)
         except Exception:
             pass
         return {
@@ -360,7 +534,7 @@ def collect_one(page, url, a, affiliate_url=None):
         }
 
     try:
-        page.remove_listener("response", on_main_document_response)
+        page.remove_listener("response", on_platform_response)
     except Exception:
         pass
 

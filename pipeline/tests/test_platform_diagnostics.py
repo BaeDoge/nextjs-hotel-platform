@@ -15,8 +15,10 @@ class FakePage:
         self.status = status
         self._title = title
         self._body = body
+        self.url = ""
 
     def goto(self, url, wait_until=None):
+        self.url = url
         return FakeResponse(self.status)
 
     def wait_for_timeout(self, _):
@@ -60,10 +62,10 @@ class PlatformDiagnosticTests(unittest.TestCase):
                 city_words=["Seoul"],
             )
         self.assertIsNone(result)
-        self.assertEqual(
-            candidate["verification"],
-            {"error": "http_server_error", "http_status": 503},
-        )
+        self.assertFalse(candidate["verification"]["page_accessible"])
+        self.assertEqual(candidate["verification"]["error"], "http_server_error")
+        self.assertEqual(candidate["verification"]["http_status"], 503)
+        self.assertEqual(candidate["verification"]["reason"], "server_error")
 
     def test_name_and_city_still_both_required(self):
         page = FakePage(status=200, title="Shilla Stay Gangnam", body="Shilla Stay Gangnam Busan")
@@ -79,6 +81,99 @@ class PlatformDiagnosticTests(unittest.TestCase):
         self.assertIsNone(result)
         self.assertTrue(candidate["verification"]["name_match"])
         self.assertFalse(candidate["verification"]["city_match"])
+
+
+    def test_expedia_seoul_slug_provides_location_when_coordinates_missing(self):
+        location = sources.location_from_expedia_slug(
+            "seoul-hotels-shilla-stay-yeoksam"
+        )
+        self.assertEqual(location["country_code"], "kr")
+        self.assertEqual(location["city_en"], "Seoul")
+        self.assertEqual(location["city_ko"], "서울")
+        self.assertEqual(location["region_slug"], "seoul")
+
+    def test_shilla_stay_gets_official_and_korean_search_aliases(self):
+        with patch.object(sources, "korean_name", return_value=None):
+            aliases = sources.korean_name_variants(
+                "Shilla Stay Gangnam Yeoksam",
+                "seoul-hotels-shilla-stay-yeoksam",
+            )
+        self.assertIn("신라스테이 역삼", aliases)
+        self.assertIn("신라스테이 강남 역삼", aliases)
+
+    def test_korean_alias_can_verify_property_with_korean_city(self):
+        page = FakePage(
+            status=200,
+            title="신라스테이 역삼",
+            body="신라스테이 역삼 서울특별시 강남구 언주로 517",
+        )
+        candidate = {
+            "url": "https://example.com/hotel",
+            "score": 1.0,
+        }
+        with patch.object(sources, "looks_blocked", return_value=False):
+            result = sources.verify_candidates(
+                page,
+                [candidate],
+                "Shilla Stay Gangnam Yeoksam",
+                city_words=["Seoul", "서울"],
+                name_variants=["신라스테이 역삼", "신라스테이 강남 역삼"],
+            )
+        self.assertIsNotNone(result)
+        self.assertTrue(candidate["verification"]["page_accessible"])
+        self.assertTrue(candidate["verification"]["name_match"])
+        self.assertTrue(candidate["verification"]["city_match"])
+        self.assertEqual(candidate["verification"]["matched_name_variant"], "신라스테이 역삼")
+
+    def test_name_match_city_mismatch_records_accessible_page(self):
+        page = FakePage(
+            status=200,
+            title="신라스테이 강남",
+            body="신라스테이 강남 부산광역시",
+        )
+        candidate = {
+            "url": "https://example.com/hotel",
+            "score": 1.0,
+        }
+        with patch.object(sources, "looks_blocked", return_value=False):
+            result = sources.verify_candidates(
+                page,
+                [candidate],
+                "Shilla Stay Gangnam Yeoksam",
+                city_words=["Seoul"],
+                name_variants=["신라스테이 강남 역삼"],
+            )
+        self.assertIsNone(result)
+        self.assertTrue(candidate["verification"]["page_accessible"])
+        self.assertTrue(candidate["verification"]["name_match"])
+        self.assertFalse(candidate["verification"]["city_match"])
+        self.assertEqual(candidate["verification"]["reason"], "city_mismatch")
+
+    def test_rating_only_generic_adapter_still_attempts_review_extraction(self):
+        page = FakePage(status=200)
+        sample = {
+            "n": 2,
+            "n_ko": 2,
+            "all_mean": 8.0,
+            "ko_mean": 8.0,
+            "basis": "lang",
+            "texts": [(True, 8.0, "깨끗하고 편리했습니다.")],
+            "diagnostics": {
+                "page_accessible": True,
+                "json_responses": 1,
+                "parsed_review_rows": 2,
+            },
+        }
+        with (
+            patch.object(sources, "jsonld_rating", return_value=None),
+            patch.object(sources, "next_data_rating", return_value=None),
+            patch.object(sources, "text_rating", return_value=None),
+            patch.object(sources, "sample_reviews", return_value=sample) as sampler,
+        ):
+            result = sources.fetch_generic("myrealtrip", 5)(page, "https://example.com/hotel", 20)
+        sampler.assert_called_once()
+        self.assertEqual(len(result.texts), 1)
+        self.assertEqual(result.diagnostics["parsed_review_rows"], 2)
 
 
 if __name__ == "__main__":
