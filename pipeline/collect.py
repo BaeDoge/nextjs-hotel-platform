@@ -14,7 +14,7 @@ from facts import extract_facts
 from images import download_images
 from kakao import kakao_reviews
 from nearby import nearby as osm_nearby, reverse_geo
-from pipeline_status import collection_exit_code, deployment_allowed, upload_error_guidance
+from pipeline_status import collection_exit_code, deployment_allowed, publication_allowed, upload_error_guidance
 from review_quality import evaluate_review_quality, platform_label
 from platform_table import format_platform_table
 from hotel_identity import HotelIdentityCheckError, HotelIdentityConflictError, resolve_existing_slug
@@ -38,7 +38,7 @@ def add_common(ap):
     ap.add_argument("--pause-on-block", action="store_true", help="봇 차단 화면이 보이면 멈추고, 브라우저에서 직접 확인(캡차 등)한 뒤 Enter로 이어간다")
     ap.add_argument("--ignore-health", action="store_true", help="연속 실패로 자동 제외된 플랫폼도 실행")
     ap.add_argument("--dry-run", action="store_true", help="업로드하지 않고 JSON만 저장")
-    ap.add_argument("--publish", action="store_true", help="Supabase의 published=true 품질 게이트를 강제로 통과 (테스트/수동 승인용)")
+    ap.add_argument("--publish", action="store_true", help="이전 버전 호환 옵션(현재는 리뷰 검수 기준 통과 시 자동 게시)")
     ap.add_argument("--debug", action="store_true", help="실패 시 HTML/스크린샷을 out/debug에 저장")
     ap.add_argument("--no-images", action="store_true", help="이미지를 내려받지 않고 Expedia 원격 URL만 사용")
     ap.add_argument("--no-nearby", action="store_true", help="주변 정보/지역 판별(OpenStreetMap)을 건너뜀")
@@ -370,7 +370,7 @@ def collect_one(page, url, a, affiliate_url=None):
         pipeline_status["revalidation"] = {"status": "dry_run", "ok": False}
     else:
         try:
-            result = upload(a, aff, info, ko, results, summary, extra, queue=queue)
+            result = upload(a, aff, info, ko, results, summary, extra, queue=queue, review_quality=review_quality)
             pipeline_status["supabase_upload"] = {
                 "status": "uploaded" if result.get("uploaded") else result.get("status", "failed"),
                 "ok": bool(result.get("uploaded")),
@@ -410,8 +410,14 @@ def supabase_service_key():
 
 
 
-def upload(a, aff, info, ko, results, summary, extra, queue=None):
+def upload(a, aff, info, ko, results, summary, extra, queue=None, review_quality=None):
     from supabase_client import create_supabase_client
+    # The caller must pass the same cross-platform quality result checked by collect_one.
+    # Do not allow a direct/accidental upload to bypass the review quality gate.
+    if not publication_allowed(review_quality):
+        print("리뷰 수집 검수 기준을 통과하지 않아 Supabase 업로드/게시를 건너뜁니다.")
+        return {"status": "blocked_by_review_quality", "uploaded": False, "published": False, "reason": "review_quality_gate_not_passed"}
+
     url = (os.getenv("SUPABASE_URL") or "").strip()
     key = supabase_service_key()
     if not url and not key:
@@ -427,8 +433,8 @@ def upload(a, aff, info, ko, results, summary, extra, queue=None):
         return {"status": "invalid_credentials", "uploaded": False, "published": False, "reason": reason}
     sb = create_supabase_client(url, key)
     pair = max((r for r in results if r.get("rating_kr") and r.get("sample_all") and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)
-    an = extra.get("analysis") or {}
-    published = a.publish or bool((pair and pair["sample_n"] >= 100) or an.get("n_used", 0) >= 50 or (an.get("overall") or {}).get("n", 0) >= 50)
+    # Review-quality gate is the publication threshold; no second Korean/sample-size gate.
+    published = publication_allowed(review_quality)
     nat = pair or next((r for r in results if r.get("nations")), None)
     rows = sb.table("hotels").upsert({"slug": info["slug"], "expedia_id": info.get("expedia_id"), "name_ko": ko or info["name"], "name_en": info["name"], "affiliate_url": aff,
         "images": (info.get("images_final") or info["images"][:8]), "hero_image": (info.get("images_final") or info["images"][:1] or [None])[0], "facts": info.get("facts"),

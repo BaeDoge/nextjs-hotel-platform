@@ -1,7 +1,7 @@
 """Collection process status reporting tests."""
 import unittest
 
-from pipeline_status import collection_exit_code, deployment_allowed, upload_error_guidance
+from pipeline_status import collection_exit_code, deployment_allowed, publication_allowed, upload_error_guidance
 
 
 class CollectionStatusTests(unittest.TestCase):
@@ -43,6 +43,12 @@ class CollectionStatusTests(unittest.TestCase):
             "_pipeline": {"supabase_upload": {"status": "not_configured", "ok": False}}
         }))
         self.assertFalse(deployment_allowed({"_quarantined": True}))
+
+    def test_publication_requires_only_an_explicit_review_quality_pass(self):
+        self.assertTrue(publication_allowed({"passed": True}))
+        self.assertFalse(publication_allowed({"passed": False}))
+        self.assertFalse(publication_allowed(None))
+        self.assertFalse(publication_allowed({"passed": "true"}))
 
     def test_review_quality_column_error_points_to_0010(self):
         message = upload_error_guidance(

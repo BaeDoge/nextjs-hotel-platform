@@ -2,6 +2,7 @@ import type { PlatformRating, Topic } from "@/lib/data";
 import { pname } from "@/lib/insights";
 import type { TopicInsight } from "@/lib/insights";
 import { Icon } from "./Icon";
+import { TopicDrilldownModal, type DrilldownItem } from "./TopicDrilldownModal";
 
 const ST = { good: "긍정 우세", mixed: "평가 엇갈림", warn: "부정 우세" } as const;
 const ICON: Record<string, string> = { noise: "ban", water: "bath", parking: "train", elevator: "elevator", bugs: "alert", clean: "sparkle", checkin: "clock", luggage: "luggage", wifi: "wifi", aircon: "snow", bed: "bath", smell: "alert" };
@@ -17,68 +18,6 @@ export function CoreGrid({ items }: { items: (Topic & { status: "good" | "mixed"
         </div>
       ))}
     </div>
-  );
-}
-
-function langLabel(lang?: string, translated?: boolean) {
-  if (translated) return "한국어 번역";
-  const source = ({ ko: "한국어", en: "영어", ja: "일본어", other: "외국어" } as Record<string, string>)[lang ?? ""] ?? "원문 일부";
-  return `${source} 원문`;
-}
-
-function EvidenceList({ items, title }: { items: { src: string; text: string; lang?: string; translated?: boolean }[]; title: string }) {
-  if (!items.length) return null;
-  return (
-    <div className="topic-evidence">
-      <small>{title}</small>
-      {items.slice(0, 10).map((item, index) => (
-        <blockquote className="review-example" key={index}>
-          <q>{item.text}</q>
-          <footer><span>{pname(item.src)}</span><span>{langLabel(item.lang, item.translated)}</span></footer>
-        </blockquote>
-      ))}
-    </div>
-  );
-}
-
-type DrilldownItem = {
-  key: string;
-  label: string;
-  mentions: number;
-  pos: number;
-  neg: number;
-  reviewMentions?: number;
-  reviewPos?: number;
-  reviewNeg?: number;
-  reviewMixed?: number;
-  mixed?: number;
-  positiveEvidence: { src: string; text: string; lang?: string; translated?: boolean }[];
-  negativeEvidence: { src: string; text: string; lang?: string; translated?: boolean }[];
-  mixedEvidence: { src: string; text: string; lang?: string; translated?: boolean }[];
-};
-
-function TopicDrilldown({ item, cohort, baseReviews }: { item: DrilldownItem; cohort: string; baseReviews: number }) {
-  const reviewMentions = item.reviewMentions ?? item.mentions;
-  const reviewPos = item.reviewPos ?? item.pos;
-  const reviewNeg = item.reviewNeg ?? item.neg;
-  const reviewMixed = item.reviewMixed ?? 0;
-  return (
-    <details className="topic-drilldown">
-      <summary><span>상세 분석 보기</span><span>관련 후기 {reviewMentions}건</span></summary>
-      <div className="topic-drilldown-body">
-        <p>{cohort} 후기 {baseReviews.toLocaleString()}건 중 {reviewMentions.toLocaleString()}건에서 ‘{item.label}’을 언급했어요.</p>
-        <div className="topic-drilldown-counts">
-          <span className="positive-text">긍정 후기 <b>{reviewPos.toLocaleString()}건</b></span>
-          <span className="mixed-text">복합 후기 <b>{reviewMixed.toLocaleString()}건</b></span>
-          <span className="negative-text">부정 후기 <b>{reviewNeg.toLocaleString()}건</b></span>
-        </div>
-        <div className="topic-drilldown-examples">
-          <EvidenceList items={item.positiveEvidence} title="긍정 후기 샘플" />
-          <EvidenceList items={item.negativeEvidence} title="부정 후기 샘플" />
-          <EvidenceList items={item.mixedEvidence} title="복합 후기 샘플" />
-        </div>
-      </div>
-    </details>
   );
 }
 
@@ -105,10 +44,10 @@ export function TopicInsights({ items }: { items: TopicInsight[] }) {
               </div>
               <div className="topic-insight-counts">
                 <span className="positive-text">긍정 {item.pos}건 · {item.posPct}%</span>
-                <span className="mixed-text">복합 {item.mixed}건 · {item.mixedPct}%</span>
+                <span className="mixed-text">복합 {item.mixedPct}%</span>
                 <span className="negative-text">부정 {item.neg}건 · {item.negPct}%</span>
               </div>
-              <TopicDrilldown item={item} cohort="한국어" baseReviews={item.baseReviews ?? 0} />
+              <TopicDrilldownModal item={item} cohort="한국인" baseReviews={item.baseReviews ?? 0} />
             </article>
           ))}
         </div>
@@ -133,8 +72,8 @@ export function TopicInsights({ items }: { items: TopicInsight[] }) {
                   <div className="incident-meter" role="img" aria-label={`${item.label} ${rate.toFixed(1)}%`}>
                     <i style={{ width: `${width}%` }} />
                   </div>
-                  <p>한국어 후기 {item.baseReviews ?? 0}건 중 {item.incidentCount ?? item.neg}건 · {rate.toFixed(1)}%</p>
-                  <TopicDrilldown item={item} cohort="한국어" baseReviews={item.baseReviews ?? 0} />
+                  <p>한국인 후기 {item.baseReviews ?? 0}건 중 {item.incidentCount ?? item.neg}건 · {rate.toFixed(1)}%</p>
+                  <TopicDrilldownModal item={item} cohort="한국인" baseReviews={item.baseReviews ?? 0} />
                 </article>
               );
             })}
@@ -197,8 +136,8 @@ export function OverallReviewInsights({ analysis }: { analysis: NonNullable<impo
                 <div className="topic-insight-bar" role="img" aria-label={`${topic.label}: 긍정 ${positive}%, 복합 ${mixed}%, 부정 ${negative}%`}>
                   <i className="positive" style={{ width: `${positive}%` }} /><i className="mixed" style={{ width: `${mixed}%` }} /><i className="negative" style={{ width: `${negative}%` }} />
                 </div>
-                <div className="topic-insight-counts"><span className="positive-text">긍정 <b>{topic.pos}건</b></span><span className="mixed-text">복합 <b>{topic.mixed ?? 0}건</b></span><span className="negative-text">부정 <b>{topic.neg}건</b></span></div>
-                <TopicDrilldown item={item} cohort="전체 언어" baseReviews={overall?.n ?? analysis.n} />
+                <div className="topic-insight-counts"><span className="positive-text">긍정 <b>{topic.pos}건</b></span><span className="mixed-text">복합 {mixed}%</span><span className="negative-text">부정 <b>{topic.neg}건</b></span></div>
+                <TopicDrilldownModal item={item} cohort="전체 언어" baseReviews={overall?.n ?? analysis.n} />
               </article>
             );
           })}
@@ -208,10 +147,10 @@ export function OverallReviewInsights({ analysis }: { analysis: NonNullable<impo
         <h3>출처별 후기 수</h3>
         <div className="rc">
           {sources.map((source) => (
-            <div className="rc-r" key={source.source}>
+            <div className="rc-r source-review-row" key={source.source}>
               <span className="rc-n">{source.label}</span>
-              <b>{(source.collected_texts ?? source.n).toLocaleString()}건</b>
-              <em>한국어 {source.ko ?? 0}건</em>
+              <b className="source-total-count">전체 {(source.collected_texts ?? source.n).toLocaleString()}건</b>
+              <em className="source-ko-count">한국인 {(source.ko ?? 0).toLocaleString()}건</em>
             </div>
           ))}
         </div>
