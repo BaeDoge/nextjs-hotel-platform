@@ -72,7 +72,7 @@ export function TopicInsights({ items }: { items: TopicInsight[] }) {
                   <div className="incident-meter" role="img" aria-label={`${item.label} ${rate.toFixed(1)}%`}>
                     <i style={{ width: `${width}%` }} />
                   </div>
-                  <p>한국어 후기 {item.baseReviews ?? 0}건 중 {item.incidentCount ?? item.neg}건 · {rate.toFixed(1)}%</p>
+                  <p>한국인 후기 {item.baseReviews ?? 0}건 중 {item.incidentCount ?? item.neg}건 · {rate.toFixed(1)}%</p>
                   <TopicDrilldownModal item={item} cohort="한국인" baseReviews={item.baseReviews ?? 0} />
                 </article>
               );
