@@ -102,6 +102,7 @@ def format_platform_table(
         "match_failed": "매칭 실패",
         "health_skip": "일시 제외",
         "blocked": "접근 제한",
+        "search_blocked": "검색엔진 차단",
         "retry_failed": "재시도 실패",
         "error": "오류",
         "unknown": "미등록",

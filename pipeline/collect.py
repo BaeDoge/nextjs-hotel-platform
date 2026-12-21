@@ -37,6 +37,7 @@ def add_common(ap):
     ap.add_argument("--headless", action="store_true", help="기본은 브라우저 창을 띄움(Expedia는 headless를 자주 차단)")
     ap.add_argument("--pause-on-block", action="store_true", help="봇 차단 화면이 보이면 멈추고, 브라우저에서 직접 확인(캡차 등)한 뒤 Enter로 이어간다")
     ap.add_argument("--ignore-health", action="store_true", help="연속 실패로 자동 제외된 플랫폼도 실행")
+    ap.add_argument("--diagnose-platforms", action="store_true", help="전체 지정 플랫폼의 접근/차단/매칭/후기 수집을 소량 표본으로 진단하고 종료")
     ap.add_argument("--dry-run", action="store_true", help="업로드하지 않고 JSON만 저장")
     ap.add_argument("--publish", action="store_true", help="이전 버전 호환 옵션(현재는 리뷰 검수 기준 통과 시 자동 게시)")
     ap.add_argument("--debug", action="store_true", help="실패 시 HTML/스크린샷을 out/debug에 저장")
@@ -50,8 +51,8 @@ def expand_platforms(spec):
     return [p for i, p in enumerate(out) if p and p not in out[:i]]
 
 def open_ctx(p, headless=False):
-    """브라우저를 자동 실행하고 로그인 쿠키를 .browser-profile에 보존한다."""
-    opts = dict(headless=headless, locale="en-US", args=["--disable-blink-features=AutomationControlled"])
+    """일반 Chrome 프로필을 사용한다. 차단/챌린지는 우회하지 않고 감지해 중단한다."""
+    opts = dict(headless=headless, locale="en-US")
     try:
         return p.chromium.launch_persistent_context(".browser-profile", channel="chrome", **opts)
     except Exception:
@@ -101,6 +102,8 @@ def collect_one(page, url, a, affiliate_url=None):
         return None
     (OUT / "debug").mkdir(parents=True, exist_ok=True); sources.DEBUG_DIR = OUT / "debug" if a.debug else None
     limit, ko_limit = (800, 600) if a.deep else (a.limit, a.ko_limit)
+    if a.diagnose_platforms:
+        limit = min(limit, 20)
     info = resolve_expedia(page, url)
     try:
         info["slug"] = resolve_collection_identity(info, a)
@@ -118,7 +121,13 @@ def collect_one(page, url, a, affiliate_url=None):
         f"({(info['review_count'] or 0):,}건) | 이미지 {len(info['images'])}장"
     )
     if a.debug and (info["blocked"] or info["error"] or not info["rating"]): dump(page, "expedia")
-    if info["blocked"]: print("  ! Expedia가 자동 접속을 차단했습니다. 호텔명은 URL에서 얻었으니 계속 진행하지만 평점/이미지는 비어 있습니다.")
+    if info["blocked"]:
+        print("  ! Expedia 접근 제한 확인: 현재 숙소는 Expedia 출처 차단 상태로 진단 기록합니다.")
+        health.record_blocked(
+            "expedia",
+            "Expedia hotel detail challenge",
+            status_code=info.get("http_status"),
+        )
     if not info["name"]: print("호텔명을 얻지 못해 건너뜁니다. out/debug/expedia.* 를 확인하세요."); return None
     ll = info.get("lat_lng")
     geo = (reverse_geo(*ll) or {}) if (ll and not a.no_nearby) else {}
@@ -127,11 +136,21 @@ def collect_one(page, url, a, affiliate_url=None):
     cc = (a.country_code or geo.get("country_code") or "jp").lower()
     region_slug = a.region_slug or geo.get("region_slug") or "osaka"
     print(f"지역: {geo.get('country') or cc} / {area} ({region_slug}) / 검색용 도시명 {city}")
-    ko = korean_name(info["name"])
+    ko = None if a.diagnose_platforms else korean_name(info["name"])
     variants = lambda: [info["name"]] + ([ko] if ko else [])      # 한국어 이름을 얻으면 이후 검색에 같이 사용
     results, queue, reviews, plist = [], {}, [], expand_platforms(a.platforms)
     platform_text_counts: dict[str, int] = {}
     platform_attempts: list[dict] = []
+    navigation_state = {"status_code": None}
+
+    def on_main_document_response(response):
+        try:
+            if response.request.resource_type == "document" and response.frame == page.main_frame:
+                navigation_state["status_code"] = response.status
+        except Exception:
+            pass
+
+    page.on("response", on_main_document_response)
 
     def take(r):  # 본문은 분석용으로만 보관하고 JSON에는 저장하지 않는다.
         d = dict(r.__dict__)
@@ -152,28 +171,50 @@ def collect_one(page, url, a, affiliate_url=None):
         })
 
     if "expedia" in plist:
-        if info["rating"] or info["review_count"]:
-            r = sample_expedia(page, info["final_url"], info["rating"], info["review_count"])
+        if info["blocked"]:
+            health.record_blocked("expedia", "Expedia 숙소 상세 페이지 차단")
+            record_attempt("expedia", "blocked", title=info["name"], note="상세 페이지 접근 제한")
+        elif info["rating"] or info["review_count"]:
+            health.record_accessible("expedia", "hotel_detail_loaded")
+            sample_limit = limit if a.diagnose_platforms else 300
+            r = sample_expedia(page, info["final_url"], info["rating"], info["review_count"], limit=sample_limit)
             r.url = aff
-            results.append(take(r))
-            collected = platform_text_counts.get("expedia", 0)
-            status = "review_success" if collected >= 20 else "rating_only"
-            record_attempt("expedia", status, title=info["name"], note=r.note, review_count=r.count_all)
+            if looks_blocked(page):
+                health.record_blocked("expedia", "Expedia 후기 표본 요청 중 차단 화면")
+                record_attempt("expedia", "blocked", title=info["name"], note="후기 표본 요청 중 접근 제한")
+            else:
+                results.append(take(r))
+                collected = platform_text_counts.get("expedia", 0)
+                status = "review_success" if collected >= 20 else "rating_only"
+                health.record_accessible("expedia", "review_page_loaded")
+                record_attempt("expedia", status, title=info["name"], note=r.note, review_count=r.count_all)
         else:
             record_attempt("expedia", "no_rating", title=info["name"], note="공식 평점과 리뷰 수를 읽지 못함")
+            if info.get("error"):
+                health.record_error("expedia", info["error"])
 
     for key in [name for name in plist if name != "expedia"]:
         cfg = PLATFORMS.get(key)
         if not cfg:
             record_attempt(key, "unknown", note="등록되지 않은 플랫폼 코드")
             continue
-        if not a.ignore_health and health.should_skip(key):
+        if not a.ignore_health and not a.diagnose_platforms and health.should_skip(key):
             record_attempt(key, "health_skip", note="연속 실패로 7일 제외 중")
             continue
 
         def run():
+            navigation_state["status_code"] = None
             if "direct" in cfg:
-                return cfg["direct"](page, info["name"], city, limit), key
+                result = cfg["direct"](page, info["name"], city, limit)
+                status_code = navigation_state.get("status_code")
+                if status_code in (403, 429) or looks_blocked(page):
+                    raise sources.PlatformBlockedError(
+                        "대상 플랫폼 직접 수집 중 접근 제한"
+                        + (f" (HTTP {status_code})" if status_code else "")
+                    )
+                if status_code is not None and status_code >= 500:
+                    raise RuntimeError(f"대상 플랫폼 서버 오류 (HTTP {status_code})")
+                return result, key
             possible = candidates(page, key, variants())
             if not possible:
                 return None, "search0"
@@ -181,31 +222,60 @@ def collect_one(page, url, a, affiliate_url=None):
             chosen = verify_candidates(page, possible, info["name"], city_words=[city, area])
             if not chosen:
                 queue[key] = possible[:5]
+                if any((item.get("verification") or {}).get("blocked") for item in possible):
+                    raise sources.PlatformBlockedError("후보 검증 중 대상 플랫폼이 접근 제한을 반환했습니다.")
+                verified_pages = [
+                    item.get("verification") for item in possible
+                    if isinstance(item.get("verification"), dict)
+                    and "name_match" in item["verification"]
+                ]
+                if not verified_pages and any(
+                    (item.get("verification") or {}).get("error") for item in possible
+                ):
+                    raise RuntimeError("후보 상세 페이지 확인 중 네트워크/서버 오류가 발생했습니다.")
                 return None, f"nomatch|{possible[0]['score']}|{possible[0]['title'][:60]}"
-            return cfg["fetch"](page, chosen["url"], limit), chosen["title"]
+            result = cfg["fetch"](page, chosen["url"], limit)
+            status_code = navigation_state.get("status_code")
+            if status_code in (403, 429) or looks_blocked(page):
+                raise sources.PlatformBlockedError(
+                    "후기 수집 요청 중 접근 제한 화면"
+                    + (f" (HTTP {status_code})" if status_code else "")
+                )
+            if status_code is not None and status_code >= 500:
+                raise RuntimeError(f"대상 플랫폼 서버 오류 (HTTP {status_code})")
+            return result, chosen["title"]
 
         try:
             result, title = run()
             if result is None:
                 if title == "search0":
-                    record_attempt(key, "search0", note="검색 결과 없음 또는 검색엔진 차단")
-                    health.record(key, False)
+                    record_attempt(key, "search0", note="검색 결과 없음; 플랫폼 차단 여부는 미확인")
                 else:
                     _, score, candidate_title = title.split("|", 2)
-                    record_attempt(key, "match_failed", title=candidate_title, note=f"최고 후보 유사도 {score}; 검수 대기열 저장")
+                    verified_pages = [
+                        item.get("verification") for item in queue.get(key, [])
+                        if isinstance(item.get("verification"), dict)
+                        and "name_match" in item["verification"]
+                    ]
+                    if verified_pages:
+                        health.record_accessible(key, "candidate_pages_reached")
+                    record_attempt(key, "match_failed", title=candidate_title, note=f"최고 후보 유사도 {score}; 숙소/도시 검증 미통과로 검수 대기열 저장")
                 continue
 
             empty = lambda item: item.rating_all is None and item.rating_kr is None and not item.texts
-            if empty(result) and looks_blocked(page):
+            if looks_blocked(page):
                 if a.pause_on_block and not a.headless:
-                    input(f"  [{key}] 브라우저에서 확인 후 Enter를 누르면 재시도합니다... ")
+                    input(f"  [{key}] 접근 제한 화면을 확인했습니다. 허용된 수동 확인 후 Enter를 누르면 재시도합니다... ")
                     result, title = run()
-                    if result is None:
-                        record_attempt(key, "retry_failed", note="차단 확인 후 재시도에서 매칭 실패")
+                    if result is None or looks_blocked(page):
+                        record_attempt(key, "blocked", note="수동 확인 후에도 접근 제한")
+                        health.record_blocked(key, "manual retry remained blocked")
+                        if a.debug:
+                            dump(page, key)
                         continue
                 else:
                     record_attempt(key, "blocked", title=title, note="접근 제한 화면")
-                    health.record(key, False)
+                    health.record_blocked(key, "challenge page after collection")
                     if a.debug:
                         dump(page, key)
                     continue
@@ -215,7 +285,7 @@ def collect_one(page, url, a, affiliate_url=None):
             row = take(result)
             collected = platform_text_counts.get(key, 0)
             results.append(row)
-            health.record(key, collected >= 20)
+            health.record_accessible(key, "matched_property_page_loaded")
             status = (
                 "review_success" if collected >= 20
                 else "few_reviews" if collected > 0
@@ -228,15 +298,71 @@ def collect_one(page, url, a, affiliate_url=None):
             )
             if a.debug and empty(result):
                 dump(page, key)
+        except sources.DiscoveryBlockedError as exc:
+            record_attempt(key, "search_blocked", note=f"검색엔진 차단(대상 플랫폼 차단 아님): {str(exc)[:100]}")
+            health.record_error(key, str(exc), status="discovery_blocked")
+        except sources.PlatformBlockedError as exc:
+            record_attempt(key, "blocked", note=str(exc))
+            health.record_blocked(key, str(exc))
+            if a.debug:
+                dump(page, key)
         except Exception as exc:
-            record_attempt(key, "error", note=f"{type(exc).__name__}: {str(exc)[:120]}")
-            health.record(key, False)
+            if looks_blocked(page):
+                record_attempt(key, "blocked", note=f"차단 화면 감지: {type(exc).__name__}")
+                health.record_blocked(key, f"{type(exc).__name__}: {str(exc)[:160]}")
+            else:
+                record_attempt(key, "error", note=f"{type(exc).__name__}: {str(exc)[:120]}")
+                health.record_error(key, f"{type(exc).__name__}: {str(exc)[:180]}")
             if a.debug:
                 dump(page, key)
 
     print()
     print(format_platform_table(platform_attempts, platform_label))
 
+    if a.diagnose_platforms:
+        diagnostic_dir = OUT / "platform_diagnostics"
+        diagnostic_dir.mkdir(parents=True, exist_ok=True)
+        diagnostic_path = diagnostic_dir / f"{info['slug'] or 'hotel'}.json"
+        diagnostic = {
+            "mode": "platform_diagnostic",
+            "created_at": dt.datetime.now().astimezone().isoformat(),
+            "hotel": {"name": info.get("name"), "slug": info.get("slug"), "expedia_id": info.get("expedia_id")},
+            "limit_per_platform": limit,
+            "attempts": platform_attempts,
+            "health": {item["platform"]: health.inspect(item["platform"]) for item in platform_attempts},
+            "review_rows_found": platform_text_counts,
+            "platform_results": [
+                {
+                    "platform": row.get("platform"),
+                    "url": row.get("url"),
+                    "rating_all": row.get("rating_all"),
+                    "count_all": row.get("count_all"),
+                    "rating_kr": row.get("rating_kr"),
+                    "count_kr": row.get("count_kr"),
+                    "sample_n": row.get("sample_n"),
+                }
+                for row in results
+            ],
+            "candidate_review_queue": queue,
+        }
+        diagnostic_path.write_text(json.dumps(diagnostic, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"플랫폼 진단 결과 저장: {diagnostic_path}")
+        print("진단 전용 실행이므로 LLM 번역/분류, Supabase 업로드, 사이트 JSON 저장은 수행하지 않았습니다.")
+        try:
+            page.remove_listener("response", on_main_document_response)
+        except Exception:
+            pass
+        return {
+            "diagnostic_only": True,
+            "info": {"name": info.get("name"), "slug": info.get("slug")},
+            "platform_attempts": platform_attempts,
+            "diagnostic_path": str(diagnostic_path),
+        }
+
+    try:
+        page.remove_listener("response", on_main_document_response)
+    except Exception:
+        pass
 
     if ko:
         print(f"  (한국어 후기) 카카오 검색 대상: {ko}", flush=True)
@@ -504,6 +630,12 @@ def main():
     ap.add_argument("--expedia-url", required=True, help="Expedia 숙소 주소 또는 Creator 제휴 링크")
     add_common(ap)
     a = ap.parse_args()
+    if a.diagnose_platforms:
+        # A diagnostic must not access Supabase, download images, or write public site data.
+        a.dry_run = True
+        a.no_images = True
+        a.no_nearby = True
+        a.no_site_data = True
     load_dotenv()
 
     with sync_playwright() as playwright:
@@ -524,6 +656,8 @@ def main():
             result = collect_one(page, input_url, a, affiliate_url=tracked_url)
             if result is None:
                 raise SystemExit(2)
+            if result.get("diagnostic_only"):
+                return
             if result.get("_quarantined"):
                 raise SystemExit(3)
             if not a.dry_run and not a.no_site_data:
