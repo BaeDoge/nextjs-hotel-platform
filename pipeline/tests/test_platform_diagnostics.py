@@ -62,10 +62,10 @@ class PlatformDiagnosticTests(unittest.TestCase):
                 city_words=["Seoul"],
             )
         self.assertIsNone(result)
-        self.assertEqual(
-            candidate["verification"],
-            {"error": "http_server_error", "http_status": 503},
-        )
+        self.assertFalse(candidate["verification"]["page_accessible"])
+        self.assertEqual(candidate["verification"]["error"], "http_server_error")
+        self.assertEqual(candidate["verification"]["http_status"], 503)
+        self.assertEqual(candidate["verification"]["reason"], "server_error")
 
     def test_name_and_city_still_both_required(self):
         page = FakePage(status=200, title="Shilla Stay Gangnam", body="Shilla Stay Gangnam Busan")
