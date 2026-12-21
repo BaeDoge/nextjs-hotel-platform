@@ -18,6 +18,11 @@ def collection_exit_code(result: dict[str, Any], *, dry_run: bool = False) -> in
     return 0 if status in {"uploaded", "not_configured"} else 1
 
 
+def publication_allowed(review_quality: dict[str, Any] | None) -> bool:
+    """Publish only when the cross-platform review quality gate explicitly passes."""
+    return isinstance(review_quality, dict) and review_quality.get("passed") is True
+
+
 def deployment_allowed(result: dict[str, Any]) -> bool:
     """Git deployment is allowed only after a successful Supabase upload."""
     if not result or result.get("_quarantined"):
