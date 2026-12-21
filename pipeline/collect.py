@@ -249,7 +249,7 @@ def collect_one(page, url, a, affiliate_url=None):
         def run():
             navigation_state["status_code"] = None
             if "direct" in cfg:
-                result = cfg["direct"](page, info["name"], city, limit)
+                result = cfg["direct"](page, variants(), city, limit)
                 status_code = navigation_state.get("status_code")
                 if status_code in (403, 429) or looks_blocked(page):
                     raise sources.PlatformBlockedError(
@@ -259,11 +259,17 @@ def collect_one(page, url, a, affiliate_url=None):
                 if status_code is not None and status_code >= 500:
                     raise RuntimeError(f"대상 플랫폼 서버 오류 (HTTP {status_code})")
                 return result, key
-            possible = candidates(page, key, variants())
+            possible = candidates(page, key, variants(), city_words=location_words)
             if not possible:
                 return None, "search0"
             # URL pattern is only discovery. Verify both property name and city on page content.
-            chosen = verify_candidates(page, possible, info["name"], city_words=[city, area])
+            chosen = verify_candidates(
+                page,
+                possible,
+                info["name"],
+                city_words=location_words,
+                name_variants=ko_variants,
+            )
             if not chosen:
                 queue[key] = possible[:5]
                 if any((item.get("verification") or {}).get("blocked") for item in possible):
