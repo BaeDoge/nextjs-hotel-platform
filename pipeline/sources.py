@@ -999,11 +999,16 @@ def google_reviews(page, place_url, limit=300):
     """구글 지도 리뷰 탭을 열고 리뷰 위에서 마우스 휠로 스크롤하며 읽는다. '번역 제공' 표시가 없고 한글이 있는 리뷰만 한국어 원문으로 본다.
     반환: ([(한국어 원문 여부, 점수10, 본문)], 불러온 리뷰 수) — DOM 구조 미검증: 안 읽히면 --debug"""
     page.goto(re.sub(r"hl=\w+", "hl=ko", place_url) if "hl=" in place_url else place_url + ("&" if "?" in place_url else "?") + "hl=ko", wait_until="domcontentloaded"); page.wait_for_timeout(4500)
-    try: page.get_by_role("tab", name=re.compile(r"리뷰|Reviews")).first.click(timeout=5000)
+    tab = page.get_by_role(
+        "tab",
+        name=re.compile(r"^(?:리뷰|Reviews)(?:\s*[\d,]+)?$", re.I),
+    )
+    try:
+        if tab.count() and tab.first.is_visible():
+            tab.first.click(timeout=4000)
     except Exception:
-        try: page.get_by_text(re.compile(r"^리뷰$|리뷰 \d|Reviews")).first.click(timeout=4000)
-        except Exception: pass
-    page.wait_for_timeout(2500)
+        pass
+    page.wait_for_timeout(1800)
     cnt = "() => document.querySelectorAll('[data-review-id]').length"
     pos = "() => { const r = document.querySelector('[data-review-id]'); if (!r) return null; const b = r.getBoundingClientRect(); return {x: b.x + b.width / 2, y: b.y + Math.min(b.height / 2, 60)}; }"
     box = ("() => { const r = document.querySelector('[data-review-id]'); if (!r) return 0; let e = r.parentElement;"
@@ -1032,22 +1037,95 @@ def google_reviews(page, place_url, limit=300):
         texts.append((ko, float(m.group(1)) * 2 if m else None, r["text"][:600]))
     return texts[:limit * 2], len(seen)
 
-def fetch_google(page, name, city="Osaka", limit=300):
-    """구글 지도 검색 → 장소 페이지(h1 이름 일치)일 때 평점(5점 만점)과 한국어 리뷰를 읽는다"""
-    page.goto("https://www.google.com/maps/search/" + up.quote(f"{name} {city}") + "?hl=en", wait_until="domcontentloaded"); page.wait_for_timeout(5000)
-    h1 = page.query_selector("h1")
-    head = (page.title() or "") + " " + (h1.inner_text() if h1 else "") + " " + page.inner_text("body")[:2000]
-    if coverage(name, head) < 0.80:
-        return Result("google", page.url, note=f"장소 페이지명 일치율 부족({coverage(name, head):.2f}): --debug 확인")
-    html = page.content(); r = re.search(r'aria-label="(\d\.\d) stars?\s*"', html); n = re.search(r"([\d,]+)\s+reviews", html)
-    if not r: return Result("google", page.url, note="별점 못 찾음: --debug 확인")
-    res = Result("google", page.url, rating_all=round(float(r.group(1)) / 5 * 10, 2), count_all=int(n.group(1).replace(",", "")) if n else 0, note="5점 만점 환산")
+def fetch_google(page, name, city=None, limit=300):
+    """Search Google Maps with every English/Korean alias and read the matched place's reviews."""
+    names = list(name) if isinstance(name, (list, tuple)) else [str(name)]
+    chosen_name = ""
+    navigation = None
+    for variant in names:
+        query = " ".join(part for part in (str(variant).strip(), str(city or "").strip()) if part)
+        navigation = page.goto(
+            "https://www.google.com/maps/search/" + up.quote(query) + "?hl=en",
+            wait_until="domcontentloaded",
+        )
+        page.wait_for_timeout(3500)
+        h1 = page.query_selector("h1")
+        candidate_head = (
+            (page.title() or "") + " "
+            + (h1.inner_text() if h1 else "") + " "
+            + page.inner_text("body")[:5000]
+        )
+        threshold = 0.60 if HANGUL.search(variant) else 0.80
+        if coverage(variant, candidate_head) >= threshold:
+            chosen_name = variant
+            break
+
+    if not chosen_name:
+        return Result(
+            "google",
+            page.url,
+            note="검색 페이지는 열렸지만 영문/한국어 숙소명과 일치하는 장소를 확인하지 못함",
+            diagnostics={
+                "page_accessible": bool(navigation and 200 <= navigation.status < 400),
+                "http_status": navigation.status if navigation else None,
+                "final_url": page.url,
+                "name_variants_checked": names,
+                "stage": "place_match_failed",
+            },
+        )
+
+    html = page.content()
+    rating = re.search(r'aria-label="(\d\.\d) stars?\s*"', html)
+    count = re.search(r"([\d,]+)\s+reviews", page.inner_text("body"), re.I)
+    if not rating:
+        return Result(
+            "google",
+            page.url,
+            note="장소 페이지 일치 확인, 평점 DOM 추출 실패",
+            diagnostics={
+                "page_accessible": True,
+                "http_status": navigation.status if navigation else None,
+                "final_url": page.url,
+                "matched_name_variant": chosen_name,
+                "stage": "place_matched_rating_not_parsed",
+            },
+        )
+
+    result = Result(
+        "google",
+        page.url,
+        rating_all=round(float(rating.group(1)) / 5 * 10, 2),
+        count_all=int(count.group(1).replace(",", "")) if count else 0,
+        note="5점 만점 환산",
+    )
     try:
-        res.texts, loaded = google_reviews(page, page.url, limit)
-        res.note += f" | 리뷰 {loaded}개 불러와 한국어 원문 {sum(1 for t in res.texts if t[0])}개"
-        if loaded == 0 and DEBUG_DIR: (DEBUG_DIR / "google_reviews.html").write_text(page.content(), encoding="utf-8")
-    except Exception as e: res.note += f" | 구글 리뷰 읽기 실패: {str(e)[:60]}"
-    return res
+        result.texts, loaded = google_reviews(page, page.url, limit)
+        result.note += (
+            f" | 리뷰 {loaded}개 불러와 "
+            f"한국어 원문 {sum(1 for item in result.texts if item[0])}개"
+        )
+        result.diagnostics = {
+            "page_accessible": True,
+            "http_status": navigation.status if navigation else None,
+            "final_url": page.url,
+            "matched_name_variant": chosen_name,
+            "review_dom_cards": loaded,
+            "parsed_review_rows": len(result.texts),
+            "stage": "review_dom_extraction",
+        }
+        if loaded == 0 and DEBUG_DIR:
+            (DEBUG_DIR / "google_reviews.html").write_text(page.content(), encoding="utf-8")
+    except Exception as exc:
+        result.note += f" | 구글 리뷰 읽기 실패: {str(exc)[:60]}"
+        result.diagnostics = {
+            "page_accessible": True,
+            "http_status": navigation.status if navigation else None,
+            "final_url": page.url,
+            "matched_name_variant": chosen_name,
+            "stage": "review_extraction_error",
+            "error": f"{type(exc).__name__}: {str(exc)[:160]}",
+        }
+    return result
 
 # 실험적(*): 사이트 구조 미검증. 실패하면 --debug HTML을 보고 이 표만 고치면 된다. 한국어 호텔명을 얻기 위해 yeogi를 맨 앞에 둔다.
 PLATFORMS = {
