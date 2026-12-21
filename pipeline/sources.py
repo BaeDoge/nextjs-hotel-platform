@@ -85,6 +85,56 @@ def name_from_url(u: str):
     m = re.search(r"/([A-Za-z0-9-]+)\.h(\d+)\.Hotel-Information", u)
     return (m.group(2), m.group(1).lower(), re.sub(r"^.*?-Hotels-", "", m.group(1)).replace("-", " ")) if m else (None, None, None)
 
+
+CITY_SLUGS = {
+    "seoul": ("South Korea", "kr", "Seoul", "서울"),
+    "busan": ("South Korea", "kr", "Busan", "부산"),
+    "incheon": ("South Korea", "kr", "Incheon", "인천"),
+    "jeju": ("South Korea", "kr", "Jeju", "제주"),
+    "tokyo": ("Japan", "jp", "Tokyo", "도쿄"),
+    "osaka": ("Japan", "jp", "Osaka", "오사카"),
+    "kyoto": ("Japan", "jp", "Kyoto", "교토"),
+    "fukuoka": ("Japan", "jp", "Fukuoka", "후쿠오카"),
+    "sapporo": ("Japan", "jp", "Sapporo", "삿포로"),
+    "nagoya": ("Japan", "jp", "Nagoya", "나고야"),
+    "yokohama": ("Japan", "jp", "Yokohama", "요코하마"),
+    "hong-kong": ("Hong Kong", "hk", "Hong Kong", "홍콩"),
+    "taipei": ("Taiwan", "tw", "Taipei", "타이베이"),
+    "bangkok": ("Thailand", "th", "Bangkok", "방콕"),
+    "singapore": ("Singapore", "sg", "Singapore", "싱가포르"),
+    "new-york": ("United States", "us", "New York", "뉴욕"),
+    "los-angeles": ("United States", "us", "Los Angeles", "로스앤젤레스"),
+    "san-francisco": ("United States", "us", "San Francisco", "샌프란시스코"),
+    "london": ("United Kingdom", "gb", "London", "런던"),
+    "paris": ("France", "fr", "Paris", "파리"),
+}
+
+
+def location_from_expedia_slug(slug: str | None) -> dict:
+    """Infer a conservative city hint from Expedia's '<city>-hotels-<property>' slug."""
+    value = str(slug or "").strip().lower()
+    match = re.match(r"^(.+?)-hotels-", value)
+    if not match:
+        return {}
+    city_slug = match.group(1)
+    known = CITY_SLUGS.get(city_slug)
+    if known:
+        country, country_code, city_en, city_ko = known
+        return {
+            "country": country,
+            "country_code": country_code,
+            "city_en": city_en,
+            "city_ko": city_ko,
+            "region": city_ko,
+            "region_slug": city_slug,
+            "source": "expedia_slug",
+        }
+    return {
+        "city_en": city_slug.replace("-", " ").title(),
+        "region_slug": re.sub(r"[^a-z0-9]+", "-", city_slug).strip("-"),
+        "source": "expedia_slug",
+    }
+
 def resolve_expedia(page, url: str) -> dict:
     final = follow_redirects(url)
     hid, slug, name = name_from_url(final)
