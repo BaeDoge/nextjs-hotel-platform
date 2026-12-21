@@ -513,7 +513,7 @@ def fetch_booking(page, url, limit=300):
             ("testid", page.locator('[data-testid="fr-read-all-reviews"]')),
             ("button", page.get_by_role(
                 "button",
-                name=re.compile(r"^(?:read|see) all reviews(?: [\d,]+)?$|^guest reviews$", re.I),
+                name=re.compile(r"^(?:read|see) all(?: [\d,]+)? reviews?$|^guest reviews$", re.I),
             )),
             ("link", page.get_by_role(
                 "link",
@@ -951,7 +951,8 @@ def merge_sample(base, s):
     if s["n"] < MIN_SAMPLE:
         base.note += f" | 리뷰 표본 {s['n']}건으로 부족해 한국인 분리 불가"; return base
     base.sample_all, base.sample_n, base.count_kr, base.kr_basis = s["all_mean"], s["n"], s["n_ko"], s["basis"]
-    base.rating_kr = s["ko_mean"] if s["n_ko"] >= MIN_KR else None
+    if s["n_ko"] >= MIN_KR:
+        base.rating_kr = s["ko_mean"]
     if base.rating_all is None: base.rating_all, base.count_all = s["all_mean"], s["n"]
     base.note += f" | 표본 {s['n']}건 중 한국인 {s['n_ko']}건({s['basis']} 기준)" + ("" if s["n_ko"] >= MIN_KR else ", 표본 부족으로 평점 제외")
     return base
