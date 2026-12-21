@@ -14,7 +14,7 @@ from facts import extract_facts
 from images import download_images
 from kakao import kakao_reviews
 from nearby import nearby as osm_nearby, reverse_geo
-from pipeline_status import collection_exit_code, deployment_allowed, upload_error_guidance
+from pipeline_status import collection_exit_code, deployment_allowed, publication_allowed, upload_error_guidance
 from review_quality import evaluate_review_quality, platform_label
 from platform_table import format_platform_table
 from hotel_identity import HotelIdentityCheckError, HotelIdentityConflictError, resolve_existing_slug
@@ -414,7 +414,7 @@ def upload(a, aff, info, ko, results, summary, extra, queue=None, review_quality
     from supabase_client import create_supabase_client
     # The caller must pass the same cross-platform quality result checked by collect_one.
     # Do not allow a direct/accidental upload to bypass the review quality gate.
-    if not isinstance(review_quality, dict) or review_quality.get("passed") is not True:
+    if not publication_allowed(review_quality):
         print("리뷰 수집 검수 기준을 통과하지 않아 Supabase 업로드/게시를 건너뜁니다.")
         return {"status": "blocked_by_review_quality", "uploaded": False, "published": False, "reason": "review_quality_gate_not_passed"}
 
@@ -434,7 +434,7 @@ def upload(a, aff, info, ko, results, summary, extra, queue=None, review_quality
     sb = create_supabase_client(url, key)
     pair = max((r for r in results if r.get("rating_kr") and r.get("sample_all") and r["count_kr"] >= 20), key=lambda r: r["count_kr"], default=None)
     # Review-quality gate is the publication threshold; no second Korean/sample-size gate.
-    published = True
+    published = publication_allowed(review_quality)
     nat = pair or next((r for r in results if r.get("nations")), None)
     rows = sb.table("hotels").upsert({"slug": info["slug"], "expedia_id": info.get("expedia_id"), "name_ko": ko or info["name"], "name_en": info["name"], "affiliate_url": aff,
         "images": (info.get("images_final") or info["images"][:8]), "hero_image": (info.get("images_final") or info["images"][:1] or [None])[0], "facts": info.get("facts"),
