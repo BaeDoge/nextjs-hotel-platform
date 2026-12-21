@@ -630,6 +630,8 @@ def fetch_agoda(page, url, limit=300):
     captured, allcap, seen, rows, req = [], [], set(), [], {}
     def on_resp(r):
         try:
+            if r.status in (403, 429) and "review" in r.url.lower():
+                blocked_responses.append({"status": r.status, "url": r.url[:500]})
             if "json" in (r.headers.get("content-type") or "") and "review" in r.url.lower():
                 d = r.json(); captured.append((r.url, d))
                 if r.request.method == "POST" and "reviewerInfo" in json.dumps(d): req.setdefault("r", (r.url, r.request.post_data))
@@ -637,10 +639,17 @@ def fetch_agoda(page, url, limit=300):
     def absorb(new):
         added = [(k, v) for k, v in new if k not in seen]; seen.update(k for k, _ in added); rows.extend(v for _, v in added); return len(added)
     page.on("response", on_resp)
+    response_status = None
+    scroll_steps = 0
+    blocked_responses = []
     try:
-        page.goto(url.split("#")[0], wait_until="domcontentloaded"); pause(page, 2500, 4000)
+        navigation = page.goto(url.split("#")[0], wait_until="domcontentloaded")
+        response_status = navigation.status if navigation else None
+        pause(page, 2200, 3200)
         for _ in range(6):                                   # 스크롤하면 리뷰 영역이 첫 응답을 부른다
-            page.mouse.wheel(0, 2500); pause(page, 1200, 2200)
+            page.mouse.wheel(0, 2500)
+            scroll_steps += 1
+            pause(page, 1200, 2200)
             absorb(_agoda_rows(captured)); allcap += captured; captured.clear()
             if "r" in req: break
         if "r" in req:
@@ -661,6 +670,20 @@ def fetch_agoda(page, url, limit=300):
     kr = [sc for c, sc in rows if c in KR]
     parsed_reviews = _reviews_from(allcap, 10, False)
     base.texts = [(value[0], value[1], value[3]) for _, value in parsed_reviews if value[3]]
+    diagnostics = {
+        "page_accessible": response_status is None or 200 <= response_status < 400,
+        "http_status": response_status,
+        "final_url": page.url,
+        "page_title": (page.title() or "")[:180],
+        "json_responses": len(allcap),
+        "nationality_rating_rows": len(rows),
+        "review_objects_with_body": len(parsed_reviews),
+        "parsed_review_rows": len(base.texts),
+        "scroll_steps": scroll_steps,
+        "blocked_responses": blocked_responses,
+        "request_replay_available": bool(req.get("r")),
+    }
+    base.diagnostics = diagnostics
     if len(rows) < MIN_SAMPLE:
         if DEBUG_DIR: (DEBUG_DIR / "agoda_responses.json").write_text(json.dumps({"request": req.get("r"), "responses": [[u, str(d)[:3000]] for u, d in allcap]}, ensure_ascii=False, indent=1), encoding="utf-8")
         base.note += f" | 리뷰어 국적 표본 {len(rows)}건(한국인 {len(kr)}건), 후기 텍스트 {len(base.texts)}건"; return base
@@ -670,6 +693,7 @@ def fetch_agoda(page, url, limit=300):
     return Result("agoda", url, rating_all=(base.rating_all or avg([sc for _, sc in rows])), count_all=(base.count_all or len(rows)), sample_all=avg([sc for _, sc in rows]), sample_n=len(rows), kr_basis="country", rating_kr=avg(kr) if len(kr) >= MIN_KR else None, count_kr=len(kr),
                   nations=[{"country": c, "count": len(v), "avg_rating": avg(v)} for c, v in by.items()],
                   texts=base.texts,
+                  diagnostics=diagnostics,
                   note=f"리뷰 표본 {len(rows)}건 기준(공식 {base.rating_all}/{base.count_all}건), 후기 텍스트 {len(base.texts)}건" + ("" if len(kr) >= MIN_KR else f", 한국인 {len(kr)}건(표본 부족으로 평점 제외)"))
 
 # ---------- 플랫폼 공통 리뷰 표본 수집: 화면이 부르는 JSON에서 리뷰({점수, 국적/언어/본문})를 찾아 한국인/전체로 나눈다 ----------
