@@ -89,7 +89,6 @@ export function TopicDrilldownModal({ item, cohort, baseReviews }: {
       </button>
 
       {open && typeof document !== "undefined" ? createPortal(
-open && (
         <div
           className="topic-modal-backdrop"
           role="presentation"
@@ -125,8 +124,8 @@ open && (
               <p className="review-privacy-note">후기 원문은 개인정보를 줄인 짧은 예시만 표시합니다.</p>
             </div>
           </section>
-        </div>
-        , document.body
+        </div>,
+        document.body
       ) : null}
     </>
   );
