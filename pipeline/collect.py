@@ -121,7 +121,13 @@ def collect_one(page, url, a, affiliate_url=None):
         f"({(info['review_count'] or 0):,}건) | 이미지 {len(info['images'])}장"
     )
     if a.debug and (info["blocked"] or info["error"] or not info["rating"]): dump(page, "expedia")
-    if info["blocked"]: print("  ! Expedia가 자동 접속을 차단했습니다. 호텔명은 URL에서 얻었으니 계속 진행하지만 평점/이미지는 비어 있습니다.")
+    if info["blocked"]:
+        print("  ! Expedia 접근 제한 확인: 현재 숙소는 Expedia 출처 차단 상태로 진단 기록합니다.")
+        health.record_blocked(
+            "expedia",
+            "Expedia hotel detail challenge",
+            status_code=info.get("http_status"),
+        )
     if not info["name"]: print("호텔명을 얻지 못해 건너뜁니다. out/debug/expedia.* 를 확인하세요."); return None
     ll = info.get("lat_lng")
     geo = (reverse_geo(*ll) or {}) if (ll and not a.no_nearby) else {}
@@ -130,11 +136,21 @@ def collect_one(page, url, a, affiliate_url=None):
     cc = (a.country_code or geo.get("country_code") or "jp").lower()
     region_slug = a.region_slug or geo.get("region_slug") or "osaka"
     print(f"지역: {geo.get('country') or cc} / {area} ({region_slug}) / 검색용 도시명 {city}")
-    ko = korean_name(info["name"])
+    ko = None if a.diagnose_platforms else korean_name(info["name"])
     variants = lambda: [info["name"]] + ([ko] if ko else [])      # 한국어 이름을 얻으면 이후 검색에 같이 사용
     results, queue, reviews, plist = [], {}, [], expand_platforms(a.platforms)
     platform_text_counts: dict[str, int] = {}
     platform_attempts: list[dict] = []
+    navigation_state = {"status_code": None}
+
+    def on_main_document_response(response):
+        try:
+            if response.request.resource_type == "document" and response.frame == page.main_frame:
+                navigation_state["status_code"] = response.status
+        except Exception:
+            pass
+
+    page.on("response", on_main_document_response)
 
     def take(r):  # 본문은 분석용으로만 보관하고 JSON에는 저장하지 않는다.
         d = dict(r.__dict__)
@@ -198,10 +214,26 @@ def collect_one(page, url, a, affiliate_url=None):
                 queue[key] = possible[:5]
                 if any((item.get("verification") or {}).get("blocked") for item in possible):
                     raise sources.PlatformBlockedError("후보 검증 중 대상 플랫폼이 접근 제한을 반환했습니다.")
+                verified_pages = [
+                    item.get("verification") for item in possible
+                    if isinstance(item.get("verification"), dict)
+                    and "name_match" in item["verification"]
+                ]
+                if not verified_pages and any(
+                    (item.get("verification") or {}).get("error") for item in possible
+                ):
+                    raise RuntimeError("후보 상세 페이지 확인 중 네트워크/서버 오류가 발생했습니다.")
                 return None, f"nomatch|{possible[0]['score']}|{possible[0]['title'][:60]}"
+            navigation_state["status_code"] = None
             result = cfg["fetch"](page, chosen["url"], limit)
-            if looks_blocked(page):
-                raise sources.PlatformBlockedError("후기 수집 요청 중 접근 제한 화면")
+            status_code = navigation_state.get("status_code")
+            if status_code in (403, 429) or looks_blocked(page):
+                raise sources.PlatformBlockedError(
+                    "후기 수집 요청 중 접근 제한 화면"
+                    + (f" (HTTP {status_code})" if status_code else "")
+                )
+            if status_code is not None and status_code >= 500:
+                raise RuntimeError(f"대상 플랫폼 서버 오류 (HTTP {status_code})")
             return result, chosen["title"]
 
         try:
@@ -211,7 +243,13 @@ def collect_one(page, url, a, affiliate_url=None):
                     record_attempt(key, "search0", note="검색 결과 없음; 플랫폼 차단 여부는 미확인")
                 else:
                     _, score, candidate_title = title.split("|", 2)
-                    health.record_accessible(key, "candidate_pages_reached")
+                    verified_pages = [
+                        item.get("verification") for item in queue.get(key, [])
+                        if isinstance(item.get("verification"), dict)
+                        and "name_match" in item["verification"]
+                    ]
+                    if verified_pages:
+                        health.record_accessible(key, "candidate_pages_reached")
                     record_attempt(key, "match_failed", title=candidate_title, note=f"최고 후보 유사도 {score}; 숙소/도시 검증 미통과로 검수 대기열 저장")
                 continue
 
@@ -284,16 +322,38 @@ def collect_one(page, url, a, affiliate_url=None):
             "attempts": platform_attempts,
             "health": {item["platform"]: health.inspect(item["platform"]) for item in platform_attempts},
             "review_rows_found": platform_text_counts,
+            "platform_results": [
+                {
+                    "platform": row.get("platform"),
+                    "url": row.get("url"),
+                    "rating_all": row.get("rating_all"),
+                    "count_all": row.get("count_all"),
+                    "rating_kr": row.get("rating_kr"),
+                    "count_kr": row.get("count_kr"),
+                    "sample_n": row.get("sample_n"),
+                }
+                for row in results
+            ],
+            "candidate_review_queue": queue,
         }
         diagnostic_path.write_text(json.dumps(diagnostic, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"플랫폼 진단 결과 저장: {diagnostic_path}")
-        print("진단 전용 실행이므로 LLM 분석, Supabase 업로드, 사이트 JSON 저장은 수행하지 않았습니다.")
+        print("진단 전용 실행이므로 LLM 번역/분류, Supabase 업로드, 사이트 JSON 저장은 수행하지 않았습니다.")
+        try:
+            page.remove_listener("response", on_main_document_response)
+        except Exception:
+            pass
         return {
             "diagnostic_only": True,
             "info": {"name": info.get("name"), "slug": info.get("slug")},
             "platform_attempts": platform_attempts,
             "diagnostic_path": str(diagnostic_path),
         }
+
+    try:
+        page.remove_listener("response", on_main_document_response)
+    except Exception:
+        pass
 
     if ko:
         print(f"  (한국어 후기) 카카오 검색 대상: {ko}", flush=True)
