@@ -38,8 +38,12 @@ class CandidateLocationTests(unittest.TestCase):
 
         self.assertIsNotNone(result)
         self.assertEqual(result["url"], "https://example.com/incheon")
-        self.assertEqual(candidates[0]["verification"], {"name_match": True, "city_match": False})
-        self.assertEqual(candidates[1]["verification"], {"name_match": True, "city_match": True})
+        self.assertTrue(candidates[0]["verification"]["page_accessible"])
+        self.assertTrue(candidates[0]["verification"]["name_match"])
+        self.assertFalse(candidates[0]["verification"]["city_match"])
+        self.assertTrue(candidates[1]["verification"]["page_accessible"])
+        self.assertTrue(candidates[1]["verification"]["name_match"])
+        self.assertTrue(candidates[1]["verification"]["city_match"])
 
     def test_rejects_candidate_when_city_is_not_confirmed(self):
         page = FakePage({
