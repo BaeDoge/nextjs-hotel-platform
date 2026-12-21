@@ -170,15 +170,65 @@ def resolve_expedia(page, url: str) -> dict:
     return info
 
 def korean_name(name: str) -> str | None:
-    """선택: 로컬 LLM으로 한국어 표기 생성 (LLM_URL 설정 시)"""
-    if not os.getenv("LLM_URL"): return None
-    body = json.dumps({"model": os.getenv("LLM_MODEL", ""), "temperature": 0, "messages": [{"role": "user",
-           "content": f"일본 호텔 '{name}'의 한국에서 통용되는 한국어 표기만 한 줄로 답하세요. 모르면 '?'만 답하세요."}]}).encode()
+    """선택: 로컬 LLM으로 해외 호텔의 한국어 통용 표기를 생성한다."""
+    if not os.getenv("LLM_URL"):
+        return None
+    body = json.dumps({
+        "model": os.getenv("LLM_MODEL", ""),
+        "temperature": 0,
+        "messages": [{
+            "role": "user",
+            "content": (
+                f"해외 호텔 '{name}'의 한국 예약 사이트와 지도에서 통용되는 한국어 호텔명을 답하세요. "
+                "브랜드명과 지명은 한국에서 쓰는 표기를 사용하고, 설명 없이 검색에 쓸 이름만 한 줄로 답하세요. "
+                "공식 한국어 이름이 불확실하면 자연스러운 음역을 사용하세요."
+            ),
+        }],
+    }, ensure_ascii=False).encode()
     try:
-        req = urllib.request.Request(os.environ["LLM_URL"], body, {"Content-Type": "application/json"})
+        req = urllib.request.Request(
+            os.environ["LLM_URL"],
+            body,
+            {"Content-Type": "application/json"},
+        )
         out = json.load(urllib.request.urlopen(req, timeout=60))["choices"][0]["message"]["content"].strip()
-        return None if out.startswith("?") else out
-    except Exception: return None
+        out = out.splitlines()[0].strip().strip('"').strip("'")
+        return None if not out or out.startswith("?") else out
+    except Exception:
+        return None
+
+
+def korean_name_variants(name: str, slug: str | None = None) -> list[str]:
+    """Return Korean search aliases, including curated names for common branded properties."""
+    aliases: list[str] = []
+
+    def add(value: str | None) -> None:
+        value = re.sub(r"\s+", " ", str(value or "")).strip(" \t,.-")
+        if value and value.casefold() != name.casefold() and value not in aliases:
+            aliases.append(value)
+
+    add(korean_name(name))
+
+    folded = f"{name} {slug or ''}".casefold()
+    if "shilla" in folded and "stay" in folded and "yeoksam" in folded:
+        # Official Korean branding is "신라스테이 역삼"; also include the Gangnam wording.
+        add("신라스테이 역삼")
+        add("신라스테이 강남 역삼")
+        add("신라 스테이 강남 역삼")
+
+    token_map = {
+        "shilla": "신라", "stay": "스테이", "yeoksam": "역삼", "gangnam": "강남",
+        "seoul": "서울", "hotel": "호텔", "lotte": "롯데", "city": "시티",
+        "tokyo": "도쿄", "osaka": "오사카", "kyoto": "교토", "fukuoka": "후쿠오카",
+        "busan": "부산", "incheon": "인천", "jeju": "제주",
+    }
+    tokens = re.findall(r"[A-Za-z0-9]+", name)
+    translated = [token_map.get(token.casefold(), "") for token in tokens]
+    fallback = " ".join(token for token in translated if token)
+    if fallback:
+        add(fallback)
+        add(re.sub(r"신라\s+스테이", "신라스테이", fallback))
+    return aliases
 
 # ---------- 후보 검색: 플랫폼별 셀렉터 대신 site: 웹검색 사용 ----------
 def web_search(page, query: str, n: int = 8) -> list[dict]:
