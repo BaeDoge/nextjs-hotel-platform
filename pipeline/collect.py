@@ -302,14 +302,50 @@ def collect_one(page, url, a, affiliate_url=None):
                     record_attempt(key, "search0", note="검색 결과 없음; 플랫폼 차단 여부는 미확인")
                 else:
                     _, score, candidate_title = title.split("|", 2)
-                    verified_pages = [
-                        item.get("verification") for item in queue.get(key, [])
+                    checks = [
+                        item for item in queue.get(key, [])
                         if isinstance(item.get("verification"), dict)
-                        and "name_match" in item["verification"]
                     ]
-                    if verified_pages:
+                    accessible = [
+                        item for item in checks
+                        if item["verification"].get("page_accessible")
+                    ]
+                    name_hits = [
+                        item for item in accessible
+                        if item["verification"].get("name_match")
+                    ]
+                    city_misses = [
+                        item for item in name_hits
+                        if not item["verification"].get("city_match")
+                    ]
+                    if accessible:
                         health.record_accessible(key, "candidate_pages_reached")
-                    record_attempt(key, "match_failed", title=candidate_title, note=f"최고 후보 유사도 {score}; 숙소/도시 검증 미통과로 검수 대기열 저장")
+                        best = max(accessible, key=lambda item: item.get("score", 0))
+                        verification = best["verification"]
+                        note = (
+                            f"후보 페이지 {len(accessible)}건 접근 확인, "
+                            f"이름 일치 {len(name_hits)}건, "
+                            f"도시 불일치 {len(city_misses)}건"
+                        )
+                        record_attempt(
+                            key,
+                            "page_accessible",
+                            title=best.get("title") or candidate_title,
+                            note=note,
+                            page_accessible=True,
+                            candidate_url=best.get("url"),
+                            http_status=verification.get("http_status"),
+                            name_match=verification.get("name_match"),
+                            city_match=verification.get("city_match"),
+                        )
+                    else:
+                        record_attempt(
+                            key,
+                            "match_failed",
+                            title=candidate_title,
+                            note=f"최고 후보 유사도 {score}; 페이지 접근/숙소 검증 결과를 확인할 수 없음",
+                            page_accessible=False,
+                        )
                 continue
 
             empty = lambda item: item.rating_all is None and item.rating_kr is None and not item.texts
@@ -340,11 +376,21 @@ def collect_one(page, url, a, affiliate_url=None):
                 "review_success" if collected >= 20
                 else "few_reviews" if collected > 0
                 else "rating_only" if (result.rating_all is not None or result.rating_kr is not None)
-                else "no_data"
+                else "page_accessible"
             )
+            review_diagnostics = getattr(result, "diagnostics", {}) or {}
             record_attempt(
-                key, status, title=title, note=result.note,
+                key,
+                status,
+                title=title,
+                note=result.note,
                 review_count=max(result.count_all or 0, result.count_kr or 0),
+                page_accessible=True,
+                candidate_url=getattr(result, "url", None),
+                http_status=review_diagnostics.get("http_status"),
+                name_match=True,
+                city_match=True if location_words else None,
+                review_diagnostics=review_diagnostics if a.diagnose_platforms else None,
             )
             if a.debug and empty(result):
                 dump(page, key)
