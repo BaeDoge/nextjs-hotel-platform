@@ -720,48 +720,137 @@ def _diag(tag, scale, allcap):
     print(f"  (진단:{tag}) 받은 JSON {len(allcap)}개, 리뷰 후보 {sum(s[0] for s in stats)}개")
     for s in sorted(stats, reverse=True)[:4]: print(f"  (진단:{tag}) 리뷰형 {s[0]} / 점수형 {s[1]} / {s[2]} {s[3]}")
 
-def sample_reviews(page, url, scale=10, limit=300, tag="", all_ko=False, trigger=r"(?:see|read|view|show) all[\d, ]*reviews|all reviews|후기 (?:전체|모두)|모든 (?:후기|리뷰)|reviews"):
+def sample_reviews(page, url, scale=10, limit=300, tag="", all_ko=False, trigger=None):
     captured, allcap, seen, rows = [], [], set(), []
+    review_control = None
+    pagination_clicks = 0
+    scroll_steps = 0
+    response_status = None
+    idle = 0
     rf = lambda cap: _reviews_from(cap, scale, all_ko)
-    def on_resp(r):
+
+    def on_resp(response):
         try:
-            if "json" in (r.headers.get("content-type") or "") and any(k in r.url.lower() for k in ("review", "comment", "graphql", "rating")): captured.append((r.url, r.json(), r.request.method, r.request.post_data))
-        except Exception: pass
+            if "json" in (response.headers.get("content-type") or "") and any(
+                key in response.url.lower()
+                for key in ("review", "comment", "graphql", "rating")
+            ):
+                captured.append((
+                    response.url,
+                    response.json(),
+                    response.request.method,
+                    response.request.post_data,
+                ))
+        except Exception:
+            pass
+
     page.on("response", on_resp)
     try:
-        page.goto(url.split("#")[0], wait_until="domcontentloaded"); pause(page, 3000, 4500)
-        try: page.click("#onetrust-accept-btn-handler", timeout=2500)
-        except Exception: pass
-        try: page.get_by_text(re.compile(trigger, re.I)).first.click(timeout=4000); pause(page, 2000, 3500)
-        except Exception: pass
-        idle = 0
+        navigation = page.goto(url.split("#")[0], wait_until="domcontentloaded")
+        response_status = navigation.status if navigation else None
+        pause(page, 2500, 3500)
+        try:
+            page.locator("#onetrust-accept-btn-handler").click(timeout=2000)
+        except Exception:
+            pass
+
+        # The legacy trigger argument is intentionally ignored. Arbitrary text
+        # matching "reviews" could activate a nearby unrelated control.
+        review_control = _open_review_control(page)
+        if review_control:
+            pause(page, 1200, 2200)
+
         for _ in range(limit // 4 + 12):
-            new = [(k, v) for k, v in rf(captured) if k not in seen]
-            allcap += captured; captured.clear(); seen.update(k for k, _ in new); rows += [v for _, v in new]
+            new = [(key, value) for key, value in rf(captured) if key not in seen]
+            allcap += captured
+            captured.clear()
+            seen.update(key for key, _ in new)
+            rows += [value for _, value in new]
             idle = 0 if new else idle + 1
-            if len(rows) >= limit or idle >= 4: break
-            if not _advance(page): page.mouse.wheel(0, 3000)
-            pause(page, 1200, 2400)
-        if len(rows) < limit:   # 받은 요청을 그대로 재생하며 페이지 번호/오프셋만 올린다
-            src = next((c for c in allcap if len(c) > 3 and c[2] == "POST" and c[3] and rf([c])), None)
-            try: body = json.loads(src[3]) if src else None
-            except Exception: body = None
-            pg = _pager(body) if body is not None else None
-            for i in (range(1, 60) if pg else []):
-                if len(rows) >= limit: break
-                data = page.evaluate("async ([u, b]) => { const r = await fetch(u, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b), credentials: 'include'}); return r.ok ? await r.json() : null; }", [src[0], _set_path(body, pg[0], pg[2] + i * pg[1])])
-                new = [(k, v) for k, v in rf([(src[0], data)]) if k not in seen] if data else []
-                if not new: break
-                seen.update(k for k, _ in new); rows += [v for _, v in new]; pause(page, 600, 1400)
-    finally: page.remove_listener("response", on_resp)
-    if scale == 0 and rows and max(r[1] for r in rows) <= 5: rows = [(a, round(b * 2, 2), c, d) for a, b, c, d in rows]   # 5점 만점으로 보이면 10점으로 환산
-    ko = [r for r in rows if r[0]]; by = {}
-    for r in rows: by[r[2]] = by.get(r[2], 0) + 1
-    avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
+            if len(rows) >= limit or idle >= 4:
+                break
+            if not _advance(page):
+                page.mouse.wheel(0, 2500)
+                scroll_steps += 1
+            else:
+                pagination_clicks += 1
+            pause(page, 1000, 1800)
+
+        if len(rows) < limit:   # Replay only the observed review POST with its pagination field advanced.
+            src = next((
+                item for item in allcap
+                if len(item) > 3 and item[2] == "POST" and item[3] and rf([item])
+            ), None)
+            try:
+                body = json.loads(src[3]) if src else None
+            except Exception:
+                body = None
+            pager = _pager(body) if body is not None else None
+            for index in (range(1, 60) if pager else []):
+                if len(rows) >= limit:
+                    break
+                data = page.evaluate(
+                    "async ([u, b]) => { const r = await fetch(u, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b), credentials: 'include'}); return r.ok ? await r.json() : null; }",
+                    [src[0], _set_path(body, pager[0], pager[2] + index * pager[1])],
+                )
+                new = [(key, value) for key, value in rf([(src[0], data)]) if key not in seen] if data else []
+                if not new:
+                    break
+                seen.update(key for key, _ in new)
+                rows += [value for _, value in new]
+                pause(page, 600, 1200)
+    finally:
+        try:
+            page.remove_listener("response", on_resp)
+        except Exception:
+            pass
+
+    if scale == 0 and rows and max(row[1] for row in rows) <= 5:
+        rows = [(is_ko, round(score * 2, 2), basis, text) for is_ko, score, basis, text in rows]
+    ko = [row for row in rows if row[0]]
+    by = {}
+    for row in rows:
+        by[row[2]] = by.get(row[2], 0) + 1
+    avg = lambda values: round(sum(values) / len(values), 2) if values else None
+
+    score_objects = 0
+    body_objects = 0
+    for captured_item in allcap:
+        for obj in _walk(captured_item[1]):
+            if _score10(obj, scale) is not None:
+                score_objects += 1
+                if len(_body(obj)) >= 8:
+                    body_objects += 1
+
+    diagnostics = {
+        "page_accessible": response_status is None or 200 <= response_status < 400,
+        "http_status": response_status,
+        "final_url": page.url,
+        "page_title": (page.title() or "")[:180],
+        "review_control_clicked": review_control,
+        "json_responses": len(allcap),
+        "review_objects_with_score": score_objects,
+        "review_objects_with_body": body_objects,
+        "parsed_review_rows": len(rows),
+        "pagination_clicks": pagination_clicks,
+        "scroll_steps": scroll_steps,
+        "idle_rounds": idle,
+    }
     if len(rows) < MIN_SAMPLE and tag and DEBUG_DIR:
         _diag(tag, scale, allcap)
-        (DEBUG_DIR / f"{tag}_responses.json").write_text(json.dumps([[c[0], str(c[1])[:2000]] for c in allcap[:40]], ensure_ascii=False, indent=1), encoding="utf-8")
-    return {"n": len(rows), "n_ko": len(ko), "all_mean": avg([r[1] for r in rows]), "ko_mean": avg([r[1] for r in ko]), "basis": max(by, key=by.get) if by else "", "texts": [(r[0], r[1], r[3]) for r in rows[:400]]}
+        (DEBUG_DIR / f"{tag}_responses.json").write_text(
+            json.dumps([[item[0], str(item[1])[:2000]] for item in allcap[:40]], ensure_ascii=False, indent=1),
+            encoding="utf-8",
+        )
+    return {
+        "n": len(rows),
+        "n_ko": len(ko),
+        "all_mean": avg([row[1] for row in rows]),
+        "ko_mean": avg([row[1] for row in ko]),
+        "basis": max(by, key=by.get) if by else "",
+        "texts": [(row[0], row[1], row[3]) for row in rows[:400]],
+        "diagnostics": diagnostics,
+    }
 
 def merge_sample(base, s):
     base.texts = s.get("texts", [])
