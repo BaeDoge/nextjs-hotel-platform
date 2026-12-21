@@ -1,0 +1,3088 @@
+{
+ "slug": "seoul-hotels-l7-gangnam-by-lotte",
+ "expedia_id": "21476755",
+ "name_en": "L7 GANGNAM by LOTTE HOTELS",
+ "name_ko": "L7 GANGNAM by LOTTE HOTELS",
+ "affiliate_url": "https://expedia.com/affiliates/seoul-hotels-l7-gangnam-by-lotte.JSylquO",
+ "images": [
+  "/hotels/seoul-hotels-l7-gangnam-by-lotte/01.jpg",
+  "/hotels/seoul-hotels-l7-gangnam-by-lotte/02.jpg",
+  "/hotels/seoul-hotels-l7-gangnam-by-lotte/03.jpg",
+  "/hotels/seoul-hotels-l7-gangnam-by-lotte/04.jpg",
+  "/hotels/seoul-hotels-l7-gangnam-by-lotte/05.jpg",
+  "/hotels/seoul-hotels-l7-gangnam-by-lotte/06.jpg",
+  "/hotels/seoul-hotels-l7-gangnam-by-lotte/07.jpg",
+  "/hotels/seoul-hotels-l7-gangnam-by-lotte/08.jpg",
+  "/hotels/seoul-hotels-l7-gangnam-by-lotte/09.jpg",
+  "/hotels/seoul-hotels-l7-gangnam-by-lotte/10.jpg"
+ ],
+ "summary_ko": "한국인 후기 25건을 분석했더니 48%가 만족했어요. 4개 플랫폼의 평점을 모았어요. 전 세계 투숙객 평점은 Booking.com 8.6점부터 Expedia 9.2점까지예요.",
+ "stars": null,
+ "facts": {
+  "amenities": {
+   "breakfast": true,
+   "wifi": true,
+   "aircon": true,
+   "elevator": true
+  },
+  "stations": [
+   {
+    "name": "Airport, Seoul (GMP-Gimpo Intl.",
+    "detail": "46 min"
+   }
+  ],
+  "checkin": "3 pm",
+  "checkout": "11:00 am",
+  "stars": null,
+  "place": "서울특별시 삼성2동"
+ },
+ "platforms": [
+  {
+   "platform": "expedia",
+   "url": "https://expedia.com/affiliates/seoul-hotels-l7-gangnam-by-lotte.JSylquO",
+   "rating_all": 9.2,
+   "count_all": 1919,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  },
+  {
+   "platform": "booking",
+   "url": "https://www.booking.com/hotel/kr/l7-gangnam.html",
+   "rating_all": 8.6,
+   "count_all": 2462,
+   "rating_kr": null,
+   "count_kr": 6,
+   "sample_all": 9.2,
+   "sample_n": 300,
+   "kr_basis": "country"
+  },
+  {
+   "platform": "trip",
+   "url": "https://www.trip.com/hotels/seoul-hotel-detail-29407997/l7-gangnam-by-lotte-hotels/",
+   "rating_all": 9.1,
+   "count_all": 920,
+   "rating_kr": null,
+   "count_kr": 12,
+   "sample_all": 9.02,
+   "sample_n": 308,
+   "kr_basis": "lang"
+  },
+  {
+   "platform": "agoda",
+   "url": "https://www.agoda.com/l7-gangnam-by-lotte/hotel/seoul-kr.html",
+   "rating_all": 8.8,
+   "count_all": 7271,
+   "rating_kr": null,
+   "count_kr": 0,
+   "sample_all": null,
+   "sample_n": 0,
+   "kr_basis": ""
+  }
+ ],
+ "nations": [
+  {
+   "country": "Switzerland",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Italy",
+   "count": 6,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "United Kingdom",
+   "count": 19,
+   "avg_rating": 9.05
+  },
+  {
+   "country": "Singapore",
+   "count": 19,
+   "avg_rating": 8.84
+  },
+  {
+   "country": "Mexico",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Japan",
+   "count": 7,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Australia",
+   "count": 36,
+   "avg_rating": 9.31
+  },
+  {
+   "country": "United States",
+   "count": 52,
+   "avg_rating": 9.19
+  },
+  {
+   "country": "Belgium",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Thailand",
+   "count": 11,
+   "avg_rating": 9.36
+  },
+  {
+   "country": "Poland",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Qatar",
+   "count": 4,
+   "avg_rating": 9.25
+  },
+  {
+   "country": "Ireland",
+   "count": 4,
+   "avg_rating": 9.75
+  },
+  {
+   "country": "Philippines",
+   "count": 9,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Malaysia",
+   "count": 7,
+   "avg_rating": 9.14
+  },
+  {
+   "country": "South Africa",
+   "count": 4,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "India",
+   "count": 6,
+   "avg_rating": 9.17
+  },
+  {
+   "country": "Canada",
+   "count": 9,
+   "avg_rating": 9.33
+  },
+  {
+   "country": "Guam",
+   "count": 2,
+   "avg_rating": 8.5
+  },
+  {
+   "country": "Laos",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Saudi Arabia",
+   "count": 10,
+   "avg_rating": 8.9
+  },
+  {
+   "country": "New Zealand",
+   "count": 6,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Panama",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Georgia",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Sweden",
+   "count": 3,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Spain",
+   "count": 2,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Greece",
+   "count": 3,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Germany",
+   "count": 4,
+   "avg_rating": 9.75
+  },
+  {
+   "country": "Romania",
+   "count": 3,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "South Korea",
+   "count": 6,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "United Arab Emirates",
+   "count": 4,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Chile",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Türkiye",
+   "count": 2,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Taiwan",
+   "count": 5,
+   "avg_rating": 9.6
+  },
+  {
+   "country": "Russian Federation",
+   "count": 4,
+   "avg_rating": 9.75
+  },
+  {
+   "country": "Indonesia",
+   "count": 4,
+   "avg_rating": 9.5
+  },
+  {
+   "country": "Jordan",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Vietnam",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Kuwait",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Ukraine",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Hong Kong",
+   "count": 7,
+   "avg_rating": 8.14
+  },
+  {
+   "country": "Mongolia",
+   "count": 7,
+   "avg_rating": 8.86
+  },
+  {
+   "country": "Kazakhstan",
+   "count": 4,
+   "avg_rating": 8.75
+  },
+  {
+   "country": "Israel",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "China",
+   "count": 2,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Czechia",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Bulgaria",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Guatemala",
+   "count": 1,
+   "avg_rating": 10.0
+  },
+  {
+   "country": "Cyprus",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Latvia",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Azerbaijan",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Serbia",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Oman",
+   "count": 2,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Ecuador",
+   "count": 1,
+   "avg_rating": 9.0
+  },
+  {
+   "country": "Netherlands",
+   "count": 1,
+   "avg_rating": 8.0
+  },
+  {
+   "country": "Portugal",
+   "count": 1,
+   "avg_rating": 9.0
+  }
+ ],
+ "updated_at": "2026-12-21",
+ "analysis": {
+  "classification_version": 2,
+  "n": 635,
+  "n_used": 25,
+  "n_classified": 629,
+  "langs": {
+   "en": 480,
+   "other": 122,
+   "ja": 16,
+   "ko": 17
+  },
+  "satisfaction": {
+   "satisfied": 48,
+   "mixed": 32,
+   "neutral": 8,
+   "dissatisfied": 12
+  },
+  "overall": {
+   "satisfied": 61,
+   "mixed": 28,
+   "neutral": 7,
+   "dissatisfied": 5,
+   "n": 629
+  },
+  "sources": [
+   {
+    "source": "booking",
+    "label": "Booking.com",
+    "n": 300,
+    "ko": 6,
+    "collected_texts": 300,
+    "total_reviews": 2462
+   },
+   {
+    "source": "trip",
+    "label": "Trip.com",
+    "n": 308,
+    "ko": 12,
+    "collected_texts": 308,
+    "total_reviews": 920
+   },
+   {
+    "source": "agoda",
+    "label": "Agoda",
+    "n": 27,
+    "ko": 7,
+    "collected_texts": 27,
+    "total_reviews": 7271
+   }
+  ],
+  "topics": [
+   {
+    "key": "location",
+    "label": "위치·교통",
+    "mentions": 404,
+    "pos": 390,
+    "neg": 9,
+    "mixed": 5,
+    "ko_mentions": 13,
+    "ko_pos": 13,
+    "ko_neg": 0,
+    "ko_mixed": 0,
+    "review_mentions": 404,
+    "review_pos": 257,
+    "review_neg": 5,
+    "review_mixed": 124,
+    "ko_review_mentions": 13,
+    "ko_review_pos": 7,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 6,
+    "sites": 3
+   },
+   {
+    "key": "staff",
+    "label": "직원·서비스",
+    "mentions": 248,
+    "pos": 228,
+    "neg": 15,
+    "mixed": 5,
+    "ko_mentions": 6,
+    "ko_pos": 6,
+    "ko_neg": 0,
+    "ko_mixed": 0,
+    "review_mentions": 248,
+    "review_pos": 174,
+    "review_neg": 6,
+    "review_mixed": 68,
+    "ko_review_mentions": 6,
+    "ko_review_pos": 4,
+    "ko_review_neg": 1,
+    "ko_review_mixed": 1,
+    "sites": 3
+   },
+   {
+    "key": "clean",
+    "label": "청결",
+    "mentions": 241,
+    "pos": 227,
+    "neg": 14,
+    "mixed": 0,
+    "ko_mentions": 11,
+    "ko_pos": 10,
+    "ko_neg": 1,
+    "ko_mixed": 0,
+    "review_mentions": 241,
+    "review_pos": 165,
+    "review_neg": 8,
+    "review_mixed": 63,
+    "ko_review_mentions": 11,
+    "ko_review_pos": 7,
+    "ko_review_neg": 1,
+    "ko_review_mixed": 3,
+    "sites": 3
+   },
+   {
+    "key": "room",
+    "label": "객실 크기",
+    "mentions": 131,
+    "pos": 92,
+    "neg": 34,
+    "mixed": 5,
+    "ko_mentions": 1,
+    "ko_pos": 1,
+    "ko_neg": 0,
+    "ko_mixed": 0,
+    "review_mentions": 131,
+    "review_pos": 70,
+    "review_neg": 2,
+    "review_mixed": 58,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 1,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 0,
+    "sites": 2
+   },
+   {
+    "key": "facility",
+    "label": "시설·노후",
+    "mentions": 97,
+    "pos": 59,
+    "neg": 38,
+    "mixed": 0,
+    "ko_mentions": 6,
+    "ko_pos": 2,
+    "ko_neg": 4,
+    "ko_mixed": 0,
+    "review_mentions": 97,
+    "review_pos": 53,
+    "review_neg": 12,
+    "review_mixed": 31,
+    "ko_review_mentions": 6,
+    "ko_review_pos": 2,
+    "ko_review_neg": 2,
+    "ko_review_mixed": 2,
+    "sites": 3
+   },
+   {
+    "key": "around",
+    "label": "주변 편의",
+    "mentions": 75,
+    "pos": 71,
+    "neg": 4,
+    "mixed": 0,
+    "ko_mentions": 3,
+    "ko_pos": 3,
+    "ko_neg": 0,
+    "ko_mixed": 0,
+    "review_mentions": 75,
+    "review_pos": 52,
+    "review_neg": 4,
+    "review_mixed": 17,
+    "ko_review_mentions": 3,
+    "ko_review_pos": 2,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 1,
+    "sites": 2
+   },
+   {
+    "key": "bed",
+    "label": "침대·침구",
+    "mentions": 64,
+    "pos": 51,
+    "neg": 12,
+    "mixed": 1,
+    "ko_mentions": 7,
+    "ko_pos": 6,
+    "ko_neg": 1,
+    "ko_mixed": 0,
+    "review_mentions": 64,
+    "review_pos": 38,
+    "review_neg": 4,
+    "review_mixed": 21,
+    "ko_review_mentions": 7,
+    "ko_review_pos": 6,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 1,
+    "sites": 3
+   },
+   {
+    "key": "food",
+    "label": "조식·라운지",
+    "mentions": 62,
+    "pos": 29,
+    "neg": 30,
+    "mixed": 3,
+    "ko_mentions": 1,
+    "ko_pos": 0,
+    "ko_neg": 1,
+    "ko_mixed": 0,
+    "review_mentions": 62,
+    "review_pos": 20,
+    "review_neg": 4,
+    "review_mixed": 38,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 1,
+    "sites": 2
+   },
+   {
+    "key": "value",
+    "label": "가성비",
+    "mentions": 52,
+    "pos": 32,
+    "neg": 20,
+    "mixed": 0,
+    "ko_mentions": 5,
+    "ko_pos": 2,
+    "ko_neg": 3,
+    "ko_mixed": 0,
+    "review_mentions": 52,
+    "review_pos": 29,
+    "review_neg": 5,
+    "review_mixed": 18,
+    "ko_review_mentions": 5,
+    "ko_review_pos": 2,
+    "ko_review_neg": 2,
+    "ko_review_mixed": 1,
+    "sites": 3
+   },
+   {
+    "key": "amenity",
+    "label": "어메니티·비품",
+    "mentions": 48,
+    "pos": 24,
+    "neg": 24,
+    "mixed": 0,
+    "ko_mentions": 3,
+    "ko_pos": 1,
+    "ko_neg": 2,
+    "ko_mixed": 0,
+    "review_mentions": 48,
+    "review_pos": 16,
+    "review_neg": 3,
+    "review_mixed": 28,
+    "ko_review_mentions": 3,
+    "ko_review_pos": 1,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 2,
+    "sites": 2
+   },
+   {
+    "key": "noise",
+    "label": "방음·소음",
+    "mentions": 32,
+    "pos": 18,
+    "neg": 13,
+    "mixed": 1,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_mixed": 0,
+    "review_mentions": 32,
+    "review_pos": 16,
+    "review_neg": 2,
+    "review_mixed": 14,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 0,
+    "sites": 2
+   },
+   {
+    "key": "elevator",
+    "label": "엘리베이터",
+    "mentions": 29,
+    "pos": 3,
+    "neg": 26,
+    "mixed": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_mixed": 0,
+    "review_mentions": 29,
+    "review_pos": 7,
+    "review_neg": 0,
+    "review_mixed": 22,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 0,
+    "sites": 2
+   },
+   {
+    "key": "bath",
+    "label": "욕실·대욕장",
+    "mentions": 21,
+    "pos": 10,
+    "neg": 10,
+    "mixed": 1,
+    "ko_mentions": 3,
+    "ko_pos": 1,
+    "ko_neg": 2,
+    "ko_mixed": 0,
+    "review_mentions": 21,
+    "review_pos": 8,
+    "review_neg": 1,
+    "review_mixed": 12,
+    "ko_review_mentions": 3,
+    "ko_review_pos": 1,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 2,
+    "sites": 2
+   },
+   {
+    "key": "checkin",
+    "label": "체크인·체크아웃",
+    "mentions": 18,
+    "pos": 17,
+    "neg": 1,
+    "mixed": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_mixed": 0,
+    "review_mentions": 18,
+    "review_pos": 15,
+    "review_neg": 0,
+    "review_mixed": 3,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 0,
+    "sites": 2
+   },
+   {
+    "key": "laundry",
+    "label": "세탁",
+    "mentions": 17,
+    "pos": 13,
+    "neg": 4,
+    "mixed": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_mixed": 0,
+    "review_mentions": 17,
+    "review_pos": 6,
+    "review_neg": 0,
+    "review_mixed": 11,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 0,
+    "sites": 2
+   },
+   {
+    "key": "aircon",
+    "label": "냉난방",
+    "mentions": 13,
+    "pos": 4,
+    "neg": 9,
+    "mixed": 0,
+    "ko_mentions": 1,
+    "ko_pos": 0,
+    "ko_neg": 1,
+    "ko_mixed": 0,
+    "review_mentions": 13,
+    "review_pos": 2,
+    "review_neg": 3,
+    "review_mixed": 8,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 1,
+    "sites": 2
+   },
+   {
+    "key": "luggage",
+    "label": "짐 보관",
+    "mentions": 9,
+    "pos": 9,
+    "neg": 0,
+    "mixed": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_mixed": 0,
+    "review_mentions": 9,
+    "review_pos": 5,
+    "review_neg": 0,
+    "review_mixed": 2,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 0,
+    "sites": 2
+   },
+   {
+    "key": "parking",
+    "label": "주차",
+    "mentions": 7,
+    "pos": 1,
+    "neg": 6,
+    "mixed": 0,
+    "ko_mentions": 1,
+    "ko_pos": 0,
+    "ko_neg": 1,
+    "ko_mixed": 0,
+    "review_mentions": 7,
+    "review_pos": 1,
+    "review_neg": 1,
+    "review_mixed": 4,
+    "ko_review_mentions": 1,
+    "ko_review_pos": 0,
+    "ko_review_neg": 1,
+    "ko_review_mixed": 0,
+    "sites": 2
+   },
+   {
+    "key": "smell",
+    "label": "냄새·흡연",
+    "mentions": 7,
+    "pos": 1,
+    "neg": 6,
+    "mixed": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_mixed": 0,
+    "review_mentions": 7,
+    "review_pos": 1,
+    "review_neg": 0,
+    "review_mixed": 6,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 0,
+    "sites": 2
+   },
+   {
+    "key": "water",
+    "label": "수압·온수",
+    "mentions": 6,
+    "pos": 5,
+    "neg": 1,
+    "mixed": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_mixed": 0,
+    "review_mentions": 6,
+    "review_pos": 3,
+    "review_neg": 0,
+    "review_mixed": 3,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 0,
+    "sites": 2
+   },
+   {
+    "key": "bugs",
+    "label": "벌레·해충",
+    "mentions": 3,
+    "pos": 0,
+    "neg": 3,
+    "mixed": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_mixed": 0,
+    "review_mentions": 3,
+    "review_pos": 0,
+    "review_neg": 2,
+    "review_mixed": 1,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 0,
+    "sites": 1
+   },
+   {
+    "key": "mold",
+    "label": "곰팡이·습기",
+    "mentions": 3,
+    "pos": 0,
+    "neg": 3,
+    "mixed": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_mixed": 0,
+    "review_mentions": 3,
+    "review_pos": 0,
+    "review_neg": 1,
+    "review_mixed": 2,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 0,
+    "sites": 1
+   },
+   {
+    "key": "wifi",
+    "label": "와이파이",
+    "mentions": 2,
+    "pos": 1,
+    "neg": 1,
+    "mixed": 0,
+    "ko_mentions": 0,
+    "ko_pos": 0,
+    "ko_neg": 0,
+    "ko_mixed": 0,
+    "review_mentions": 2,
+    "review_pos": 1,
+    "review_neg": 0,
+    "review_mixed": 1,
+    "ko_review_mentions": 0,
+    "ko_review_pos": 0,
+    "ko_review_neg": 0,
+    "ko_review_mixed": 0,
+    "sites": 0
+   }
+  ],
+  "travelers": [
+   {
+    "key": "family",
+    "label": "가족·아이 동반",
+    "n": 9,
+    "satisfied": 67
+   },
+   {
+    "key": "couple",
+    "label": "커플·신혼",
+    "n": 3,
+    "satisfied": null
+   },
+   {
+    "key": "solo",
+    "label": "혼행",
+    "n": 6,
+    "satisfied": 67
+   },
+   {
+    "key": "friends",
+    "label": "친구와 함께",
+    "n": 9,
+    "satisfied": 67
+   },
+   {
+    "key": "business",
+    "label": "출장",
+    "n": 9,
+    "satisfied": 89
+   }
+  ],
+  "keywords": {
+   "pos": [
+    {
+     "word": "좋아요",
+     "count": 18
+    },
+    {
+     "word": "깨끗해요",
+     "count": 7
+    },
+    {
+     "word": "만족",
+     "count": 5
+    },
+    {
+     "word": "친절해요",
+     "count": 4
+    },
+    {
+     "word": "가까워요",
+     "count": 4
+    },
+    {
+     "word": "깔끔해요",
+     "count": 3
+    },
+    {
+     "word": "편리해요",
+     "count": 3
+    },
+    {
+     "word": "훌륭해요",
+     "count": 2
+    },
+    {
+     "word": "편해요",
+     "count": 2
+    },
+    {
+     "word": "추천",
+     "count": 2
+    },
+    {
+     "word": "최고",
+     "count": 2
+    },
+    {
+     "word": "넓어요",
+     "count": 1
+    }
+   ],
+   "neg": [
+    {
+     "word": "아쉬워요",
+     "count": 4
+    },
+    {
+     "word": "답답해요",
+     "count": 1
+    },
+    {
+     "word": "부족",
+     "count": 1
+    }
+   ]
+  },
+  "evidence": {
+   "location": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "투어 장소에서 멀리 떨어져 있었고 목적지로 가는 것이 매우 불편했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "서울을 처음 방문한 관광객으로서 이곳은 좋은 위치가 아니었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "위치, 편의 시설, 직원, 청결도: 없음"
+    }
+   ],
+   "around": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "저녁에는 모든 것이 일찍 닫혔습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔에서 도보 5분 거리에 많은 커피숍이 있어 호텔의 편의성을 즐겼습니다. 올리브영 매장 두 곳도 두 블록 이내에 있습니다. 녹색 지하철선을 통해 동물원에 쉽게 접근할 수 있었습니다. 롯데월드와 코엑스 몰은…"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "지하에 편의점이 있어 간식을 구매할 수 있었습니다."
+    }
+   ],
+   "facility": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "방의 일부 콘센트가 제대로 작동하지 않았습니다. 또한, 플로어 램프가 고장 났습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "위치, 편의 시설, 직원, 청결도: 없음"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": true,
+     "text": "TV 리모컨이 넷플릭스에 접속할 수 없었습니다. 매우 답답했습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "식빵을 위한 토스터는 2개 있지만 다른 종류의 페이스트리나 크로아상용은 없습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "이 디자인은 비인간적입니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "그들은 저급한 인테리어와 값싼 가구를 사용했으며, 이 가격에 맞는 인테리어나 장식이 전혀 없습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "침대 머리맡 콘센트 하나가 고장 났습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "오후 동안 수리 공사가 있어 싱크대를 수리하는 동안 몇 시간 동안 객실을 사용할 수 없었고"
+    }
+   ],
+   "clean": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔 객실이 더 깨끗해야 합니다. 창문이 상당히 더럽고 객실 및 욕실에 낡은 얼룩/먼지가 보입니다. 청소 작업을 더 잘할 수 있었을 것입니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "위치, 편의 시설, 직원, 청결도: 없음"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "제가 객실에 들어왔을 때 변기 좌석이 청소되지 않았습니다. 세면대도 청소되지 않았습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "첫날 체크인 시 침대 시트에 결함이 있었는데, 이는 매우 불필요한 실수였습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "화장실도 닦지 않고, 바닥도 청소하지 않았으며, 침대 시트도 갈아주지 않았습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "벽에 먼지가 많이 끼어 있었습니다(사진 참조)."
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "배정받은 방은 테이프 자국을 떼어냈는지 입이 떡벌어질 정도 였습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "환경도 지저분하고 엉망이었으며"
+    }
+   ],
+   "staff": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "위치, 편의 시설, 직원, 청결도: 없음"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "서비스가 매우 나쁩니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "태도가 매우 나쁜 그 아줌마가 바로 들어와 청소하겠다고 했습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "프론트는 '우리와 상관없다. 구급차만 부르라. 우리는 올라가지 않는다'고 했습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "고객 서비스 부재가 실망스러웠습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "죄없는 리셉션 직원분들이 연신 사과하셨지만"
+    }
+   ],
+   "food": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "우리가 지불한 금액에 비해 음식 선택지가 훌륭하지 않았습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "조식 - 4일 동안 동일한 조식 메뉴가 제공되어 매일 기대했던 '와우'하는 느낌이 없었습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "조식은 10시에 종료되는데, 9시 30분에 도착하자마자 바로 치우기 시작했고, 음식 추가도 제공하지 않았습니다."
+    }
+   ],
+   "value": [
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "가격이 매우 비쌌지만 추가적인 서비스는 없었고, 가성비 측면에서는 그리 만족스럽지 않았습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "이 호텔의 가격은 제가 묵은一晚이 RM880였습니다. 호텔 전체의 방을 빌린 것인데, 설정이 이 가격에 전혀 어울리지 않습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "4성급 시설 수준 대비 해서 가격이 너무 높다고 느껴짐"
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "30만원 대비 가성비 너무 안좋은 숙소에요."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "가격과 전혀 맞지 않았습니다."
+    }
+   ],
+   "amenity": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "추운 날씨에는 작은 병의 바디 로션을 제공해 주시길 권장합니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "어댑터가 필요 없었고 보증금도 받지 않았습니다. 처음 묵는 손님에게는 작은 선물(선택 가능)을 주더군요. 미니바의 초콜릿 바는 무료로 먹을 수 있었습니다."
+    }
+   ],
+   "aircon": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "11월에는 족욕을 즐기기에는 너무 춥습니다. 공기 청정기(11월에는 매우 건조해서 사용하지 않음)보다는 객실 내부에 가습기를 두어 공기 중 습도를 높이는 것을 선호합니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "에어컨 성능이 엉망입니다. 온도를 18도로 낮추려고 해도 최저치인 23도에서 계속 유지되어, 방이 정말 더웠습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "에어컨을 최대로 틀고 방 온도가 18°C에 도달했음에도, 합성 소재로 인해 이불 아래에서 숨이 막힐 듯한 열기가 느껴졌습니다."
+    }
+   ],
+   "bed": [
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "방의 침대 받침대에 다리가 부딪혀 매우 아팠습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "침대가 너무 작습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "침구류가 큰 실망이었습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "또한 첫날 침대 옆 전기 콘센트들이 모두 작동하지 않았습니다."
+    }
+   ],
+   "room": [],
+   "bath": [
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "셋째 날 변기가 막혔습니다."
+    }
+   ],
+   "mold": [],
+   "noise": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "하지만 벽이 꽤 얇아서 옆방 소리를 자주 들을 수 있었습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "맞은편 오피스텔과의 거리가 너무 가까웠습니다."
+    }
+   ],
+   "bugs": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "방에 모기가 있었습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "방에 모기가 너무 많아서 밤새 모기를 쫓았어요."
+    }
+   ],
+   "parking": [
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "주차장 들어갈때 연석에 차가 부딫쳐서 불필요하게 사고가 났어요."
+    }
+   ]
+  },
+  "evidence_positive": {
+   "staff": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "매우 세심한 서비스를 제공하는 훌륭한 직원들"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "하우스키핑 직원은 빠르고 효율적입니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "직원들이 훌륭하고 도움이 되었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실, 직원 및 위치 모두 매우 만족합니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔 직원은 친절하고 도움이 되었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "직원들이 친절하고 도움이 되었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "직원은 매우 대응이 빨랐고 즉시 방을 바꿔주었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "친근하고 전문적인 직원이 있습니다."
+    }
+   ],
+   "food": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔 바에도 방문했습니다. 음료가 매우 맛있었고 서비스도 훌륭했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "조식이 매우 좋았습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "좋은 레스토랑이 있습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "옵션으로 제공되는 조식 뷔페에는 서양 음식(계란, 소시지, 베이컨, 요거트, 페이스트리)과 한국 음식(미역국, 반찬, 만두, 불고기)이 다양하게 준비되어 있어 좋습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "조식은 만족스러웠습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "훌륭한 조식과 놀라운 뷔페를 제공하는 호텔 내 레스토랑, 그리고 저녁 시간의 클래식한 다이닝 경험을 즐겼습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "조식은 선택지가 다양하여 대부분의 사람에게 적합합니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔의 조식을 매우 좋아했습니다."
+    }
+   ],
+   "clean": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔은 깨끗하고 훌륭했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "방이 잘 청소되었음에도 불구하고"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "하우스키핑 직원들도 매우 친절합니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 깨끗하고 편안했으며"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "하우스키핑도 훌륭했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "숙소는 매우 아늑하고 깨끗하며 편안했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔 전체가 극도로 깨끗했고 시설도 매우 잘 관리되어 있었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "매우 깨끗하고 잘 정돈되어 있음."
+    }
+   ],
+   "location": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "이 호텔은 카페와 레스토랑이 많은 강남의 좋은 지역에 위치해 있습니다. 지하철과 버스는 짧은 거리에 있습니다. 코덱스 몰과 스타필드 도서관도 도보로 이동 가능한 거리입니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "코엑스 몰과 기차역에 가까운 중심가에 위치해 있습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "위치가 매우 편리하고 이웃 환경도 좋습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "공항 리무진 정류장, 기차역, 버스 정류장 모두 접근하기 편리한 위치에 있었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실, 직원 및 위치 모두 매우 만족합니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "위치는 도심과 주요 관광지에서 다소 멀었지만"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "직장이나 기차역, 상점가 등으로 이동하기 위해 위치가 훌륭했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "위치와 지역이 훌륭했습니다."
+    }
+   ],
+   "amenity": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "매일 제공되는 음료와 환영 간식도 좋았습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "욕실 화장품도 품질이 우수했으며"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "방에 다리미가 있었다면 더 도움이 되었을 것입니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "Malin+Goetz 세면도구가 제공됩니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "최근에는 칫솔이나 면도기 같은 위생용품이 제공되지 않으므로 직접 구매하거나 가져와야 합니다. 슬리퍼는 단순한 일회용이며 전혀 쓸 가치가 없는 것 같지만"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "빗면, 목욕 모자 등의 용품이 제공되었습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "서비스: 객실에 무료 물과 간식이 제공됩니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "샴푸, 컨디셔너, 샤워 젤 등의 화장용품도 좋았습니다."
+    }
+   ],
+   "room": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔 객실에서의 전망도 매우 아름다웠습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실 크기가 꽤 넓어 사용하기 충분합니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "멋진 뷰가 보이는 방도 배정해 주셨습니다. 야경이 훌륭했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실, 직원 및 위치 모두 매우 만족합니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 매우 아름다웠으며"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "편안한 객실이었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "넓은 크기의 매우 편안한 객실이었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "방 크기가 훌륭했고 침대는 정말 편안하고 아늑했습니다."
+    }
+   ],
+   "around": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "주변에 많은 레스토랑이 있으며 깨끗하고 그렇게 혼잡하거나 매우 바쁘지 않습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "주변에 음식이나 편의점이 많았습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "편의점이 곳곳에 있고 음식 옵션도 많습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔 바로 아래에 편의점, 레스토랑, 빵집이 있었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔 내에 세븐일레븐이 있었고, 호텔 뒤에도 세븐일레븐이 있었으며, 도보로 5~7분 거리에는 GS25와 CU가 있었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "편의점과 지하철로 접근하기 쉽습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔 내 7-일레븐도 매우 편리했습니다!"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "주변에 필요한 것이 모두 갖춰져 있습니다"
+    }
+   ],
+   "bed": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "트윈룸에서 제대로 된 침대가 제공되는 몇 안 되는 호텔 중 하나였습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": true,
+     "text": "침대와 베개가 훌륭했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "침대가 정말 편안했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "침대는 제가 여행하며 경험한 것 중 가장 편안했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 깨끗하고 편안합니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "침대는 매일 정리되었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "침대가 매우 편안했고 베개와 이불도 정말 좋았습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "침대와 침구도 놀라울 정도로 좋았습니다."
+    }
+   ],
+   "noise": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "매우 편안하고 조용한 객실이었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "가장 큰 장점은 호텔이 얼마나 조용했는지입니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 점유율이 높았음에도 조용했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "매우 조용하고 모던하며 시설이 훌륭합니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "깨끗하고 조용하며 창밖 뷰가 좋습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "매우 조용하고 편안한 객실"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "밤에는 여전히 시끄럽지 않았습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "방음 효과도 괜찮았으며"
+    }
+   ],
+   "smell": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "담배 냄새가 약간 오래 남아 있었습니다."
+    }
+   ],
+   "facility": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "풋스파와 바 지역이 매우 좋은 포인트였습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "훌륭한 시설과 합리적인 가격!!!"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔은 새롭고 편의 시설이 좋음"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "세련된 9층 로비 라운지는 주요 하이라이트로, 일하기에도 훌륭하고 쾌적한 24시간 소셜 공간을 제공합니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "가족 여행객에게 특히 매우 편리한 코인 라운드리 시설을 발견했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "위치, 시설 모두 훌륭했으며"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "로비의 자판기가 훌륭했습니다!"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "매우 조용하고 모던하며 시설이 훌륭합니다."
+    }
+   ],
+   "checkin": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "체크인 시 무료 선물을 주었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "직원들이 밤 11시에 체크인하는 우리를 도와주며 매우 친절했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "체크인 및 체크아웃 과정 전체가 매우 원활했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "위치, 시설, 높은 층의 객실, 체크인 및 체크아웃의 용이함. 단점을 생각할 수 없습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "프론트에서 체크인 절차가 빠르고 직원 태도가 좋았습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "체크인이 매우 원활했습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "공항에서 온라인으로 체크인하고 카운터에서 객실 키만 수령했습니다. 매우 원활했습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "호텔 전체적인 체크인 경험이 좋았습니다"
+    }
+   ],
+   "value": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "훌륭한 시설과 합리적인 가격!!!"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "비슷한 가격대의 다른 체인 호텔에서 비슷한 위치에 하룻밤 묵었는데, 이곳은 그보다 10배는 더 낫습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "가격에 비해 절대적인 발견입니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실이 매우 소박하지만 가격 대비 매우 좋은 가치 제공"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "인천공항과는 멀지만, 사전 예약 시 무료 셔틀 '버스' 서비스를 제공합니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "유럽산 신용카드/체크카드 결제가 어려웠습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "중국 호텔에 비해 가격이 비싸게 느껴집니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "가성비도 매우 높습니다."
+    }
+   ],
+   "luggage": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "부산에 있는 동안 짐을 맡길 수 있게 해주었습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "마지막 날 짐 보관은 프론트 옆 작은 방에 직접 짐을 가져가 비밀번호로 잠그고 나중에 꺼내는 방식이었지만, 생각보다 편리했습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "방에 대형 여행용 가방 두 개를 둘 수 있었고"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "수하물 보관도 무료라 정말 좋았습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "수하물 저울과 세탁 서비스가 있다는 점이 큰 메리트입니다."
+    }
+   ],
+   "bath": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "욕실 및 옷장 공간이 마음에 들었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "넓은 욕실이 마음에 들었습니다!"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "욕실도 적당한 크기에 대형 샤워기가 있으며 Malin+Goetz 세면도구가 제공됩니다. 물론 온수 변기/비데도 있습니다!"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "이번에는 평소보다 더 좋았던 발코니형 샤워실 대신 욕조 겸용 샤워실이 있는 객실을 배정받았습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "변기 및 욕조가 넓습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "욕실 사용감도 좋았으며 샤워가 매우 편안했습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "ko",
+     "translated": false,
+     "text": "샤워실에 문이 있어 샤월 할 때 물이 밖으로 안 나와요!"
+    },
+    {
+     "src": "trip",
+     "lang": "ja",
+     "translated": true,
+     "text": "유일한 단점은 묵은 방의 샤워기 헤드가 고장 났다는 건데"
+    }
+   ],
+   "laundry": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "세탁실이 매우 편리합니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "또한, 여행 마지막 날 묵었던 만큼 매우 편리했던 게스트 전용 세탁실(가격도 비교적 합리적!)도 큰 장점 중 하나였습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "다림질이나 빨래를 원하시면 공유 세탁실을 이용하실 수 있습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "세탁실에는 세탁기 3대, 건조기 3대가 있으며"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "소정의 요금을 지불해야 하는 세탁 및 건조실도 있었습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "세탁 및 건조 시설이 있습니다."
+    }
+   ],
+   "wifi": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "와이파이 연결도 훌륭했습니다."
+    }
+   ],
+   "parking": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "주차장은 무료였지만 매우 좁아서 매우 조심해야 합니다."
+    }
+   ],
+   "elevator": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "엘리베이터가 도착하는 데 매우, 매우 오래 걸림"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "아마도 엘리베이터 속도가 호텔이 제공하는 것에 비해 느린 것 같습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "아마도 엘리베이터가 꽤 느리고 가끔 타려면 조금 기다려야 하지만"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "1층 엘리베이터에는 체크인 안내를 위한 전담 직원이 있었습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "여기는 짐이 많은 분들을 위한 화물 엘리베이터가 있어 편리합니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "출퇴근 시간대에 엘리베이터가 약간 느리지만"
+    },
+    {
+     "src": "trip",
+     "lang": "ja",
+     "translated": true,
+     "text": "(가까운 출구에는 엘리베이터가 있음)"
+    }
+   ],
+   "aircon": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "내가 생각할 수 있는 유일한 것은 밤에 너무 덥게 되면 에어컨의 불빛이 얼마나 밝았는지였는데"
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "방의 지리적 위치가 매우 좋고 직원들의 서비스 태도도 좋았습니다. 다만 제가 갔을 때 한여름이라 이불이 두꺼운 다운 이불이었는데, 너무 더워서 프론트 데스크와 소통한 결과 얇은 이불 대신 담요 하나만 제공받았…"
+    }
+   ],
+   "water": [
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "샤워 수압도 강합니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "샤워 수압이 좋았습니다."
+    }
+   ]
+  },
+  "evidence_mixed": {
+   "checkin": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "체크인과 체크아웃이 쉬웠고"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "늦은 체크아웃을 수용하는 유연성 부족."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "프런트 데스크는 24시간 운영됩니다. 익스프레스 체크아웃이 가능하며, 엘리베이터 내에 열쇠를 넣을 수 있는 박스가 있어 매우 편리합니다."
+    }
+   ],
+   "luggage": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "짐을 맡길 수 있는 장소가 있었으며"
+    },
+    {
+     "src": "trip",
+     "lang": "ja",
+     "translated": true,
+     "text": "체크인 전에 짐을 맡길 수 있어서 도움이 되었습니다."
+    }
+   ],
+   "food": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "아침 식사가 더 많은 단백질 옵션을 제공했으면 합니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "맛있는 식사가 제공되는 훌륭한 레스토랑이 있습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "직원, 위치 및 조식은 훌륭했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "조식이 조금 너무 비쌉니다. 품질은 좋지만 반복적이어서 이틀 후면 지루해집니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "뷔페가 매일 밤 거의 똑같았습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "룸서비스 음식 옵션이 기대했던 만큼 매력적이지 않았다는 점입니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "오전 10시에 가까워지면 레스토랑 직원이 조식이 10시에 끝난다고 상기시킵니다. 하지만 이를 여러 번 반복하며 지나치게 집착하고 심지어 사생활을 침해하는 수준이었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "영어로 된 조식 메뉴가 제한적이었고 특히 과일이 부족했습니다."
+    }
+   ],
+   "elevator": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "엘리베이터가 약간 느렸습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "엘리베이터가 다소 느립니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "엘리베이터가 너무 느렸고"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "엘리베이터 대기 시간 - 큰 문제는 아님."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "때때로 엘리베이터가 느립니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔에 추가적인 엘리베이터가 필요합니다. 때때로 매우 혼잡합니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "피크 타임에는 특히 엘리베이터를 기다리는 데 시간이 좀 걸립니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "엘리베이터를 타는 데 꽤 오래 걸립니다."
+    }
+   ],
+   "clean": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실도 매우 깨끗하게 관리되고 있습니다!"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "방도 매우 깨끗했습니다!"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실과 복도는 깨끗하고 정돈되어 있습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "깨끗하고 넓은 객실이었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "매우 깨끗하고 모던하지만 조금 답답했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "도시 전망이 아름답고, 객실 내 욕실 시설도 훌륭하며 매우 깨끗했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실 크기가 좋았고, 편안했으며 확실히 매우 깨끗했습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실의 창문은 청소해야 합니다.... 뷰가 아쉽네요!"
+    }
+   ],
+   "facility": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔 내 마사지, 페이셜 데이 스파였으면 더 좋았을 것입니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "로비/바에 조금 더 활기찬 분위기를 기대했습니다. 생각했던 것보다 더 비즈니스적인 분위기였습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "필요한 모든 시설을 갖춘 좋은 호텔이며"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "수영장이 있었다면 좋았을 것이고"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "헬스장 케이블 푸시 머신 등 주요 기구 중 하나가 고장 났습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "방이 약간 낡았습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실은 깨끗해 보였지만 벽에는 긁힌 자국이 있고 상태가 나빠(불량 시공)로 인해 객실이 그리 좋지 않은 느낌을 주었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실 내 편의 시설이 많지 않았습니다."
+    }
+   ],
+   "staff": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "데스크 직원은 Apple Pay 사용에 다소 어려움을 겪었을 때(처음 시도하는 것이었습니다) 친절하지 않고 약간 당황해 보였습니다. 하지만 나머지 직원들은 매우 친절하고 도움이 되었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "문제가 된 것은 프론트 데스크 직원입니다. 그의 이름을 알아야 했지만, 그는 매우 무례했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "직원, 위치 및 조식은 훌륭했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "하우스키핑 서비스를 사랑했습니다! 항상 친절했고"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "직원들이 영어를 꽤 잘 구사하며 우리가 가진 요청이나 질문에 대해 도움을 주었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "직원분들도 매우 친절했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "컨시어지는 정중하고 도움이 됩니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "직원들은 매우 도움이 되었고"
+    }
+   ],
+   "location": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "위치도 쾌적하고 안전하며"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "위치가 훌륭하고 공항버스 정류장이 호텔 앞에 있어 공항에서 접근하기 쉽습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "직원, 위치 및 조식은 훌륭했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "other",
+     "translated": true,
+     "text": "위치도 좋고 매우 편리합니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "공원을 내려다보는 멋진 전망을 가진 매우 좋은 호텔입니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "싫어한 점은 아니지만, 위치가 우리가 가려던 곳과 정확히 가까웠다고는 할 수 없었습니다. 하지만 그 위치 덕분에 택시를 이용해 목적지로 이동하기가 쉬웠습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "위치는 훌륭하고 교통 접근성도 뛰어납니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "식당 근처에 있고 올리브영도 가까이 있습니다. 기차역 근처입니다."
+    }
+   ],
+   "bed": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "두 사람이 묵기에는 객실이 꽤 작았고, 특히 침대가 좁았습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "침대가 매우 편안합니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "매우 깨끗하고 침구류도 매우 깨끗하고 편안해 보입니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "침대가 기대 있던 벽에 균열이 있었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "숙면을 취할 수 있는 훌륭한 침대입니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "베개도 매우 불편하여 숙면을 취하기 어려웠습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "침대 베개가 약간 너무 부드럽습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "침대와 침구류도 편안했습니다."
+    }
+   ],
+   "value": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "가격과 객실 크기에 비해 뛰어난 가치였습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "하지만 가격이 그 부분을 상쇄해 줍니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "위치 대비 훌륭한 가치"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "조식 가격이 조금 비쌌습니다. 특히 주변에 카페가 많기 때문입니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "가격이 매년 오릅니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "가격이 조금 더 낮았으면 좋겠습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "선택지가 많지 않지만 비쌉니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실과 조식 요금이 너무 비쌉니다."
+    }
+   ],
+   "smell": [
+    {
+     "src": "booking",
+     "lang": "other",
+     "translated": true,
+     "text": "어느 날 밤 엘리베이터 앞 복도에서 담배 냄새가 났고"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "복장의 카펫에서 강한 냄새가 났고 호텔 분위기와 맞지 않았습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "처음 배정받은 객실에는 눈에 띄는 담배 냄새가 났지만"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "최근 들어 방이 약간 답답한 냄새가 납니다."
+    },
+    {
+     "src": "trip",
+     "lang": "ja",
+     "translated": true,
+     "text": "방에 들어갔을 때 방향제 냄새가 나서 불쾌하게 느꼈습니다."
+    }
+   ],
+   "room": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "방이 조금 더 컸으면 좋았겠지만"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "싱글 침대 두 개가 있는 객실은 조금 더 넓을 수 있습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "깨끗하고 넓은 객실이었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "매우 깨끗하고 모던하지만 조금 답답했습니다. 짐과 옷을 둘 공간이 충분하지 않았습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "두 사람이 묵기에는 객실이 꽤 작았고, 특히 침대가 좁았습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "더블 슈퍼리어 객실이 넓습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실 크기가 매우 편안하고,"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실 크기가 좋았고, 편안했으며 확실히 매우 깨끗했습니다"
+    }
+   ],
+   "bath": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "욕실도 매우 좋습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "도시 전망이 아름답고, 객실 내 욕실 시설도 훌륭하며 매우 깨끗했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "샤워실 문이 지속적으로 새어 욕실 바닥이 매우 젖었습니다. 샤워 스토퍼 때문에 물이 문 수직 틈새로 새어 나왔기 때문에 문 앞에 매트 타월을 놓을 수 없었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "샤워기에 물 자국이 많이 있었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "변기가 물내림이 잘 안 되는 몇 가지 문제가 있었습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "욕조 외부에 샤워 커튼을 설치하면 바닥이 젖지 않아 더 좋을 것 같습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "ja",
+     "translated": true,
+     "text": "입지와 욕실, 그리고 방의 넓이에는 만족했습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "다만 화장실 문이 완전히 닫히도록 개선되었으면 합니다."
+    }
+   ],
+   "aircon": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "어느 날 밤 에어컨이 고장 났습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "에어컨도 훌륭했습니다. 심지어 공기 청정기까지 있었습니다!"
+    },
+    {
+     "src": "booking",
+     "lang": "ko",
+     "translated": true,
+     "text": "에어컨을 최저 온도로 설정해도 방이 너무 더웠습니다. 창문을 열어두었지만 아침에는 방이 오히려 더 추워졌습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "하지만 객실 온도를 과도하게 높여 설정할 수 없습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실 에어컨 설정이 까다롭습니다. 원하는 온도를 맞추기 어렵습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "에어컨 작동도 잘 되고 조작하기 쉽습니다."
+    }
+   ],
+   "amenity": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "칫솔과 치약을 제공하지 않습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "두 번째 베개가 조금 더 단단했으면 좋았을 것입니다. 두 베개 모두 너무 부드러워서 머리가 가운데로 깊이 파고들어 좌우 양쪽이 매우 높게 남아 있었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "객실에 구치 키트를 자동으로 제공하지는 않았습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "환전기는 확실히 좋은 추가 포인트입니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "나무로 된 열쇠가 계속 재프로그래밍이 필요했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "제공된 모든 편의 시설이 정말 좋았습니다. 목욕가운, 헤어드라이기, 좋은 차와 커피가 준비된 주전자, 그리고 무료 생수 말이죠"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "칫솔을 구매해야 합니다(제공되지 않음)."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "적절한 컵과 저어주는 막대기 같은 일부 편의 시설이 제공되지 않습니다. 또한 커피와 차를 위한 크림이나 설탕도 제공하지 않습니다."
+    }
+   ],
+   "around": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "근처에 쇼핑할 곳이 많지 않으며, 코엑스 몰까지 도보로 최소 15분이 걸립니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "지하철역에 가깝고 주변에 레스토랑이 많습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "지하에는 7/11 편의점이 있어서 매우 편리했습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "주변에 먹을 곳이 거의 없었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "식당, 카페, 편의점, 슈퍼마켓이 근처에 있습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "주변에 상점과 시설이 많습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "7-11 편의점이 도보 1분 거리입니다. 주변에 음식과 음료를 파는 가게가 많습니다. 코엑스 몰까지 도보 거리이며, 지하철과 버스 정류장도 근처에 있습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "Olive Young 매장이 몇 미터 거리에 있다는 것입니다."
+    }
+   ],
+   "water": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "샤워 수도압력이 뛰어난 뜨거운 물이 나옵니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "샤워기 물압이 너무 약합니다. 물이 충분하지 않은 것 같습니다."
+    }
+   ],
+   "noise": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "외부나 옆방에서 소음이 없었고,"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "벽이 약간 얇아서 때때로 옆방 사람들의 소리가 들릴 수 있습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "옆 층과 위 층의 소리가 너무 심하게 들려서! 깊은 소리 때문에 잠을 설쳤고"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "숙박 중 화재 경보기 테스트가 오전 6시경 시작되었고, 정오쯤 시작될 것이라고 알려주어 수면을 방해받았습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "창문이 방음 처리가 잘 되어 있지 않아 특히 밤에는 시끄러운 교통 소리가 들립니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "방의 방음 효과가 나빠 밤에 소음이 심해 휴식에 영향을 받았습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "다만 거리 쪽이 약간 시끄럽고"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "옆방에서 물이 흐르는 소리가 날카롭게 들릴 수 있으니 참고하시기 바랍니다"
+    }
+   ],
+   "laundry": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔 내에 동전 세탁기도 있습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "또한 9층에 있는 세탁기도 큰 도움이 되었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "세탁 시설이 매우 유용합니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "세탁실에는 기계가 여러 대 있어 차례를 기다릴 필요가 없었습니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "세탁 시설 문제를 해결해야 합니다. 때때로 줄이 깁니다."
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "세탁실에는 의류 스팀기가 있어 여행 중 옷을 새로 고치고 싶을 때 좋은 추가 혜택이었습니다"
+    },
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "호텔에는 동전 세탁소도 있습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "다림질기 및 다림질대를 객실로 보내달라고 요청했을 때, 호텔은 9층 세탁실을 직접 이용해야 한다고 단호히 거절했습니다."
+    }
+   ],
+   "parking": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "주차장 접근이 매우 좁고 어려우며,"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "공항 버스가 자주 운행되지 않는 점이 아쉽습니다."
+    },
+    {
+     "src": "trip",
+     "lang": "other",
+     "translated": true,
+     "text": "호텔 주차장이 매우 혼잡하고 주차하기 어려웠습니다"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "승강기와 주차가 손님들이 가장 많이 불평하는 두 가지 측면입니다."
+    }
+   ],
+   "mold": [
+    {
+     "src": "booking",
+     "lang": "en",
+     "translated": true,
+     "text": "카펫에 재채기를 유발하고 목의 혼잡감을 일으킬 수 있는 무언가가 있습니다!"
+    },
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "베갯잇에 파리/곤충과 곰팡이가 있었습니다."
+    }
+   ],
+   "bugs": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "베갯잇에 파리/곤충과 곰팡이가 있었습니다."
+    }
+   ],
+   "wifi": [
+    {
+     "src": "trip",
+     "lang": "en",
+     "translated": true,
+     "text": "2617호 WiFi: 매우 불량"
+    }
+   ]
+  }
+ },
+ "review_quality": {
+  "passed": true,
+  "status": "passed",
+  "eligible_platforms": 4,
+  "successful_platforms": 3,
+  "coverage_percent": 75.0,
+  "total_collected_reviews": 635,
+  "platforms": [
+   {
+    "platform": "expedia",
+    "label": "Expedia",
+    "published_reviews": 1919,
+    "collected_text_reviews": 0,
+    "successful": false
+   },
+   {
+    "platform": "booking",
+    "label": "Booking.com",
+    "published_reviews": 2462,
+    "collected_text_reviews": 300,
+    "successful": true
+   },
+   {
+    "platform": "trip",
+    "label": "Trip.com",
+    "published_reviews": 920,
+    "collected_text_reviews": 308,
+    "successful": true
+   },
+   {
+    "platform": "agoda",
+    "label": "Agoda",
+    "published_reviews": 7271,
+    "collected_text_reviews": 27,
+    "successful": true
+   }
+  ],
+  "thresholds": {
+   "minimum_published_reviews_per_platform": 20,
+   "minimum_collected_texts_per_platform": 20,
+   "minimum_successful_platforms": 3,
+   "minimum_coverage_percent": 50.0,
+   "minimum_total_text_reviews": 100
+  },
+  "reasons": []
+ },
+ "lat": 37.50568,
+ "lng": 127.05165,
+ "nations_source": "booking",
+ "area": "서울",
+ "region": "서울",
+ "region_slug": "seoul",
+ "country_code": "kr",
+ "country": "대한민국"
+}
