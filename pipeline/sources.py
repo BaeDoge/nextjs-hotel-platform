@@ -1083,7 +1083,7 @@ def google_reviews(page, place_url, limit=300):
            " while (e && !(e.scrollHeight > e.clientHeight + 20 && getComputedStyle(e).overflowY !== 'visible')) e = e.parentElement; if (e) e.scrollTop = e.scrollHeight; return 1; }")
     expand = "() => document.querySelectorAll('[data-review-id] button.w8nwRe, .jftiEf button.w8nwRe, [data-review-id] button[aria-label*=\\\"더보기\\\"], .jftiEf button[aria-label*=\\\"더보기\\\"], [data-review-id] button[aria-label*=\\\"More\\\"], .jftiEf button[aria-label*=\\\"More\\\"]').forEach(b => { try { b.click(); } catch (e) {} })"
     grab = ("() => Array.from(document.querySelectorAll('[data-review-id], .jftiEf')).map(el => { const t = el.querySelector('.wiI7pd, .MyEned'); const s = el.querySelector('[aria-label*=\\\"별\\\"], [aria-label*=\\\"star\\\"], .kvMYJc');"
-            " return {id: el.getAttribute('data-review-id') || el.getAttribute('data-reviewid') || el.className, text: t ? t.innerText : '', stars: s ? (s.getAttribute('aria-label') || '') : '', raw: el.innerText.slice(0, 1200)}; })")
+            " return {id: el.getAttribute('data-review-id') || el.getAttribute('data-reviewid') || el.getAttribute('aria-label') || el.innerText.slice(0, 160), text: t ? t.innerText : '', stars: s ? (s.getAttribute('aria-label') || '') : '', raw: el.innerText.slice(0, 1200)}; })")
     last, same = 0, 0
     for i in range(160):
         p = page.evaluate(pos)
