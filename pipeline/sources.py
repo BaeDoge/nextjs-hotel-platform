@@ -413,8 +413,8 @@ def text_rating(page, scale):
     if not m or float(m.group(1)) > scale: return None
     return {"rating": round(float(m.group(1)) / scale * 10, 2), "count": int(m.group(2).replace(",", "")), "lat_lng": None}
 
-def fetch_generic(key, scale=10, korean=False):
-    """평점과 리뷰 본문을 각각 시도한다. 페이지 평점이 없어도 리뷰 표본 수집은 진행한다."""
+def fetch_generic(key, scale=10, korean=False, collect_reviews=True):
+    """평점과 리뷰 본문을 각각 시도한다. 본문 수집은 중복 실행하지 않도록 선택할 수 있다."""
     def run(page, url, limit=300):
         page.goto(url, wait_until="domcontentloaded")
         page.wait_for_timeout(2500)
@@ -427,6 +427,8 @@ def fetch_generic(key, scale=10, korean=False):
             base = Result(key, url, note=f"원 만점 {scale}점 기준 환산", **fields)
         else:
             base = Result(key, url, note="페이지 접근 확인; 집계 평점 데이터는 찾지 못함")
+        if not collect_reviews:
+            return base
         sample = sample_reviews(page, url, scale, limit or 200, key)
         return merge_sample(base, sample)
     return run
@@ -624,7 +626,7 @@ def _agoda_rows(captured):
 def fetch_agoda(page, url, limit=300):
     """Agoda: 평점은 JSON-LD(10점). 리뷰어 국적은 화면이 부르는 리뷰 JSON(reviewerInfo.countryName)을 가로채고,
     그 요청을 그대로 재생하며 page 번호만 올려 표본을 모은다 (국적 부분은 구조 미검증)"""
-    base = fetch_generic("agoda", 10)(page, url)
+    base = fetch_generic("agoda", 10, collect_reviews=False)(page, url)
     captured, allcap, seen, rows, req = [], [], set(), [], {}
     def on_resp(r):
         try:
@@ -958,7 +960,7 @@ def merge_sample(base, s):
     return base
 
 def fetch_sampled(key, scale=10):
-    gen = fetch_generic(key, scale)
+    gen = fetch_generic(key, scale, collect_reviews=False)
     def run(page, url, limit=300): return merge_sample(gen(page, url), sample_reviews(page, url, scale, limit, key))
     return run
 
