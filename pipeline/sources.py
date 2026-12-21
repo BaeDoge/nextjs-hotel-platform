@@ -30,7 +30,13 @@ class PlatformBlockedError(RuntimeError):
     """실제 대상 플랫폼 페이지가 접근 제한 또는 챌린지를 반환했다."""
 
 
-BLOCK_PAT = re.compile(r"captcha|access denied|are you a human|unusual traffic|verify you are|pardon our interruption|bot or not|too many requests|forbidden|보안 확인|비정상적인 접근", re.I)
+BLOCK_PAT = re.compile(
+    r"captcha|access denied|are you a human|unusual traffic|verify you are|"
+    r"pardon our interruption|bot or not|too many requests|forbidden|"
+    r"your request has been blocked|potential threats|security challenge|"
+    r"automated requests|보안 확인|비정상적인 접근",
+    re.I,
+)
 
 
 def looks_blocked(page):
@@ -85,13 +91,19 @@ def resolve_expedia(page, url: str) -> dict:
     info = {"expedia_id": hid, "name": name, "rating": None, "review_count": None, "lat_lng": None, "images": [],
             "slug": slug, "final_url": final, "blocked": False, "error": None}
     try:   # 본문(평점/이미지/좌표)은 브라우저로. 막히면 이름만으로 계속 진행한다
-        page.goto(final, wait_until="domcontentloaded"); page.wait_for_timeout(4000)
+        response = page.goto(final, wait_until="domcontentloaded"); page.wait_for_timeout(4000)
         if not HOTEL_URL.search(page.url):
             try: page.wait_for_url(HOTEL_URL, timeout=20000)
             except Exception: pass
         info["final_url"] = page.url
+        response_status = response.status if response else None
         html, text = page.content(), page.inner_text("body")
-        info["blocked"] = any(h in page.title().lower() or h in text[:800].lower() for h in BLOCK_HINTS)
+        info["http_status"] = response_status
+        info["blocked"] = (
+            response_status in (403, 429)
+            or looks_blocked(page)
+            or any(h in page.title().lower() or h in text[:1200].lower() for h in BLOCK_HINTS)
+        )
         info["page_text"] = "" if info["blocked"] else text[:60000]   # 편의시설/주변 역 등 추출용 (JSON에는 저장하지 않음)
         if not info["name"]: info["expedia_id"], info["slug"], info["name"] = name_from_url(page.url)
         if not info["blocked"]:
@@ -130,11 +142,12 @@ def web_search(page, query: str, n: int = 8) -> list[dict]:
 def candidates(page, key: str, variants: list[str]) -> list[dict]:
     cfg, seen = PLATFORMS[key], {}
     for v in variants:
-        for r in web_search(page, f'site:{cfg["site"]} {v}'):
-            # DuckDuckGo is only the discovery mechanism. Its challenge must not
-            # be mistaken for a block imposed by the destination platform.
-            if looks_blocked(page):
-                raise DiscoveryBlockedError("검색엔진 접근 제한")
+        found = web_search(page, f'site:{cfg["site"]} {v}')
+        # Check even when the search page returned zero result anchors.
+        # A search-engine challenge is not a target-platform block.
+        if looks_blocked(page):
+            raise DiscoveryBlockedError("검색엔진 접근 제한")
+        for r in found:
             if re.search(cfg["pat"], r["url"]):
                 u = r["url"].split("#")[0]
                 s = max(coverage(x, r["title"]) for x in variants)
@@ -159,6 +172,12 @@ def verify_candidates(page, cands: list[dict], name: str, top: int = 5, city_wor
                     "대상 플랫폼 검증 단계 접근 제한"
                     + (f" (HTTP {status_code})" if status_code else "")
                 )
+            if status_code is not None and status_code >= 500:
+                c["verification"] = {
+                    "error": "http_server_error",
+                    "http_status": status_code,
+                }
+                continue
             head = page.title() + " " + page.inner_text("body")[:2000]
             name_ok = coverage(name, head) >= 0.80
             head_folded = head.casefold()
