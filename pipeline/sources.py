@@ -995,7 +995,7 @@ def sample_expedia(page, url, rating, count, limit=300):
 def fetch_yanolja(page, url, limit=0):
     base = _yanolja_rating(page, url)
     s = sample_reviews(page, url, 0, limit or 200, "yanolja", all_ko=True)
-    base.texts = s["texts"]; base.note += f" | 후기 텍스트 {len(s['texts'])}건"
+    base.texts = s["texts"]; base.diagnostics = s.get("diagnostics", {}); base.note += f" | 후기 텍스트 {len(s['texts'])}건"
     return base
 
 def fetch_rakuten(page, url, limit=0):
