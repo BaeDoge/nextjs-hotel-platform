@@ -239,59 +239,125 @@ def web_search(page, query: str, n: int = 8) -> list[dict]:
         out.append({"url": up.unquote(m.group(1)) if m else href, "title": a.inner_text().strip()})
     return out
 
-def candidates(page, key: str, variants: list[str]) -> list[dict]:
+def candidates(
+    page,
+    key: str,
+    variants: list[str],
+    city_words: list[str] | None = None,
+) -> list[dict]:
+    """Search every English/Korean alias, adding a known city to each query."""
     cfg, seen = PLATFORMS[key], {}
-    for v in variants:
-        found = web_search(page, f'site:{cfg["site"]} {v}')
+    city = next((str(value).strip() for value in (city_words or []) if str(value).strip()), "")
+    for variant in variants:
+        query = f'site:{cfg["site"]} "{variant}"'
+        if city and city.casefold() not in variant.casefold():
+            query += f' "{city}"'
+        found = web_search(page, query)
         # Check even when the search page returned zero result anchors.
         # A search-engine challenge is not a target-platform block.
         if looks_blocked(page):
             raise DiscoveryBlockedError("검색엔진 접근 제한")
-        for r in found:
-            if re.search(cfg["pat"], r["url"]):
-                u = r["url"].split("#")[0]
-                s = max(coverage(x, r["title"]) for x in variants)
-                if u not in seen or s > seen[u]["score"]:
-                    seen[u] = {"url": u, "title": r["title"], "score": round(s, 2)}
-    return sorted(seen.values(), key=lambda c: -c["score"])
+        for item in found:
+            if re.search(cfg["pat"], item["url"]):
+                url = item["url"].split("#")[0]
+                score = max(coverage(alias, item["title"]) for alias in variants)
+                if url not in seen or score > seen[url]["score"]:
+                    seen[url] = {
+                        "url": url,
+                        "title": item["title"],
+                        "score": round(score, 2),
+                        "search_variant": variant,
+                    }
+    return sorted(seen.values(), key=lambda item: -item["score"])
 
-def verify_candidates(page, cands: list[dict], name: str, top: int = 5, city_words=()):
-    """후보 페이지에서 호텔명과 도시를 모두 확인한다. 도시가 주어지면 도시 확인 없이는 채택하지 않는다."""
-    expected_cities = [str(w).strip().casefold() for w in city_words if str(w).strip()]
-    for c in cands[:top]:
+def _alias_score(alias: str, text: str) -> float:
+    score = coverage(alias, text)
+    if HANGUL.search(alias):
+        # Korean pages can omit one locality token ("신라스테이 강남" vs "신라스테이 역삼").
+        return score
+    return score
+
+
+def verify_candidates(
+    page,
+    cands: list[dict],
+    name: str,
+    top: int = 5,
+    city_words=(),
+    name_variants: list[str] | None = None,
+):
+    """Record page access separately from hotel-name and city verification."""
+    expected_cities = [str(w).strip() for w in city_words if str(w).strip()]
+    expected_names = list(dict.fromkeys([name] + [v for v in (name_variants or []) if v]))
+    for candidate in cands[:top]:
         try:
-            response = page.goto(c["url"], wait_until="domcontentloaded")
-            page.wait_for_timeout(2500)
+            response = page.goto(candidate["url"], wait_until="domcontentloaded")
+            page.wait_for_timeout(1800)
             status_code = response.status if response else None
             if status_code in (403, 429) or looks_blocked(page):
-                c["verification"] = {
+                candidate["verification"] = {
+                    "page_accessible": False,
                     "blocked": True,
                     "http_status": status_code,
+                    "reason": "target_platform_block",
                 }
                 raise PlatformBlockedError(
                     "대상 플랫폼 검증 단계 접근 제한"
                     + (f" (HTTP {status_code})" if status_code else "")
                 )
             if status_code is not None and status_code >= 500:
-                c["verification"] = {
+                candidate["verification"] = {
+                    "page_accessible": False,
                     "error": "http_server_error",
                     "http_status": status_code,
+                    "reason": "server_error",
                 }
                 continue
-            head = page.title() + " " + page.inner_text("body")[:2000]
-            name_ok = coverage(name, head) >= 0.80
+
+            page_title = page.title() or ""
+            body = page.inner_text("body")[:8000]
+            head = page_title + " " + body
+            name_scores = {
+                alias: round(_alias_score(alias, head), 3)
+                for alias in expected_names
+            }
+            matched_alias = max(name_scores, key=name_scores.get) if name_scores else ""
+            name_score = name_scores.get(matched_alias, 0.0)
+            threshold = 0.60 if HANGUL.search(matched_alias) else 0.80
+            name_ok = name_score >= threshold
             head_folded = head.casefold()
-            city_ok = not expected_cities or any(city in head_folded for city in expected_cities)
-            c["verification"] = {
+            matched_city = next(
+                (city for city in expected_cities if city.casefold() in head_folded),
+                None,
+            )
+            city_ok = not expected_cities or matched_city is not None
+            candidate["verification"] = {
+                "page_accessible": status_code is None or 200 <= status_code < 400,
+                "http_status": status_code,
+                "final_url": page.url,
+                "page_title": page_title[:180],
                 "name_match": name_ok,
+                "name_score": name_score,
+                "matched_name_variant": matched_alias,
                 "city_match": city_ok,
+                "matched_city": matched_city,
+                "city_check_skipped": not bool(expected_cities),
+                "reason": (
+                    "matched" if name_ok and city_ok
+                    else "city_mismatch" if name_ok and not city_ok
+                    else "name_mismatch"
+                ),
             }
             if name_ok and city_ok:
-                return c
+                return candidate
         except PlatformBlockedError:
             raise
         except Exception as exc:
-            c["verification"] = {"error": type(exc).__name__}
+            candidate["verification"] = {
+                "page_accessible": False,
+                "error": type(exc).__name__,
+                "reason": "navigation_or_page_error",
+            }
             continue
     return None
 
