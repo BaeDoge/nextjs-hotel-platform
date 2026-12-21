@@ -414,13 +414,21 @@ def text_rating(page, scale):
     return {"rating": round(float(m.group(1)) / scale * 10, 2), "count": int(m.group(2).replace(",", "")), "lat_lng": None}
 
 def fetch_generic(key, scale=10, korean=False):
-    """JSON-LD → __NEXT_DATA__ 순으로 평점을 찾고 10점 만점으로 환산한다. korean=True면 한국 투숙객 평점으로 저장"""
-    def run(page, url, limit=0):
-        page.goto(url, wait_until="domcontentloaded"); page.wait_for_timeout(3500)
+    """평점과 리뷰 본문을 각각 시도한다. 페이지 평점이 없어도 리뷰 표본 수집은 진행한다."""
+    def run(page, url, limit=300):
+        page.goto(url, wait_until="domcontentloaded")
+        page.wait_for_timeout(2500)
         ld = jsonld_rating(page, scale) or next_data_rating(page, scale) or text_rating(page, scale)
-        if not ld: return Result(key, url, note="평점 데이터 못 찾음(JSON-LD/__NEXT_DATA__ 없음): --debug HTML 확인")
-        f = dict(rating_kr=ld["rating"], count_kr=ld["count"]) if korean else dict(rating_all=ld["rating"], count_all=ld["count"])
-        return Result(key, url, note=f"원 만점 {scale}점 기준 환산", **f)
+        if ld:
+            fields = (
+                dict(rating_kr=ld["rating"], count_kr=ld["count"])
+                if korean else dict(rating_all=ld["rating"], count_all=ld["count"])
+            )
+            base = Result(key, url, note=f"원 만점 {scale}점 기준 환산", **fields)
+        else:
+            base = Result(key, url, note="페이지 접근 확인; 집계 평점 데이터는 찾지 못함")
+        sample = sample_reviews(page, url, scale, limit or 200, key)
+        return merge_sample(base, sample)
     return run
 
 def fetch_yeogi(page, url, limit=0):
@@ -974,7 +982,8 @@ def fetch_rakuten(page, url, limit=0):
     if b: rating, count = float(b.group(2)), int(b.group(1).replace(",", ""))
     elif a: rating, count = float(a.group(1)), (int(c.group(1).replace(",", "")) if c else 0)
     else: return Result("rakuten", url, note="평점 문구 못 찾음: --debug HTML 확인")
-    return Result("rakuten", url, rating_all=round(rating / 5 * 10, 2), count_all=count, note="5점 만점 환산")
+    base = Result("rakuten", url, rating_all=round(rating / 5 * 10, 2), count_all=count, note="5점 만점 환산")
+    return merge_sample(base, sample_reviews(page, url, 5, limit or 200, "rakuten"))
 
 def fetch_ikyu(page, url, limit=300):
     """잇큐 해외호텔. 일본어/한국어 페이지에서 평점과 후기 표본을 읽는다."""
