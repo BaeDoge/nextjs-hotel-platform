@@ -335,7 +335,7 @@ def verify_candidates(
             candidate["verification"] = {
                 "page_accessible": status_code is None or 200 <= status_code < 400,
                 "http_status": status_code,
-                "final_url": page.url,
+                "final_url": getattr(page, "url", candidate["url"]),
                 "page_title": page_title[:180],
                 "name_match": name_ok,
                 "name_score": name_score,
