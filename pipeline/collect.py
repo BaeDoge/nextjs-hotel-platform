@@ -212,6 +212,8 @@ def collect_one(page, url, a, affiliate_url=None):
         name_match=None,
         city_match=None,
         review_diagnostics=None,
+        site_accessible=None,
+        authentication_required=None,
     ):
         item = {
             "platform": key,
@@ -223,6 +225,10 @@ def collect_one(page, url, a, affiliate_url=None):
         }
         if page_accessible is not None:
             item["page_accessible"] = bool(page_accessible)
+        if site_accessible is not None:
+            item["site_accessible"] = bool(site_accessible)
+        if authentication_required is not None:
+            item["authentication_required"] = bool(authentication_required)
         if candidate_url:
             item["candidate_url"] = str(candidate_url)[:500]
         if http_status is not None:
@@ -360,6 +366,10 @@ def collect_one(page, url, a, affiliate_url=None):
                         item for item in queue.get(key, [])
                         if isinstance(item.get("verification"), dict)
                     ]
+                    auth_required = [
+                        item for item in checks
+                        if item["verification"].get("authentication_required")
+                    ]
                     accessible = [
                         item for item in checks
                         if item["verification"].get("page_accessible")
@@ -372,7 +382,22 @@ def collect_one(page, url, a, affiliate_url=None):
                         item for item in name_hits
                         if not item["verification"].get("city_match")
                     ]
-                    if accessible:
+                    if auth_required and not name_hits:
+                        health.record_accessible(key, "authentication_required")
+                        best = auth_required[0]
+                        verification = best["verification"]
+                        record_attempt(
+                            key,
+                            "login_required",
+                            title=best.get("title") or candidate_title,
+                            note=f"후보 {len(auth_required)}건이 로그인 화면으로 이동해 숙소 상세 페이지를 확인하지 못함",
+                            page_accessible=False,
+                            site_accessible=bool(verification.get("site_accessible")),
+                            authentication_required=True,
+                            candidate_url=best.get("url"),
+                            http_status=verification.get("http_status"),
+                        )
+                    elif accessible:
                         health.record_accessible(key, "candidate_pages_reached")
                         best = max(accessible, key=lambda item: item.get("score", 0))
                         verification = best["verification"]
