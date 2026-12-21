@@ -225,13 +225,32 @@ def collect_one(page, url, a, affiliate_url=None):
             r.url = aff
             if looks_blocked(page):
                 health.record_blocked("expedia", "Expedia 후기 표본 요청 중 차단 화면")
-                record_attempt("expedia", "blocked", title=info["name"], note="후기 표본 요청 중 접근 제한")
+                record_attempt(
+                    "expedia",
+                    "blocked",
+                    title=info["name"],
+                    note="상세 페이지는 열렸지만 후기 요청 중 접근 제한",
+                    page_accessible=True,
+                    candidate_url=info["final_url"],
+                    http_status=(getattr(r, "diagnostics", {}) or {}).get("http_status"),
+                    review_diagnostics=getattr(r, "diagnostics", {}) if a.diagnose_platforms else None,
+                )
             else:
                 results.append(take(r))
                 collected = platform_text_counts.get("expedia", 0)
                 status = "review_success" if collected >= 20 else "rating_only"
                 health.record_accessible("expedia", "review_page_loaded")
-                record_attempt("expedia", status, title=info["name"], note=r.note, review_count=r.count_all)
+                record_attempt(
+                    "expedia",
+                    status,
+                    title=info["name"],
+                    note=r.note,
+                    review_count=r.count_all,
+                    page_accessible=True,
+                    candidate_url=info["final_url"],
+                    http_status=(getattr(r, "diagnostics", {}) or {}).get("http_status"),
+                    review_diagnostics=getattr(r, "diagnostics", {}) if a.diagnose_platforms else None,
+                )
         else:
             record_attempt("expedia", "no_rating", title=info["name"], note="공식 평점과 리뷰 수를 읽지 못함")
             if info.get("error"):
@@ -422,7 +441,17 @@ def collect_one(page, url, a, affiliate_url=None):
         diagnostic = {
             "mode": "platform_diagnostic",
             "created_at": dt.datetime.now().astimezone().isoformat(),
-            "hotel": {"name": info.get("name"), "slug": info.get("slug"), "expedia_id": info.get("expedia_id")},
+            "hotel": {
+                "name": info.get("name"),
+                "slug": info.get("slug"),
+                "expedia_id": info.get("expedia_id"),
+                "country": country,
+                "city": city,
+                "region": area,
+                "location_source": (geo or slug_geo).get("source") or ("reverse_geocode" if geo else "unknown"),
+            },
+            "search_variants": variants(),
+            "location_words": location_words,
             "limit_per_platform": limit,
             "attempts": platform_attempts,
             "health": {item["platform"]: health.inspect(item["platform"]) for item in platform_attempts},
@@ -436,6 +465,7 @@ def collect_one(page, url, a, affiliate_url=None):
                     "rating_kr": row.get("rating_kr"),
                     "count_kr": row.get("count_kr"),
                     "sample_n": row.get("sample_n"),
+                    "diagnostics": row.get("diagnostics") or {},
                 }
                 for row in results
             ],
