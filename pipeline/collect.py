@@ -131,13 +131,28 @@ def collect_one(page, url, a, affiliate_url=None):
     if not info["name"]: print("호텔명을 얻지 못해 건너뜁니다. out/debug/expedia.* 를 확인하세요."); return None
     ll = info.get("lat_lng")
     geo = (reverse_geo(*ll) or {}) if (ll and not a.no_nearby) else {}
-    city = a.city or geo.get("city_en") or "Osaka"
-    area = a.region or a.area or geo.get("region") or "오사카"
-    cc = (a.country_code or geo.get("country_code") or "jp").lower()
-    region_slug = a.region_slug or geo.get("region_slug") or "osaka"
-    print(f"지역: {geo.get('country') or cc} / {area} ({region_slug}) / 검색용 도시명 {city}")
-    ko = None if a.diagnose_platforms else korean_name(info["name"])
-    variants = lambda: [info["name"]] + ([ko] if ko else [])      # 한국어 이름을 얻으면 이후 검색에 같이 사용
+    slug_geo = sources.location_from_expedia_slug(info.get("slug"))
+    city = a.city or geo.get("city_en") or slug_geo.get("city_en")
+    area = a.region or a.area or geo.get("region") or slug_geo.get("region")
+    cc = (a.country_code or geo.get("country_code") or slug_geo.get("country_code") or "").lower() or None
+    region_slug = a.region_slug or geo.get("region_slug") or slug_geo.get("region_slug")
+    country = geo.get("country") or slug_geo.get("country") or cc or "미확인"
+    location_words = list(dict.fromkeys(
+        value for value in (
+            city,
+            area,
+            geo.get("place"),
+            slug_geo.get("city_ko"),
+        ) if value
+    ))
+    print(f"지역: {country} / {area or '미확인'} ({region_slug or '미확인'}) / 검색용 도시명 {city or '미확인'}")
+    ko_variants = sources.korean_name_variants(info["name"], info.get("slug"))
+    ko = ko_variants[0] if ko_variants else None
+    if ko_variants:
+        print("한국어 검색명:", " / ".join(ko_variants), flush=True)
+    else:
+        print("한국어 검색명: 생성 가능한 별칭 없음 (LLM_URL 또는 별칭 사전 확인)", flush=True)
+    variants = lambda: list(dict.fromkeys([info["name"]] + ko_variants))
     results, queue, reviews, plist = [], {}, [], expand_platforms(a.platforms)
     platform_text_counts: dict[str, int] = {}
     platform_attempts: list[dict] = []
@@ -163,12 +178,41 @@ def collect_one(page, url, a, affiliate_url=None):
             })
         return d
 
-    def record_attempt(key, status, *, title="", note="", review_count=0):
-        platform_attempts.append({
-            "platform": key, "status": status, "title": str(title or "")[:90],
-            "note": str(note or "")[:180], "review_count": int(review_count or 0),
+    def record_attempt(
+        key,
+        status,
+        *,
+        title="",
+        note="",
+        review_count=0,
+        page_accessible=None,
+        candidate_url=None,
+        http_status=None,
+        name_match=None,
+        city_match=None,
+        review_diagnostics=None,
+    ):
+        item = {
+            "platform": key,
+            "status": status,
+            "title": str(title or "")[:90],
+            "note": str(note or "")[:240],
+            "review_count": int(review_count or 0),
             "collected_texts": platform_text_counts.get(key, 0),
-        })
+        }
+        if page_accessible is not None:
+            item["page_accessible"] = bool(page_accessible)
+        if candidate_url:
+            item["candidate_url"] = str(candidate_url)[:500]
+        if http_status is not None:
+            item["http_status"] = http_status
+        if name_match is not None:
+            item["name_match"] = bool(name_match)
+        if city_match is not None:
+            item["city_match"] = bool(city_match)
+        if review_diagnostics:
+            item["review_diagnostics"] = review_diagnostics
+        platform_attempts.append(item)
 
     if "expedia" in plist:
         if info["blocked"]:
