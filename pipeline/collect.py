@@ -156,16 +156,37 @@ def collect_one(page, url, a, affiliate_url=None):
     results, queue, reviews, plist = [], {}, [], expand_platforms(a.platforms)
     platform_text_counts: dict[str, int] = {}
     platform_attempts: list[dict] = []
-    navigation_state = {"status_code": None}
+    navigation_state = {
+        "status_code": None,
+        "blocked_status": None,
+        "blocked_url": None,
+        "target_host": None,
+    }
 
-    def on_main_document_response(response):
+    def on_platform_response(response):
         try:
-            if response.request.resource_type == "document" and response.frame == page.main_frame:
+            response_host = (up.urlparse(response.url).hostname or "").lower()
+            target_host = (navigation_state.get("target_host") or "").lower()
+            same_platform = bool(
+                target_host
+                and (response_host == target_host or response_host.endswith("." + target_host))
+            )
+            if (
+                same_platform
+                and response.status in (403, 429)
+                and any(token in response.url.lower() for token in ("review", "comment", "graphql", "rating"))
+            ):
+                navigation_state["blocked_status"] = response.status
+                navigation_state["blocked_url"] = response.url[:500]
+            if (
+                response.request.resource_type == "document"
+                and response.frame == page.main_frame
+            ):
                 navigation_state["status_code"] = response.status
         except Exception:
             pass
 
-    page.on("response", on_main_document_response)
+    page.on("response", on_platform_response)
 
     def take(r):  # 본문은 분석용으로만 보관하고 JSON에는 저장하지 않는다.
         d = dict(r.__dict__)
@@ -220,10 +241,16 @@ def collect_one(page, url, a, affiliate_url=None):
             record_attempt("expedia", "blocked", title=info["name"], note="상세 페이지 접근 제한")
         elif info["rating"] or info["review_count"]:
             health.record_accessible("expedia", "hotel_detail_loaded")
+            navigation_state.update({
+                "target_host": "expedia.com",
+                "blocked_status": None,
+                "blocked_url": None,
+                "status_code": None,
+            })
             sample_limit = limit if a.diagnose_platforms else 300
             r = sample_expedia(page, info["final_url"], info["rating"], info["review_count"], limit=sample_limit)
             r.url = aff
-            if looks_blocked(page):
+            if navigation_state.get("blocked_status") in (403, 429) or looks_blocked(page):
                 health.record_blocked("expedia", "Expedia 후기 표본 요청 중 차단 화면")
                 record_attempt(
                     "expedia",
@@ -232,8 +259,11 @@ def collect_one(page, url, a, affiliate_url=None):
                     note="상세 페이지는 열렸지만 후기 요청 중 접근 제한",
                     page_accessible=True,
                     candidate_url=info["final_url"],
-                    http_status=(getattr(r, "diagnostics", {}) or {}).get("http_status"),
-                    review_diagnostics=getattr(r, "diagnostics", {}) if a.diagnose_platforms else None,
+                    http_status=navigation_state.get("blocked_status") or (getattr(r, "diagnostics", {}) or {}).get("http_status"),
+                    review_diagnostics={
+                        **(getattr(r, "diagnostics", {}) or {}),
+                        "blocked_response_url": navigation_state.get("blocked_url"),
+                    } if a.diagnose_platforms else None,
                 )
             else:
                 results.append(take(r))
@@ -266,11 +296,16 @@ def collect_one(page, url, a, affiliate_url=None):
             continue
 
         def run():
-            navigation_state["status_code"] = None
+            navigation_state.update({
+                "status_code": None,
+                "blocked_status": None,
+                "blocked_url": None,
+                "target_host": cfg.get("domain") or str(cfg.get("site") or "").split("/")[0],
+            })
             if "direct" in cfg:
                 result = cfg["direct"](page, variants(), city, limit)
                 status_code = navigation_state.get("status_code")
-                if status_code in (403, 429) or looks_blocked(page):
+                if navigation_state.get("blocked_status") in (403, 429) or status_code in (403, 429) or looks_blocked(page):
                     raise sources.PlatformBlockedError(
                         "대상 플랫폼 직접 수집 중 접근 제한"
                         + (f" (HTTP {status_code})" if status_code else "")
@@ -305,7 +340,7 @@ def collect_one(page, url, a, affiliate_url=None):
                 return None, f"nomatch|{possible[0]['score']}|{possible[0]['title'][:60]}"
             result = cfg["fetch"](page, chosen["url"], limit)
             status_code = navigation_state.get("status_code")
-            if status_code in (403, 429) or looks_blocked(page):
+            if navigation_state.get("blocked_status") in (403, 429) or status_code in (403, 429) or looks_blocked(page):
                 raise sources.PlatformBlockedError(
                     "후기 수집 요청 중 접근 제한 화면"
                     + (f" (HTTP {status_code})" if status_code else "")
@@ -417,8 +452,21 @@ def collect_one(page, url, a, affiliate_url=None):
             record_attempt(key, "search_blocked", note=f"검색엔진 차단(대상 플랫폼 차단 아님): {str(exc)[:100]}")
             health.record_error(key, str(exc), status="discovery_blocked")
         except sources.PlatformBlockedError as exc:
-            record_attempt(key, "blocked", note=str(exc))
-            health.record_blocked(key, str(exc))
+            record_attempt(
+                key,
+                "blocked",
+                note=str(exc),
+                page_accessible=bool(navigation_state.get("status_code") in range(200, 400)),
+                http_status=navigation_state.get("blocked_status") or navigation_state.get("status_code"),
+                review_diagnostics={
+                    "blocked_response_url": navigation_state.get("blocked_url"),
+                } if a.diagnose_platforms and navigation_state.get("blocked_url") else None,
+            )
+            health.record_blocked(
+                key,
+                str(exc),
+                status_code=navigation_state.get("blocked_status") or navigation_state.get("status_code"),
+            )
             if a.debug:
                 dump(page, key)
         except Exception as exc:
@@ -475,7 +523,7 @@ def collect_one(page, url, a, affiliate_url=None):
         print(f"플랫폼 진단 결과 저장: {diagnostic_path}")
         print("진단 전용 실행이므로 LLM 번역/분류, Supabase 업로드, 사이트 JSON 저장은 수행하지 않았습니다.")
         try:
-            page.remove_listener("response", on_main_document_response)
+            page.remove_listener("response", on_platform_response)
         except Exception:
             pass
         return {
@@ -486,7 +534,7 @@ def collect_one(page, url, a, affiliate_url=None):
         }
 
     try:
-        page.remove_listener("response", on_main_document_response)
+        page.remove_listener("response", on_platform_response)
     except Exception:
         pass
 
