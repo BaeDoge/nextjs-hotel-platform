@@ -319,7 +319,7 @@ def verify_candidates(
             final_url = getattr(page, "url", candidate["url"])
             final_path = up.urlparse(final_url).path.casefold()
             auth_redirect = bool(re.search(
-                r"/(?:account/)?(?:sign[\\w-]*in|login|auth)(?:/|$)",
+                r"/(?:account/)?(?:sign[\w-]*in|login|auth)(?:/|$)",
                 final_path,
             ))
             if auth_redirect:
@@ -798,7 +798,7 @@ REVIEW_CONTROL_RE = re.compile(
     r"^(?:see|read|view|show) all [\d, ]*reviews?$|"
     r"^(?:guest )?reviews?(?: \([\d,]+\))?$|"
     r"^(?:후기|리뷰)(?: 전체| 모두보기| 더보기)?$|"
-    r"^(?:クチコミ|口コミ|レビュー)(?:\\s*[（(]?[\\d,]+[）)]?)?$",
+    r"^(?:クチコミ|口コミ|レビュー)(?:\s*[（(]?[\d,]+[）)]?)?$",
     re.I,
 )
 
@@ -1054,14 +1054,14 @@ def fetch_ikyu(page, url, limit=300):
 def google_reviews(page, place_url, limit=300):
     """Open the Google Maps review panel and read original Korean review text."""
     target_url = (
-        re.sub(r"hl=\\w+", "hl=ko", place_url)
+        re.sub(r"hl=\w+", "hl=ko", place_url)
         if "hl=" in place_url
         else place_url + ("&" if "?" in place_url else "?") + "hl=ko"
     )
     page.goto(target_url, wait_until="domcontentloaded")
     page.wait_for_timeout(4500)
 
-    tab_name = re.compile(r"^(?:리뷰|Reviews)(?:\\s*[\\d,]+)?$", re.I)
+    tab_name = re.compile(r"^(?:리뷰|Reviews)(?:\s*[\d,]+)?$", re.I)
     tab_clicked = None
     tab_candidates = 0
     for role in ("tab", "button"):
@@ -1110,7 +1110,7 @@ def google_reviews(page, place_url, limit=300):
         body = (review["text"] or "").strip()
         if not body:
             continue
-        match = re.search(r"(\\d)", review["stars"])
+        match = re.search(r"(\d)", review["stars"])
         korean_original = (
             bool(HANGUL.search(body))
             and not re.search(r"번역|Translated|원문 보기|See original", review["raw"])
