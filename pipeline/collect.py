@@ -203,8 +203,18 @@ def collect_one(page, url, a, affiliate_url=None):
             continue
 
         def run():
+            navigation_state["status_code"] = None
             if "direct" in cfg:
-                return cfg["direct"](page, info["name"], city, limit), key
+                result = cfg["direct"](page, info["name"], city, limit)
+                status_code = navigation_state.get("status_code")
+                if status_code in (403, 429) or looks_blocked(page):
+                    raise sources.PlatformBlockedError(
+                        "대상 플랫폼 직접 수집 중 접근 제한"
+                        + (f" (HTTP {status_code})" if status_code else "")
+                    )
+                if status_code is not None and status_code >= 500:
+                    raise RuntimeError(f"대상 플랫폼 서버 오류 (HTTP {status_code})")
+                return result, key
             possible = candidates(page, key, variants())
             if not possible:
                 return None, "search0"
@@ -224,7 +234,6 @@ def collect_one(page, url, a, affiliate_url=None):
                 ):
                     raise RuntimeError("후보 상세 페이지 확인 중 네트워크/서버 오류가 발생했습니다.")
                 return None, f"nomatch|{possible[0]['score']}|{possible[0]['title'][:60]}"
-            navigation_state["status_code"] = None
             result = cfg["fetch"](page, chosen["url"], limit)
             status_code = navigation_state.get("status_code")
             if status_code in (403, 429) or looks_blocked(page):
