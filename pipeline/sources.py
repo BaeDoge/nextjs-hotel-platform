@@ -473,42 +473,126 @@ def _dom_rows(page):
     return out
 
 def fetch_booking(page, url, limit=300):
-    """호텔 페이지에서 '모든 리뷰' 창을 열고 페이지를 넘기며 {국적, 점수}만 집계 (원문·이름 저장 안 함)"""
+    """호텔 페이지의 명시적 리뷰 버튼을 열고 JSON 응답의 국가/점수/본문을 집계한다."""
     captured, allcap, seen, rows = [], [], set(), []
-    ld = None; btexts = []
-    def on_resp(r):
+    ld = None
+    btexts = []
+    review_control = None
+    response_status = None
+
+    def on_resp(response):
         try:
-            if "json" in (r.headers.get("content-type") or "") and ("graphql" in r.url or "review" in r.url.lower()): captured.append((r.url, r.json()))
-        except Exception: pass
+            if "json" in (response.headers.get("content-type") or "") and (
+                "graphql" in response.url or "review" in response.url.lower()
+            ):
+                captured.append((response.url, response.json()))
+        except Exception:
+            pass
+
     page.on("response", on_resp)
     try:
-        page.goto(url.split("?")[0] + "?lang=en-us", wait_until="domcontentloaded"); pause(page, 2500, 4000)
+        navigation = page.goto(url.split("?")[0] + "?lang=en-us", wait_until="domcontentloaded")
+        response_status = navigation.status if navigation else None
+        pause(page, 2000, 3000)
         ld = jsonld_rating(page, 10)
-        try: page.click("#onetrust-accept-btn-handler", timeout=3000)
-        except Exception: pass
-        captured.clear()
         try:
-            btn = page.query_selector('[data-testid="fr-read-all-reviews"]')
-            btn.click() if btn else page.get_by_text(re.compile(r"read all reviews|see all reviews|guest reviews", re.I)).first.click(timeout=5000)
-        except Exception: pass
+            page.locator("#onetrust-accept-btn-handler").click(timeout=2500)
+        except Exception:
+            pass
+        captured.clear()
+
+        controls = (
+            ("testid", page.locator('[data-testid="fr-read-all-reviews"]')),
+            ("button", page.get_by_role(
+                "button",
+                name=re.compile(r"^(?:read|see) all reviews(?: [\d,]+)?$|^guest reviews$", re.I),
+            )),
+            ("link", page.get_by_role(
+                "link",
+                name=re.compile(r"^(?:read|see) all reviews(?: [\d,]+)?$", re.I),
+            )),
+        )
+        for kind, locator in controls:
+            try:
+                if locator.count() and locator.first.is_visible() and locator.first.is_enabled():
+                    locator.first.click(timeout=3500)
+                    review_control = kind
+                    break
+            except Exception:
+                continue
+
         for _ in range(limit // 10 + 3):
-            pause(page, 1500, 2800)
-            new = _json_rows(captured) or _dom_rows(page); allcap += captured; captured.clear()
-            added = [(k, v, t) for k, v, t in new if k not in seen]; seen.update(k for k, _, _ in added); rows += [v for _, v, _ in added]; btexts += [(v[0] in KR, v[1], t) for _, v, t in added]
-            if len(rows) >= limit: break
-            nxt = page.query_selector('button[aria-label="Next page"]')
-            if not nxt or nxt.is_disabled(): break
-            nxt.click()
-    finally: page.remove_listener("response", on_resp)
+            pause(page, 1200, 2000)
+            new = _json_rows(captured) or _dom_rows(page)
+            allcap += captured
+            captured.clear()
+            added = [(key, value, text) for key, value, text in new if key not in seen]
+            seen.update(key for key, _, _ in added)
+            rows += [value for _, value, _ in added]
+            btexts += [(value[0] in KR, value[1], text) for _, value, text in added]
+            if len(rows) >= limit:
+                break
+            nxt = page.locator('button[aria-label="Next page"]')
+            try:
+                if not nxt.count() or not nxt.first.is_visible() or not nxt.first.is_enabled():
+                    break
+                nxt.first.click(timeout=2500)
+            except Exception:
+                break
+    finally:
+        page.remove_listener("response", on_resp)
+
+    diagnostics = {
+        "page_accessible": response_status is None or 200 <= response_status < 400,
+        "http_status": response_status,
+        "final_url": page.url,
+        "page_title": (page.title() or "")[:180],
+        "review_control_clicked": review_control,
+        "json_responses": len(allcap),
+        "review_objects_with_score": sum(
+            1 for _, data in allcap for obj in _walk(data)
+            if _num(obj.get("reviewScore")) is not None
+        ),
+        "parsed_review_rows": len(rows),
+    }
     if not rows:
         if DEBUG_DIR:
-            (DEBUG_DIR / "booking_responses.json").write_text(json.dumps([[u, str(d)[:3000]] for u, d in allcap], ensure_ascii=False, indent=1), encoding="utf-8")
-        return Result("booking", url, note="리뷰를 못 찾음(차단/구조 변경): --debug 결과의 booking_responses.json 확인")
-    kr = [s for c, s in rows if c in KR]; by = {}
-    for c, sc in rows: by.setdefault(c, []).append(sc)
-    avg = lambda xs: round(sum(xs) / len(xs), 2) if xs else None
-    return Result("booking", url, texts=btexts[:400], rating_all=(ld["rating"] if ld else avg([sc for _, sc in rows])), count_all=(ld["count"] if ld else len(rows)), sample_all=avg([sc for _, sc in rows]), sample_n=len(rows), kr_basis="country", rating_kr=avg(kr) if len(kr) >= MIN_KR else None, count_kr=len(kr),
-                  nations=[{"country": c, "count": len(v), "avg_rating": avg(v)} for c, v in by.items()], note=f"리뷰 표본 {len(rows)}건 기준" + ("" if len(kr) >= MIN_KR else f", 한국인 {len(kr)}건(표본 부족으로 평점 제외)"))
+            (DEBUG_DIR / "booking_responses.json").write_text(
+                json.dumps([[url, str(data)[:3000]] for url, data in allcap], ensure_ascii=False, indent=1),
+                encoding="utf-8",
+            )
+        return Result(
+            "booking",
+            url,
+            note="페이지 접근은 됐으나 리뷰 응답/본문 추출 결과가 없습니다.",
+            diagnostics=diagnostics,
+        )
+
+    kr = [score for country, score in rows if country in KR]
+    by = {}
+    for country, score in rows:
+        by.setdefault(country, []).append(score)
+    avg = lambda values: round(sum(values) / len(values), 2) if values else None
+    return Result(
+        "booking",
+        url,
+        texts=btexts[:400],
+        rating_all=(ld["rating"] if ld else avg([score for _, score in rows])),
+        count_all=(ld["count"] if ld else len(rows)),
+        sample_all=avg([score for _, score in rows]),
+        sample_n=len(rows),
+        kr_basis="country",
+        rating_kr=avg(kr) if len(kr) >= MIN_KR else None,
+        count_kr=len(kr),
+        nations=[
+            {"country": country, "count": len(values), "avg_rating": avg(values)}
+            for country, values in by.items()
+        ],
+        note=f"리뷰 표본 {len(rows)}건 기준" + (
+            "" if len(kr) >= MIN_KR else f", 한국인 {len(kr)}건(표본 부족으로 평점 제외)"
+        ),
+        diagnostics=diagnostics,
+    )
 
 def _yanolja_rating(page, url):
     """야놀자(NOL) 해외숙소: 투숙객이 한국인 → 평점을 한국인 평점으로 사용 (구조 미검증: 실패 시 --debug HTML 필요)"""
