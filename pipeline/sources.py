@@ -757,8 +757,8 @@ def _advance(page):
         page.get_by_role(
             "button",
             name=re.compile(
-                r"^(?:next page|show more|load more|more reviews|see more reviews|"
-                r"더보기|후기 더보기|리뷰 더보기)$",
+                r"^(?:next page|more reviews|see more reviews|show more reviews|load more reviews|"
+                r"후기 더보기|리뷰 더보기|다음 페이지)$",
                 re.I,
             ),
         ),
@@ -1049,7 +1049,7 @@ def google_reviews(page, place_url, limit=300):
     pos = "() => { const r = document.querySelector('[data-review-id]'); if (!r) return null; const b = r.getBoundingClientRect(); return {x: b.x + b.width / 2, y: b.y + Math.min(b.height / 2, 60)}; }"
     box = ("() => { const r = document.querySelector('[data-review-id]'); if (!r) return 0; let e = r.parentElement;"
            " while (e && !(e.scrollHeight > e.clientHeight + 20 && getComputedStyle(e).overflowY !== 'visible')) e = e.parentElement; if (e) e.scrollTop = e.scrollHeight; return 1; }")
-    expand = "() => document.querySelectorAll('button.w8nwRe, button[aria-label*=\"더보기\"], button[aria-label*=\"More\"]').forEach(b => { try { b.click(); } catch (e) {} })"
+    expand = "() => document.querySelectorAll('[data-review-id] button.w8nwRe, [data-review-id] button[aria-label*=\"더보기\"], [data-review-id] button[aria-label*=\"More\"]').forEach(b => { try { b.click(); } catch (e) {} })"
     grab = ("() => Array.from(document.querySelectorAll('[data-review-id]')).map(el => { const t = el.querySelector('.wiI7pd'); const s = el.querySelector('[aria-label*=\"별\"], [aria-label*=\"star\"], .kvMYJc');"
             " return {id: el.getAttribute('data-review-id'), text: t ? t.innerText : '', stars: s ? (s.getAttribute('aria-label') || '') : '', raw: el.innerText.slice(0, 1200)}; })")
     last, same = 0, 0
