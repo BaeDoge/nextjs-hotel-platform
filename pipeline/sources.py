@@ -633,12 +633,53 @@ def _reviews_from(captured, scale, all_ko=False):
     return list(out.items())
 
 def _advance(page):
-    for loc in (page.get_by_role("button", name=re.compile(r"next page|show more|load more|more reviews|see more reviews|더보기|다음", re.I)),
-                page.locator('button[aria-label="Next page"], button[aria-label="Next"]')):
+    # Never use broad "다음"/"Next" labels: they can match date-picker navigation.
+    controls = (
+        page.get_by_role(
+            "button",
+            name=re.compile(
+                r"^(?:next page|show more|load more|more reviews|see more reviews|"
+                r"더보기|후기 더보기|리뷰 더보기)$",
+                re.I,
+            ),
+        ),
+        page.locator('button[aria-label="Next page"]'),
+        page.locator('[data-testid*="pagination"] button[aria-label="Next"]'),
+    )
+    for locator in controls:
         try:
-            if loc.count() and loc.first.is_visible() and loc.first.is_enabled(): loc.first.click(timeout=3000); return True
-        except Exception: pass
+            if locator.count() and locator.first.is_visible() and locator.first.is_enabled():
+                locator.first.click(timeout=2500)
+                return True
+        except Exception:
+            pass
     return False
+
+
+REVIEW_CONTROL_RE = re.compile(
+    r"^(?:see|read|view|show) all [\d, ]*reviews?$|"
+    r"^(?:guest )?reviews?(?: \([\d,]+\))?$|"
+    r"^(?:후기|리뷰)(?: 전체| 모두보기| 더보기)?$",
+    re.I,
+)
+
+
+def _open_review_control(page) -> str | None:
+    """Click only an explicit review tab/button/link, never arbitrary page text."""
+    controls = (
+        ("testid", page.locator('[data-testid="fr-read-all-reviews"]')),
+        ("tab", page.get_by_role("tab", name=REVIEW_CONTROL_RE)),
+        ("button", page.get_by_role("button", name=REVIEW_CONTROL_RE)),
+        ("link", page.get_by_role("link", name=REVIEW_CONTROL_RE)),
+    )
+    for kind, locator in controls:
+        try:
+            if locator.count() and locator.first.is_visible() and locator.first.is_enabled():
+                locator.first.click(timeout=2500)
+                return kind
+        except Exception:
+            continue
+    return None
 
 PAGE_KEYS = ("pageIndex", "pageNo", "pageNumber", "page", "currentPage", "pageNum")
 OFFSET_KEYS = ("offset", "start", "skip", "startingIndex", "startIndex")
