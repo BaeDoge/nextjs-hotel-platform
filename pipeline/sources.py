@@ -1156,7 +1156,7 @@ PLATFORMS = {
     "ikyu":        {"site": "kaigai.ikyu.com", "pat": r"(?:kaigai\.)?ikyu\.com/(?:ko-kr/)?\d+", "fetch": fetch_ikyu},                              # *
     "accor":       {"site": "all.accor.com", "pat": r"all\.accor\.com/hotel/[A-Z0-9]+", "fetch": fetch_sampled("accor", 5)},
     "jalan":       {"site": "jalan.net", "pat": r"jalan\.net/yad\d+", "fetch": fetch_generic("jalan", 5)},                                       # *
-    "google":      {"direct": fetch_google},                                                                                                      # *
+    "google":      {"direct": fetch_google, "domain": "google.com"},                                                                                                      # *
 }
 
 # 기본 실행은 판매·리뷰 상세 페이지가 공개 확인된 해외 플랫폼 중심으로 한다.
