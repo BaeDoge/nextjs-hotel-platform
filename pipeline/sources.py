@@ -21,6 +21,7 @@ class Result:
     nations: list = field(default_factory=list); note: str = ""
     sample_all: float | None = None; sample_n: int = 0; kr_basis: str = ""   # 같은 표본 안의 전체 평균/표본 수/한국인 판별 근거
     texts: list = field(default_factory=list)   # [(한국인 여부, 점수10 또는 None, 후기 문장)] — 분석 후 버리고 JSON에는 저장하지 않는다
+    diagnostics: dict = field(default_factory=dict)
 
 class DiscoveryBlockedError(RuntimeError):
     """검색/발견 엔진 자체가 자동 접근을 차단했다."""
@@ -430,7 +431,7 @@ def fetch_yeogi(page, url, limit=0):
     if m: base = Result("yeogi", url, rating_kr=float(m.group(1)), count_kr=int(m.group(2).replace(",", "")), note="한국 플랫폼 평점")
     else: base = Result("yeogi", url, note="평점 문구 못 찾음(후기 텍스트만 시도): " + " / ".join([l.strip() for l in t.splitlines() if re.search(r"평가|후기|리뷰|평점", l)][:3]))
     s = sample_reviews(page, url, 0, limit or 200, "yeogi", all_ko=True)       # 점수 척도는 자동 판별(5점이면 10점으로 환산)
-    base.texts = s["texts"]; base.note += f" | 후기 텍스트 {len(s['texts'])}건 수집"
+    base.texts = s["texts"]; base.diagnostics = s.get("diagnostics", {}); base.note += f" | 후기 텍스트 {len(s['texts'])}건 수집"
     return base
 
 DEBUG_DIR = None   # collect.py가 --debug일 때 폴더(Path)를 지정
@@ -854,6 +855,7 @@ def sample_reviews(page, url, scale=10, limit=300, tag="", all_ko=False, trigger
 
 def merge_sample(base, s):
     base.texts = s.get("texts", [])
+    base.diagnostics = s.get("diagnostics", {})
     if s["n"] < MIN_SAMPLE:
         base.note += f" | 리뷰 표본 {s['n']}건으로 부족해 한국인 분리 불가"; return base
     base.sample_all, base.sample_n, base.count_kr, base.kr_basis = s["all_mean"], s["n"], s["n_ko"], s["basis"]
