@@ -34,8 +34,9 @@ class PlatformBlockedError(RuntimeError):
 BLOCK_PAT = re.compile(
     r"captcha|access denied|are you a human|unusual traffic|verify you are|"
     r"pardon our interruption|bot or not|too many requests|forbidden|"
-    r"your request has been blocked|potential threats|security challenge|"
-    r"automated requests|보안 확인|비정상적인 접근",
+    r"your request has been blocked|you have been blocked|robot on the same network|"
+    r"potential threats|security challenge|automated requests|"
+    r"보안 확인|비정상적인 접근",
     re.I,
 )
 
@@ -137,37 +138,85 @@ def location_from_expedia_slug(slug: str | None) -> dict:
     }
 
 def resolve_expedia(page, url: str) -> dict:
-    final = follow_redirects(url)
-    hid, slug, name = name_from_url(final)
-    info = {"expedia_id": hid, "name": name, "rating": None, "review_count": None, "lat_lng": None, "images": [],
-            "slug": slug, "final_url": final, "blocked": False, "error": None}
-    try:   # 본문(평점/이미지/좌표)은 브라우저로. 막히면 이름만으로 계속 진행한다
-        response = page.goto(final, wait_until="domcontentloaded"); page.wait_for_timeout(4000)
+    # Navigate the supplied URL once in the persistent Chrome session. Do not
+    # preflight the affiliate redirect with urllib: that creates a second,
+    # non-browser request before the actual browser visit.
+    hid, slug, name = name_from_url(url)
+    info = {
+        "expedia_id": hid,
+        "name": name,
+        "rating": None,
+        "review_count": None,
+        "lat_lng": None,
+        "images": [],
+        "slug": slug,
+        "final_url": url,
+        "blocked": False,
+        "error": None,
+    }
+    try:
+        response = page.goto(
+            url,
+            wait_until="domcontentloaded",
+            timeout=60000,
+        )
+        page.wait_for_timeout(4000)
         if not HOTEL_URL.search(page.url):
-            try: page.wait_for_url(HOTEL_URL, timeout=20000)
-            except Exception: pass
+            try:
+                page.wait_for_url(HOTEL_URL, timeout=20000)
+            except Exception:
+                pass
+
         info["final_url"] = page.url
         response_status = response.status if response else None
+        resolved_id, resolved_slug, resolved_name = name_from_url(page.url)
+        if resolved_id:
+            info.update(
+                expedia_id=resolved_id,
+                slug=resolved_slug,
+                name=resolved_name,
+            )
         html, text = page.content(), page.inner_text("body")
+        title = page.title() or ""
         info["http_status"] = response_status
         info["blocked"] = (
             response_status in (403, 429)
             or looks_blocked(page)
-            or any(h in page.title().lower() or h in text[:1200].lower() for h in BLOCK_HINTS)
+            or bool(BLOCK_PAT.search(title + " " + text[:1200]))
+            or any(h in title.lower() or h in text[:1200].lower() for h in BLOCK_HINTS)
         )
-        info["page_text"] = "" if info["blocked"] else text[:60000]   # 편의시설/주변 역 등 추출용 (JSON에는 저장하지 않음)
-        if not info["name"]: info["expedia_id"], info["slug"], info["name"] = name_from_url(page.url)
+        info["page_text"] = "" if info["blocked"] else text[:60000]
         if not info["blocked"]:
             h1 = page.query_selector("h1")
-            if h1 and h1.inner_text().strip(): info["name"] = h1.inner_text().strip()
-            rating = re.search(r"(\d{1,2}\.\d)(?:\1)?\s*out of 10", text)      # 화면에 "9.69.6 out of 10"처럼 중복 출력됨
+            if h1 and h1.inner_text().strip():
+                info["name"] = h1.inner_text().strip()
+            rating = re.search(r"(\d{1,2}\.\d)(?:\1)?\s*out of 10", text)
             count = re.search(r"See all ([\d,]+) reviews", text)
-            geo = re.search(r"%7C(-?\d+\.\d+)%2C(-?\d+\.\d+)", html)           # 지도 마커 = 숙소 좌표
-            imgs = list(dict.fromkeys(re.findall(r"https://images\.trvl-media\.com/lodging/[\w/]+\.jpg", html)))
-            info.update(rating=rating and float(rating.group(1)), review_count=count and int(count.group(1).replace(",", "")),
-                        lat_lng=geo and (float(geo.group(1)), float(geo.group(2))),
-                        images=[u + "?impolicy=resizecrop&rw=1600&ra=fit" for u in imgs if f"/{info['expedia_id']}/" in u])   # 추천 호텔 이미지 제외: 경로에 이 호텔 ID가 있는 것만
-    except Exception as e: info["error"] = str(e)
+            geo = re.search(r"%7C(-?\d+\.\d+)%2C(-?\d+\.\d+)", html)
+            imgs = list(dict.fromkeys(re.findall(
+                r"https://images\.trvl-media\.com/lodging/[\w/]+\.jpg",
+                html,
+            )))
+            info.update(
+                rating=rating and float(rating.group(1)),
+                review_count=count and int(count.group(1).replace(",", "")),
+                lat_lng=geo and (float(geo.group(1)), float(geo.group(2))),
+                images=[
+                    image + "?impolicy=resizecrop&rw=1600&ra=fit"
+                    for image in imgs
+                    if info["expedia_id"] and f"/{info['expedia_id']}/" in image
+                ],
+            )
+    except Exception as exc:
+        info["error"] = str(exc)
+        info["final_url"] = getattr(page, "url", url)
+        resolved_id, resolved_slug, resolved_name = name_from_url(info["final_url"])
+        if resolved_id:
+            info.update(
+                expedia_id=resolved_id,
+                slug=resolved_slug,
+                name=resolved_name,
+            )
     return info
 
 def korean_name(name: str) -> str | None:
@@ -859,7 +908,17 @@ def _diag(tag, scale, allcap):
     print(f"  (진단:{tag}) 받은 JSON {len(allcap)}개, 리뷰 후보 {sum(s[0] for s in stats)}개")
     for s in sorted(stats, reverse=True)[:4]: print(f"  (진단:{tag}) 리뷰형 {s[0]} / 점수형 {s[1]} / {s[2]} {s[3]}")
 
-def sample_reviews(page, url, scale=10, limit=300, tag="", all_ko=False, trigger=None):
+def sample_reviews(
+    page,
+    url,
+    scale=10,
+    limit=300,
+    tag="",
+    all_ko=False,
+    trigger=None,
+    reuse_current_page=False,
+    initial_status=None,
+):
     captured, allcap, seen, rows = [], [], set(), []
     review_control = None
     pagination_clicks = 0
@@ -885,8 +944,13 @@ def sample_reviews(page, url, scale=10, limit=300, tag="", all_ko=False, trigger
 
     page.on("response", on_resp)
     try:
-        navigation = page.goto(url.split("#")[0], wait_until="domcontentloaded")
-        response_status = navigation.status if navigation else None
+        current_url = (getattr(page, "url", "") or "").split("#")[0]
+        target_url = url.split("#")[0]
+        if reuse_current_page and current_url == target_url:
+            response_status = initial_status
+        else:
+            navigation = page.goto(target_url, wait_until="domcontentloaded", timeout=60000)
+            response_status = navigation.status if navigation else None
         pause(page, 2500, 3500)
         try:
             page.locator("#onetrust-accept-btn-handler").click(timeout=2000)
@@ -1008,9 +1072,18 @@ def fetch_sampled(key, scale=10):
     def run(page, url, limit=300): return merge_sample(gen(page, url), sample_reviews(page, url, scale, limit, key))
     return run
 
-def sample_expedia(page, url, rating, count, limit=300):
+def sample_expedia(page, url, rating, count, limit=300, initial_status=None):
     base = Result("expedia", url, rating_all=rating, count_all=count or 0, note="공식 평점")
-    return merge_sample(base, sample_reviews(page, url, 10, limit, "expedia"))
+    sample = sample_reviews(
+        page,
+        url,
+        10,
+        limit,
+        "expedia",
+        reuse_current_page=True,
+        initial_status=initial_status,
+    )
+    return merge_sample(base, sample)
 
 def fetch_yanolja(page, url, limit=0):
     base = _yanolja_rating(page, url)

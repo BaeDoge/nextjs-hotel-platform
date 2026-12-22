@@ -51,12 +51,33 @@ def expand_platforms(spec):
     return [p for i, p in enumerate(out) if p and p not in out[:i]]
 
 def open_ctx(p, headless=False):
-    """일반 Chrome 프로필을 사용한다. 차단/챌린지는 우회하지 않고 감지해 중단한다."""
-    opts = dict(headless=headless, locale="en-US")
+    """설치된 Google Chrome과 프로젝트 전용 영속 프로필을 사용한다."""
+    raw_slow_mo = (os.getenv("PLAYWRIGHT_SLOW_MO_MS") or "350").strip()
     try:
-        return p.chromium.launch_persistent_context(".browser-profile", channel="chrome", **opts)
-    except Exception:
-        return p.chromium.launch_persistent_context(".browser-profile", **opts)
+        slow_mo = max(0, min(5000, int(raw_slow_mo)))
+    except ValueError:
+        print("PLAYWRIGHT_SLOW_MO_MS 값이 올바르지 않아 기본값 350ms를 사용합니다.")
+        slow_mo = 350
+
+    print(
+        "브라우저: 설치된 Google Chrome | "
+        "프로필: .browser-profile | "
+        f"Playwright 동작 간격: {slow_mo}ms"
+    )
+    try:
+        return p.chromium.launch_persistent_context(
+            ".browser-profile",
+            channel="chrome",
+            slow_mo=slow_mo,
+            headless=headless,
+            locale="en-US",
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            "설치된 Google Chrome을 Playwright로 실행하지 못했습니다. "
+            "다른 Chromium으로 자동 전환하지 않았습니다. "
+            "Chrome 설치와 .browser-profile 사용 중인 프로세스를 확인하세요."
+        ) from exc
 
 def dump(page, tag):
     try: page.screenshot(path=str(OUT / "debug" / f"{tag}.png")); (OUT / "debug" / f"{tag}.html").write_text(page.content(), encoding="utf-8")
@@ -254,7 +275,14 @@ def collect_one(page, url, a, affiliate_url=None):
                 "status_code": None,
             })
             sample_limit = limit if a.diagnose_platforms else 300
-            r = sample_expedia(page, info["final_url"], info["rating"], info["review_count"], limit=sample_limit)
+            r = sample_expedia(
+                page,
+                info["final_url"],
+                info["rating"],
+                info["review_count"],
+                limit=sample_limit,
+                initial_status=info.get("http_status"),
+            )
             r.url = aff
             if navigation_state.get("blocked_status") in (403, 429) or looks_blocked(page):
                 health.record_blocked("expedia", "Expedia 후기 표본 요청 중 차단 화면")
