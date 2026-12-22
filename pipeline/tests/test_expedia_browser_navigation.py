@@ -1,4 +1,4 @@
-"""Expedia startup should use one normal Chrome navigation without hidden preflight requests."""
+"""Expedia affiliate redirects are resolved before the persistent Chrome visit."""
 import os
 import unittest
 from types import SimpleNamespace
@@ -44,7 +44,7 @@ class FakePage:
 
 
 class ExpediaBrowserNavigationTests(unittest.TestCase):
-    def test_affiliate_link_is_opened_once_in_playwright_without_urllib_preflight(self):
+    def test_affiliate_redirect_is_resolved_then_property_page_is_opened_in_chrome(self):
         affiliate_url = (
             "https://expedia.com/affiliates/"
             "seoul-hotels-shilla-stay-yeoksam.XdHTF9C"
@@ -58,16 +58,26 @@ class ExpediaBrowserNavigationTests(unittest.TestCase):
         with patch.object(
             sources,
             "follow_redirects",
-            side_effect=AssertionError("urllib preflight must not run"),
-        ) as preflight:
+            return_value=hotel_url,
+        ) as resolve_redirect:
             info = sources.resolve_expedia(page, affiliate_url)
 
-        preflight.assert_not_called()
-        self.assertEqual(page.visited, [affiliate_url])
+        resolve_redirect.assert_called_once_with(affiliate_url)
+        self.assertEqual(page.visited, [hotel_url])
+        self.assertTrue(info["redirect_resolved"])
         self.assertEqual(info["expedia_id"], "8401938")
         self.assertEqual(info["slug"], "seoul-hotels-shilla-stay-yeoksam")
         self.assertEqual(info["name"], "Shilla Stay Yeoksam")
         self.assertFalse(info["blocked"])
+
+    def test_unresolved_affiliate_redirect_is_not_marked_as_resolved(self):
+        affiliate_url = "https://expedia.com/affiliates/seoul-hotels-shilla-stay-yeoksam.XdHTF9C"
+        page = FakePage(affiliate_url)
+        with patch.object(sources, "follow_redirects", return_value=affiliate_url):
+            info = sources.resolve_expedia(page, affiliate_url)
+        self.assertFalse(info["redirect_resolved"])
+        self.assertIsNone(info["expedia_id"])
+        self.assertIsNone(info["name"])
 
     def test_expedia_block_page_wording_is_recognized(self):
         self.assertIsNotNone(
