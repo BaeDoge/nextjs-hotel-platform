@@ -66,7 +66,7 @@ class ExpediaBrowserNavigationTests(unittest.TestCase):
         self.assertEqual(page.visited, [affiliate_url])
         self.assertEqual(info["expedia_id"], "8401938")
         self.assertEqual(info["slug"], "seoul-hotels-shilla-stay-yeoksam")
-        self.assertEqual(info["name"], "Shilla Stay Gangnam Yeoksam")
+        self.assertEqual(info["name"], "Shilla Stay Yeoksam")
         self.assertFalse(info["blocked"])
 
     def test_expedia_block_page_wording_is_recognized(self):
