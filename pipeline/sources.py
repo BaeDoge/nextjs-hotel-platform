@@ -138,10 +138,12 @@ def location_from_expedia_slug(slug: str | None) -> dict:
     }
 
 def resolve_expedia(page, url: str) -> dict:
-    # Navigate the supplied URL once in the persistent Chrome session. Do not
-    # preflight the affiliate redirect with urllib: that creates a second,
-    # non-browser request before the actual browser visit.
-    hid, slug, name = name_from_url(url)
+    # Resolve the affiliate redirect with the existing lightweight redirect
+    # helper, then open the resolved hotel detail URL in the persistent Chrome.
+    # The Chrome browser still loads the real property page and collects its data.
+    final = follow_redirects(url)
+    redirect_resolved = bool(HOTEL_URL.search(final))
+    hid, slug, name = name_from_url(final)
     info = {
         "expedia_id": hid,
         "name": name,
@@ -150,13 +152,14 @@ def resolve_expedia(page, url: str) -> dict:
         "lat_lng": None,
         "images": [],
         "slug": slug,
-        "final_url": url,
+        "final_url": final,
+        "redirect_resolved": redirect_resolved,
         "blocked": False,
         "error": None,
     }
     try:
         response = page.goto(
-            url,
+            final,
             wait_until="domcontentloaded",
             timeout=60000,
         )
@@ -179,6 +182,7 @@ def resolve_expedia(page, url: str) -> dict:
         html, text = page.content(), page.inner_text("body")
         title = page.title() or ""
         info["http_status"] = response_status
+        info["page_title"] = title[:180]
         info["blocked"] = (
             response_status in (403, 429)
             or looks_blocked(page)
@@ -209,7 +213,7 @@ def resolve_expedia(page, url: str) -> dict:
             )
     except Exception as exc:
         info["error"] = str(exc)
-        info["final_url"] = getattr(page, "url", url)
+        info["final_url"] = getattr(page, "url", final)
         resolved_id, resolved_slug, resolved_name = name_from_url(info["final_url"])
         if resolved_id:
             info.update(
