@@ -126,6 +126,13 @@ def collect_one(page, url, a, affiliate_url=None):
     if a.diagnose_platforms:
         limit = min(limit, 20)
     info = resolve_expedia(page, url)
+    if info.get("redirect_resolved"):
+        print("Expedia 제휴 링크 해석: 호텔 상세 주소 확인")
+    else:
+        print("Expedia 제휴 링크 해석: 호텔 상세 주소 미확인")
+        if a.debug:
+            final = up.urlsplit(info.get("final_url") or "")
+            print(f"  마지막 주소: {final.netloc}{final.path}")
     try:
         info["slug"] = resolve_collection_identity(info, a)
     except HotelIdentityCheckError:
