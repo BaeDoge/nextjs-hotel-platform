@@ -316,6 +316,24 @@ def verify_candidates(
                 continue
 
             page_title = page.title() or ""
+            final_url = getattr(page, "url", candidate["url"])
+            final_path = up.urlparse(final_url).path.casefold()
+            auth_redirect = bool(re.search(
+                r"/(?:account/)?(?:sign[\w-]*in|login|auth)(?:/|$)",
+                final_path,
+            ))
+            if auth_redirect:
+                candidate["verification"] = {
+                    "page_accessible": False,
+                    "site_accessible": status_code is None or 200 <= status_code < 400,
+                    "authentication_required": True,
+                    "http_status": status_code,
+                    "final_url": final_url,
+                    "page_title": page_title[:180],
+                    "reason": "authentication_required",
+                }
+                continue
+
             body = page.inner_text("body")[:8000]
             head = page_title + " " + body
             name_scores = {
@@ -758,7 +776,8 @@ def _advance(page):
             "button",
             name=re.compile(
                 r"^(?:next page|more reviews|see more reviews|show more reviews|load more reviews|"
-                r"후기 더보기|리뷰 더보기|다음 페이지)$",
+                r"후기 더보기|리뷰 더보기|다음 페이지|クチコミをもっと見る|"
+                r"口コミをもっと見る|次のページ|次ページ)$",
                 re.I,
             ),
         ),
@@ -778,7 +797,8 @@ def _advance(page):
 REVIEW_CONTROL_RE = re.compile(
     r"^(?:see|read|view|show) all [\d, ]*reviews?$|"
     r"^(?:guest )?reviews?(?: \([\d,]+\))?$|"
-    r"^(?:후기|리뷰)(?: 전체| 모두보기| 더보기)?$",
+    r"^(?:후기|리뷰)(?: 전체| 모두보기| 더보기)?$|"
+    r"^(?:クチコミ|口コミ|レビュー)(?:\s*[（(]?[\d,]+[）)]?)?$",
     re.I,
 )
 
@@ -1032,46 +1052,87 @@ def fetch_ikyu(page, url, limit=300):
     return merge_sample(base, sample_reviews(page, url, 5, limit or 300, "ikyu"))
 
 def google_reviews(page, place_url, limit=300):
-    """구글 지도 리뷰 탭을 열고 리뷰 위에서 마우스 휠로 스크롤하며 읽는다. '번역 제공' 표시가 없고 한글이 있는 리뷰만 한국어 원문으로 본다.
-    반환: ([(한국어 원문 여부, 점수10, 본문)], 불러온 리뷰 수) — DOM 구조 미검증: 안 읽히면 --debug"""
-    page.goto(re.sub(r"hl=\w+", "hl=ko", place_url) if "hl=" in place_url else place_url + ("&" if "?" in place_url else "?") + "hl=ko", wait_until="domcontentloaded"); page.wait_for_timeout(4500)
-    tab = page.get_by_role(
-        "tab",
-        name=re.compile(r"^(?:리뷰|Reviews)(?:\s*[\d,]+)?$", re.I),
+    """Open the Google Maps review panel and read original Korean review text."""
+    target_url = (
+        re.sub(r"hl=\w+", "hl=ko", place_url)
+        if "hl=" in place_url
+        else place_url + ("&" if "?" in place_url else "?") + "hl=ko"
     )
-    try:
-        if tab.count() and tab.first.is_visible():
-            tab.first.click(timeout=4000)
-    except Exception:
-        pass
+    page.goto(target_url, wait_until="domcontentloaded")
+    page.wait_for_timeout(4500)
+
+    tab_name = re.compile(r"^(?:리뷰|Reviews)(?:\s*[\d,]+)?$", re.I)
+    tab_clicked = None
+    tab_candidates = 0
+    for role in ("tab", "button"):
+        try:
+            locator = page.get_by_role(role, name=tab_name)
+            tab_candidates += locator.count()
+            if locator.count() and locator.first.is_visible() and locator.first.is_enabled():
+                locator.first.click(timeout=4000)
+                tab_clicked = role
+                break
+        except Exception:
+            continue
     page.wait_for_timeout(1800)
-    cnt = "() => document.querySelectorAll('[data-review-id]').length"
-    pos = "() => { const r = document.querySelector('[data-review-id]'); if (!r) return null; const b = r.getBoundingClientRect(); return {x: b.x + b.width / 2, y: b.y + Math.min(b.height / 2, 60)}; }"
-    box = ("() => { const r = document.querySelector('[data-review-id]'); if (!r) return 0; let e = r.parentElement;"
+
+    card_selector = '[data-review-id], .jftiEf'
+    cnt = "() => document.querySelectorAll('[data-review-id], .jftiEf').length"
+    pos = "() => { const r = document.querySelector('[data-review-id], .jftiEf'); if (!r) return null; const b = r.getBoundingClientRect(); return {x: b.x + b.width / 2, y: b.y + Math.min(b.height / 2, 60)}; }"
+    box = ("() => { const r = document.querySelector('[data-review-id], .jftiEf'); if (!r) return 0; let e = r.parentElement;"
            " while (e && !(e.scrollHeight > e.clientHeight + 20 && getComputedStyle(e).overflowY !== 'visible')) e = e.parentElement; if (e) e.scrollTop = e.scrollHeight; return 1; }")
-    expand = "() => document.querySelectorAll('[data-review-id] button.w8nwRe, [data-review-id] button[aria-label*=\"더보기\"], [data-review-id] button[aria-label*=\"More\"]').forEach(b => { try { b.click(); } catch (e) {} })"
-    grab = ("() => Array.from(document.querySelectorAll('[data-review-id]')).map(el => { const t = el.querySelector('.wiI7pd'); const s = el.querySelector('[aria-label*=\"별\"], [aria-label*=\"star\"], .kvMYJc');"
-            " return {id: el.getAttribute('data-review-id'), text: t ? t.innerText : '', stars: s ? (s.getAttribute('aria-label') || '') : '', raw: el.innerText.slice(0, 1200)}; })")
+    expand = "() => document.querySelectorAll('[data-review-id] button.w8nwRe, .jftiEf button.w8nwRe, [data-review-id] button[aria-label*=\\\"더보기\\\"], .jftiEf button[aria-label*=\\\"더보기\\\"], [data-review-id] button[aria-label*=\\\"More\\\"], .jftiEf button[aria-label*=\\\"More\\\"]').forEach(b => { try { b.click(); } catch (e) {} })"
+    grab = ("() => Array.from(document.querySelectorAll('[data-review-id], .jftiEf')).map(el => { const t = el.querySelector('.wiI7pd, .MyEned'); const s = el.querySelector('[aria-label*=\\\"별\\\"], [aria-label*=\\\"star\\\"], .kvMYJc');"
+            " return {id: el.getAttribute('data-review-id') || el.getAttribute('data-reviewid') || el.getAttribute('aria-label') || el.innerText.slice(0, 160), text: t ? t.innerText : '', stars: s ? (s.getAttribute('aria-label') || '') : '', raw: el.innerText.slice(0, 1200)}; })")
     last, same = 0, 0
     for i in range(160):
         p = page.evaluate(pos)
-        if p: page.mouse.move(p["x"], p["y"])                    # 리뷰 목록 위에 마우스를 올려야 휠이 목록에 전달된다
-        page.mouse.wheel(0, 4000); page.evaluate(box)
-        if i % 3 == 0: page.evaluate(expand)
+        if p:
+            page.mouse.move(p["x"], p["y"])
+        page.mouse.wheel(0, 4000)
+        page.evaluate(box)
+        if i % 3 == 0:
+            page.evaluate(expand)
         pause(page, 700, 1300)
         n = page.evaluate(cnt)
-        same = same + 1 if n == last else 0; last = n
-        if same >= 6 or n >= limit * 2: break
-    page.evaluate(expand); page.wait_for_timeout(500)
+        same = same + 1 if n == last else 0
+        last = n
+        if same >= 6 or n >= limit * 2:
+            break
+    page.evaluate(expand)
+    page.wait_for_timeout(500)
+
     seen, texts = set(), []
-    for r in page.evaluate(grab):
-        if r["id"] in seen: continue
-        seen.add(r["id"])
-        if not r["text"].strip(): continue
-        m = re.search(r"(\d)", r["stars"])
-        ko = bool(HANGUL.search(r["text"])) and not re.search(r"번역|Translated|원문 보기|See original", r["raw"])      # 번역된 리뷰는 한국인 후기로 보지 않는다
-        texts.append((ko, float(m.group(1)) * 2 if m else None, r["text"][:600]))
-    return texts[:limit * 2], len(seen)
+    for review in page.evaluate(grab):
+        if review["id"] in seen:
+            continue
+        seen.add(review["id"])
+        body = (review["text"] or "").strip()
+        if not body:
+            continue
+        match = re.search(r"(\d)", review["stars"])
+        korean_original = (
+            bool(HANGUL.search(body))
+            and not re.search(r"번역|Translated|원문 보기|See original", review["raw"])
+        )
+        texts.append((korean_original, float(match.group(1)) * 2 if match else None, body[:600]))
+
+    probe = page.evaluate(
+        """() => ({
+            reviewCards: document.querySelectorAll('[data-review-id], .jftiEf').length,
+            legacyCards: document.querySelectorAll('[data-review-id]').length,
+            classCards: document.querySelectorAll('.jftiEf').length,
+            articleNodes: document.querySelectorAll('[role="article"]').length,
+            reviewTabs: Array.from(document.querySelectorAll('[role="tab"], button'))
+                .map(el => (el.innerText || el.getAttribute('aria-label') || '').trim())
+                .filter(label => /리뷰|reviews?/i.test(label)).slice(0, 12)
+        })"""
+    )
+    return texts[:limit * 2], len(seen), {
+        "review_tab_clicked": tab_clicked,
+        "review_tab_candidates": tab_candidates,
+        "dom_probe": probe,
+    }
 
 def fetch_google(page, name, city=None, limit=300):
     """Search Google Maps with every English/Korean alias and read the matched place's reviews."""
@@ -1135,7 +1196,7 @@ def fetch_google(page, name, city=None, limit=300):
         note="5점 만점 환산",
     )
     try:
-        result.texts, loaded = google_reviews(page, page.url, limit)
+        result.texts, loaded, dom_diagnostics = google_reviews(page, page.url, limit)
         result.note += (
             f" | 리뷰 {loaded}개 불러와 "
             f"한국어 원문 {sum(1 for item in result.texts if item[0])}개"
@@ -1147,6 +1208,7 @@ def fetch_google(page, name, city=None, limit=300):
             "matched_name_variant": chosen_name,
             "review_dom_cards": loaded,
             "parsed_review_rows": len(result.texts),
+            **dom_diagnostics,
             "stage": "review_dom_extraction",
         }
         if loaded == 0 and DEBUG_DIR:

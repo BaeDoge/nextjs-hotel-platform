@@ -103,6 +103,7 @@ def format_platform_table(
         "health_skip": "일시 제외",
         "blocked": "접근 제한",
         "page_accessible": "페이지 접근 확인",
+        "login_required": "로그인 필요",
         "search_blocked": "검색엔진 차단",
         "retry_failed": "재시도 실패",
         "error": "오류",

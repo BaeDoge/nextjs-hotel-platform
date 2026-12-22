@@ -11,14 +11,15 @@ class FakeResponse:
 
 
 class FakePage:
-    def __init__(self, status=200, title="Hotel", body="Hotel in Seoul"):
+    def __init__(self, status=200, title="Hotel", body="Hotel in Seoul", final_url=None):
         self.status = status
         self._title = title
         self._body = body
+        self.final_url = final_url
         self.url = ""
 
     def goto(self, url, wait_until=None):
-        self.url = url
+        self.url = self.final_url or url
         return FakeResponse(self.status)
 
     def wait_for_timeout(self, _):
@@ -52,6 +53,36 @@ class PlatformDiagnosticTests(unittest.TestCase):
                 )
         self.assertTrue(candidate["verification"]["blocked"])
         self.assertEqual(candidate["verification"]["http_status"], 403)
+
+    def test_trip_com_login_redirect_is_not_a_verified_hotel_page(self):
+        page = FakePage(
+            status=200,
+            title="Sign in to Trip.com",
+            body="Sign in to continue",
+            final_url="https://www.trip.com/account/signin?backurl=%2Fhotels%2F",
+        )
+        candidate = {
+            "url": "https://www.trip.com/hotels/seoul-hotel-detail-1355454/shilla-stay-gangnam-yeoksam/",
+            "score": 1.0,
+        }
+        with patch.object(sources, "looks_blocked", return_value=False):
+            result = sources.verify_candidates(
+                page,
+                [candidate],
+                "Shilla Stay Gangnam Yeoksam",
+                city_words=["Seoul"],
+            )
+        self.assertIsNone(result)
+        verification = candidate["verification"]
+        self.assertFalse(verification["page_accessible"])
+        self.assertTrue(verification["site_accessible"])
+        self.assertTrue(verification["authentication_required"])
+        self.assertEqual(verification["reason"], "authentication_required")
+
+    def test_japanese_review_tab_label_is_supported(self):
+        self.assertIsNotNone(sources.REVIEW_CONTROL_RE.search("クチコミ"))
+        self.assertIsNotNone(sources.REVIEW_CONTROL_RE.search("口コミ"))
+        self.assertIsNotNone(sources.REVIEW_CONTROL_RE.search("レビュー"))
 
     def test_target_http_503_is_transient_not_a_block(self):
         page = FakePage(status=503, title="Service unavailable", body="Please retry")
