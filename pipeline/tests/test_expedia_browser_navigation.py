@@ -67,7 +67,7 @@ class ExpediaBrowserNavigationTests(unittest.TestCase):
         self.assertTrue(info["redirect_resolved"])
         self.assertEqual(info["expedia_id"], "8401938")
         self.assertEqual(info["slug"], "seoul-hotels-shilla-stay-yeoksam")
-        self.assertEqual(info["name"], "shilla stay yeoksam")
+        self.assertEqual(info["name"], "Shilla Stay Yeoksam")
         self.assertFalse(info["blocked"])
 
     def test_unresolved_affiliate_redirect_is_not_marked_as_resolved(self):
